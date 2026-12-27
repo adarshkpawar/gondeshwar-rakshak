@@ -1,154 +1,117 @@
-// आकाश, डोंगर, जमीन, झाडे, गवत, घरे आणि पक्षी.
+// परिसर: जमीन (कोरडी माती, गवताचे पट्टे, दूरची शेते), तलाव, आकाश, डोंगर, गाव, झाडे, वास्तू-साहित्य, माणसे आणि पक्षी.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { leaves, blades, lawn, facade } from './textures.js';
+import { rnd, between, value, fbm, ss, canvas, texture } from './util.js';
+import { buildSky, noiseTexture } from './sky.js';
+import { buildLandscape } from './landscape.js';
+import { plantTrees, plantGround } from './flora.js';
+import { buildSurroundings } from './surroundings.js';
+import { buildLake, lakeDepth } from './lake.js';
+import { buildLife } from './life.js';
 
 const small = matchMedia('(pointer:coarse)').matches;
-let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-const value = (x, y) => {
-  const h = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
-  const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
-  return (h(i, j) * (1 - sx) + h(i + 1, j) * sx) * (1 - sy) + (h(i, j + 1) * (1 - sx) + h(i + 1, j + 1) * sx) * sy;
-};
-const fbm = (x, y) => value(x, y) * 0.55 + value(x * 2.1, y * 2.1) * 0.28 + value(x * 4.3, y * 4.3) * 0.17;
 
-// दोन्ही बाजूंनी दिसणारे पान/पाते, पण प्रकाश एकाच normal वरून (मागची बाजू काळी पडत नाही)
-function card(w, h, matrix, normalAt) {
-  const g = new THREE.PlaneGeometry(w, h); g.applyMatrix4(matrix);
-  const idx = [...g.index.array];
-  for (let i = 0, n = idx.length; i < n; i += 3) idx.push(idx[i], idx[i + 2], idx[i + 1]);
-  g.setIndex(idx);
-  const p = g.attributes.position, n = g.attributes.normal;
-  for (let i = 0; i < p.count; i++) { const v = normalAt(new THREE.Vector3().fromBufferAttribute(p, i)); n.setXYZ(i, v.x, v.y, v.z); }
-  return g;
-}
-const M = (x, y, z, rx = 0, ry = 0, rz = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new THREE.Vector3(1, 1, 1));
-
-function treeGeometry() {
-  const wood = [];
-  const limb = (a, b, r0, r1) => {
-    const d = b.clone().sub(a), g = new THREE.CylinderGeometry(r1, r0, d.length(), 7); g.translate(0, d.length() / 2, 0);
-    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); g.translate(a.x, a.y, a.z); wood.push(g);
-  };
-  const V = (x, y, z) => new THREE.Vector3(x, y, z), fork = V(rnd() * 0.4 - 0.2, 2.4, rnd() * 0.4 - 0.2), centre = V(0, 4.6, 0);
-  limb(V(0, 0, 0), fork, 0.34, 0.22);
-  const crowns = [];
-  for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.28 + rnd(), r = 1.1 + rnd() * 1.1, end = V(Math.cos(a) * r, 3.6 + rnd() * 1.8, Math.sin(a) * r); limb(fork, end, 0.15, 0.05); crowns.push(end); }
-  crowns.push(V(0, 5.6, 0), V(0, 4.4, 0));
-  const foliage = [];
-  for (const c of crowns) for (let i = 0; i < 9; i++) {
-    const p = V(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).multiplyScalar(1.7).add(c);
-    foliage.push(card(1.35, 1.35, M(p.x, p.y, p.z, rnd() * 2 - 1, rnd() * 6.28, rnd() * 6.28), (v) => v.sub(centre).multiply(V(1, 1.3, 1)).normalize().add(V(0, 0.45, 0)).normalize()));
+// ---------- जमिनीची चित्रे ----------
+function lawnTexture() {
+  const c = canvas(512), g = c.getContext('2d');
+  g.fillStyle = '#6f8040'; g.fillRect(0, 0, 512, 512);
+  const wrap = (x, y, draw) => { for (const ox of [-512, 0, 512]) for (const oy of [-512, 0, 512]) if (x + ox > -60 && x + ox < 572 && y + oy > -60 && y + oy < 572) draw(x + ox, y + oy); };
+  for (let i = 0; i < 90; i++) {   // गडद/उजळ डाग
+    const x = rnd() * 512, y = rnd() * 512, r = between(14, 56), hue = between(50, 96), a = between(0.18, 0.45), l = between(24, 48);
+    wrap(x, y, (px, py) => { const gr = g.createRadialGradient(px, py, 0, px, py, r); gr.addColorStop(0, `hsla(${hue},40%,${l}%,${a})`); gr.addColorStop(1, `hsla(${hue},40%,${l}%,0)`); g.fillStyle = gr; g.fillRect(px - r, py - r, r * 2, r * 2); });
   }
-  return { wood: mergeGeometries(wood), foliage: mergeGeometries(foliage) };
+  g.lineWidth = 1.5; g.lineCap = 'round';
+  for (let i = 0; i < 15000; i++) {
+    const x = rnd() * 512, y = rnd() * 512, dx = between(-4, 4), dy = between(-7, 7);
+    g.strokeStyle = rnd() < 0.14 ? `hsl(${between(40, 56)},${between(30, 48)}%,${between(46, 66)}%)` : `hsl(${between(64, 100)},${between(28, 54)}%,${between(20, 48)}%)`;
+    wrap(x, y, (px, py) => { g.beginPath(); g.moveTo(px, py); g.lineTo(px + dx, py + dy); g.stroke(); });
+  }
+  return texture(c);
+}
+function soilTexture() {   // फिकट कोरडी माती, खडे आणि वाळके गवत
+  const c = canvas(512), g = c.getContext('2d');
+  g.fillStyle = '#967e62'; g.fillRect(0, 0, 512, 512);
+  const wrap = (x, y, draw) => { for (const ox of [-512, 0, 512]) for (const oy of [-512, 0, 512]) if (x + ox > -70 && x + ox < 582 && y + oy > -70 && y + oy < 582) draw(x + ox, y + oy); };
+  for (let i = 0; i < 120; i++) {
+    const x = rnd() * 512, y = rnd() * 512, r = between(14, 66), col = rnd() < 0.5 ? '116,90,66' : '196,174,140', a = between(0.14, 0.42);
+    wrap(x, y, (px, py) => { const gr = g.createRadialGradient(px, py, 0, px, py, r); gr.addColorStop(0, `rgba(${col},${a})`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.fillRect(px - r, py - r, r * 2, r * 2); });
+  }
+  for (let i = 0; i < 16000; i++) { g.fillStyle = `rgba(${rnd() < 0.55 ? '78,60,44' : '238,224,196'},${between(0.14, 0.5)})`; g.fillRect(rnd() * 512, rnd() * 512, between(1, 3.2), between(1, 3.2)); }
+  for (let i = 0; i < 460; i++) {   // खडे: सावलीसह
+    const x = rnd() * 512, y = rnd() * 512, r = between(1.4, 5), v = between(95, 180);
+    wrap(x, y, (px, py) => { g.fillStyle = 'rgba(60,44,30,0.4)'; g.beginPath(); g.ellipse(px + 1.5, py + 2, r, r * 0.72, 0, 0, 7); g.fill(); g.fillStyle = `rgb(${v + 14},${v + 2},${v - 14})`; g.beginPath(); g.ellipse(px, py, r, r * 0.72, 0, 0, 7); g.fill(); });
+  }
+  for (let i = 0; i < 420; i++) { const x = rnd() * 512, y = rnd() * 512; g.strokeStyle = `hsl(${between(38, 56)},${between(30, 45)}%,${between(44, 68)}%)`; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + between(-9, 9), y + between(-9, 9)); g.stroke(); }
+  return texture(c);
+}
+
+// ० = गवत, १ = उघडी माती. प्रत्यक्ष आवारात बहुतेक फिकट कोरडी माती, मधे गवताचे पट्टे.
+export function soilAt(x, z) {
+  let s = 0.8 - 0.72 * ss(fbm(x * 0.07 + 40, z * 0.07), 0.47, 0.62) - 0.22 * ss(fbm(x * 0.21, z * 0.21 + 9), 0.55, 0.72);
+  const near = (d, w, k) => { s = Math.max(s, k * (1 - ss(d, w * 0.35, w))); };
+  const ax = Math.abs(x), az = Math.abs(z);
+  if (x > 22 && x < 58) near(az - 2.3, 2.6, 0.95);                                 // वाटेच्या कडा
+  if (az > 18 && az < 44) near(Math.abs(x - 1.5) - 2.3, 2.6, 0.95);
+  if (ax < 29 && az < 24) near(Math.max(ax - 23, az - 18), 5, 1);                  // जगतीभोवती पायदळी माती
+  near(Math.abs(x + 31.5 + Math.sin(z * 0.11) * 3.2) + (az > 33 ? (az - 33) * 0.6 : 0), 2.1, 0.95);   // पायवाट
+  near(Math.hypot(x + 48, z - 26), 7, 0.9); near(Math.hypot(x - 52, z - 40), 7, 0.9);   // वडाखाली
+  const bank = -lakeDepth(x, z); if (bank < 7) s = Math.min(s, 0.2 + ss(bank, 2, 7) * 0.8);   // काठावर ओलावा, हिरवळ
+  return s;
+}
+
+function ground(world, noise) {
+  // मध्यभागी दाट, दूर विरळ जाळी
+  const seg = small ? 130 : 170, g = new THREE.PlaneGeometry(2, 2, seg, seg); g.rotateX(-Math.PI / 2);
+  const p = g.attributes.position, uv = g.attributes.uv, col = new Float32Array(p.count * 3), soil = new Float32Array(p.count);
+  const warp = (u) => 480 * (0.2 * u + 0.8 * u * u * u);
+  const base = new THREE.Color(1, 1, 1), dry = new THREE.Color(1.4, 1.16, 0.8), deep = new THREE.Color(0.74, 0.9, 0.72), c = new THREE.Color(), bed = new THREE.Color(0.35, 0.34, 0.28);
+  const plots = [[1.04, 1.18, 0.66, 0], [0.7, 0.88, 0.62, 0], [1.6, 1.34, 0.72, 0], [1.1, 1.0, 0.85, 0.9], [0.95, 1.05, 0.9, 0], [1.0, 0.86, 0.72, 0.95], [1.9, 1.62, 0.5, 0]];
+  for (let i = 0; i < p.count; i++) {
+    const x = warp(p.getX(i)), z = warp(p.getZ(i)), r = Math.hypot(x, z), depth = lakeDepth(x, z);
+    p.setXYZ(i, x, -ss(depth, 0, 3.5) * 1.5, z); uv.setXY(i, x / 4.2, z / 4.2);
+    c.copy(base).lerp(dry, ss(fbm(x * 0.038, z * 0.038), 0.46, 0.72)).lerp(deep, ss(fbm(x * 0.09 + 17, z * 0.09), 0.54, 0.74));
+    let s = soilAt(x, z);
+    const far = ss(r, 100, 130);
+    if (far > 0 && depth < -8) {   // बांधांनी विभागलेली शेते
+      const i2 = Math.floor((x + 700) / 23), j2 = Math.floor((z + 700) / 19), k = plots[Math.floor(value(i2 * 7.3 + 0.5, j2 * 5.1 + 0.5) * 97) % plots.length];
+      c.lerp(new THREE.Color(k[0], k[1], k[2]), far); s = THREE.MathUtils.lerp(s, k[3], far);
+    }
+    if (depth > 0) c.lerp(bed, ss(depth, 0, 1.6));
+    c.multiplyScalar(0.9 + fbm(x * 0.3, z * 0.3) * 0.2).toArray(col, i * 3); soil[i] = s;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aSoil', new THREE.BufferAttribute(soil, 1));
+  g.computeVertexNormals();
+  const soilMap = soilTexture();
+  const mat = new THREE.MeshStandardMaterial({ map: lawnTexture(), vertexColors: true, roughness: 1, envMapIntensity: 0.4 });
+  mat.onBeforeCompile = (s) => {
+    s.uniforms.soilMap = { value: soilMap }; s.uniforms.noiseMap = { value: noise };
+    s.vertexShader = 'attribute float aSoil;\nvarying float vSoil;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvSoil=aSoil;');
+    s.fragmentShader = 'uniform sampler2D soilMap;\nuniform sampler2D noiseMap;\nvarying float vSoil;\n' + s.fragmentShader.replace('#include <color_fragment>', `
+{ float macro=texture2D(noiseMap,vMapUv*0.043).r, fine=texture2D(noiseMap,vMapUv*0.21).g;
+  vec3 turf=diffuseColor.rgb*vColor*(0.74+macro*0.56);
+  vec3 earth=texture2D(soilMap,vMapUv*0.79+vec2(0.37,0.11)).rgb*(0.76+macro*0.4)*mix(vec3(1.),min(vColor,vec3(1.1)),0.35);
+  float bare=smoothstep(0.36,0.66,vSoil+(fine-0.5)*0.95+(macro-0.5)*0.12);
+  diffuseColor.rgb=mix(turf,earth,bare); }`);
+  };
+  mat.customProgramCacheKey = () => 'ground';
+  const mesh = new THREE.Mesh(g, mat); mesh.position.y = -0.02; mesh.receiveShadow = true; world.add(mesh);
 }
 
 export function buildNature(scene, world, collide, blocked) {
-  const d = new THREE.Object3D(), col = new THREE.Color(), time = { value: 0 };
+  const time = { value: 0 }, noise = noiseTexture();
+  // वाटा, रस्ता, फलक, तलाव यांवर गवत नको
+  const paved = (x, z) => blocked(x, z) || (Math.abs(z) < 2.7 && x > 0 && x < 60) || (x > -1.2 && x < 4.3 && z > -43) || (x > 54 && x < 60 && Math.abs(z) < 7) || Math.hypot(x - 25.5, z - 8.5) < 0.9 || lakeDepth(x, z) > -0.4;
 
-  // जमीन: हिरव्या-पिवळ्या-मातकट पट्ट्यांसह
-  const gg = new THREE.PlaneGeometry(520, 520, 180, 180); gg.rotateX(-Math.PI / 2);
-  const gp = gg.attributes.position, gc = new Float32Array(gp.count * 3);
-  const dry = new THREE.Color('#d8c48a'), green = new THREE.Color('#ffffff'), dirt = new THREE.Color('#c09a72');
-  for (let i = 0; i < gp.count; i++) {
-    const x = gp.getX(i), z = gp.getZ(i);
-    col.copy(green).lerp(dry, THREE.MathUtils.smoothstep(fbm(x * 0.045, z * 0.045), 0.45, 0.75)).lerp(dirt, THREE.MathUtils.smoothstep(fbm(x * 0.11 + 40, z * 0.11), 0.6, 0.8));
-    col.multiplyScalar(0.82 + fbm(x * 0.3, z * 0.3) * 0.36); col.toArray(gc, i * 3);
-  }
-  gg.setAttribute('color', new THREE.BufferAttribute(gc, 3));
-  const grassMap = lawn(); grassMap.repeat.set(110, 110);
-  const ground = new THREE.Mesh(gg, new THREE.MeshStandardMaterial({ map: grassMap, vertexColors: true, roughness: 1 }));
-  ground.position.y = -0.02; ground.receiveShadow = true; world.add(ground);
+  ground(world, noise);
+  buildLake(world, time, noise);
+  const trees = plantTrees(world, collide, time, small);
+  const windmills = buildLandscape(world, time, small, trees);
+  plantGround(world, time, small, { blocked: paved, soilAt, noise: fbm });
+  const props = buildSurroundings(world, collide, time, small);
 
-  // झाडे
-  const bark = new THREE.MeshStandardMaterial({ color: '#59473a', roughness: 1 });
-  const kinds = [88, 96, 74].map((hue) => ({ ...treeGeometry(), mat: new THREE.MeshStandardMaterial({ map: leaves(hue), alphaTest: 0.45, roughness: 0.9 }), list: [] }));
-  for (let i = 0; i < (small ? 80 : 130); i++) {
-    const a = rnd() * 6.28, r = 46 + rnd() * 64, x = Math.cos(a) * r, z = Math.sin(a) * r;
-    if (x > 28 && Math.abs(z) < 9) continue;
-    kinds[i % 3].list.push([x, z, 0.75 + rnd() * 0.75, rnd() * 6.28]);
-  }
-  for (const k of kinds) {
-    const w = new THREE.InstancedMesh(k.wood, bark, k.list.length), f = new THREE.InstancedMesh(k.foliage, k.mat, k.list.length);
-    k.list.forEach(([x, z, s, ry], i) => { d.position.set(x, 0, z); d.rotation.set(0, ry, 0); d.scale.setScalar(s); d.updateMatrix(); w.setMatrixAt(i, d.matrix); f.setMatrixAt(i, d.matrix); collide(x, z, 0.6 * s, 0.6 * s, 0, 4); });
-    w.castShadow = f.castShadow = true; world.add(w, f);
-  }
-  // पायवाटेलगत झुडपे
-  const bush = mergeGeometries([...Array(14)].map(() => card(0.62, 0.62, M((rnd() - 0.5) * 0.5, 0.18 + rnd() * 0.34, (rnd() - 0.5) * 0.5, rnd() - 0.5, rnd() * 6.28, rnd() * 6.28), (v) => v.setY(v.y + 0.2).normalize())));
-  const spots = [];
-  for (let x = 27; x < 56; x += 2.6) spots.push([x, 3.3], [x, -3.3]);
-  for (let z = 22; z < 33; z += 2.6) spots.push([-1.6, z], [4.6, z], [-1.6, -z], [4.6, -z]);
-  const bushes = new THREE.InstancedMesh(bush, kinds[1].mat, spots.length);
-  spots.forEach(([x, z], i) => { d.position.set(x, 0, z); d.rotation.set(0, rnd() * 6, 0); d.scale.setScalar(0.8 + rnd() * 0.5); d.updateMatrix(); bushes.setMatrixAt(i, d.matrix); });
-  bushes.castShadow = true; world.add(bushes);
-
-  // गवत (वाऱ्याने हलणारे)
-  const tuftGeo = mergeGeometries([0, 1, 2].map((i) => card(0.62, 0.42, M(0, 0.2, 0, 0, (i * Math.PI) / 3), (v) => v.set(0, 1, 0))));
-  const tuftMat = new THREE.MeshLambertMaterial({ map: blades(), alphaTest: 0.4, color: '#e8f0d0' });
-  tuftMat.onBeforeCompile = (s) => {
-    s.uniforms.time = time;
-    s.vertexShader = 'uniform float time;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat sw=sin(time*1.8+instanceMatrix[3].x*0.55+instanceMatrix[3].z*0.4)*0.09*max(position.y,0.0)*2.0;transformed.x+=sw;transformed.z+=sw*0.5;');
-  };
-  const n = small ? 3500 : 11000, tufts = new THREE.InstancedMesh(tuftGeo, tuftMat, n);
-  for (let i = 0, k = 0; k < n && i < n * 4; i++) {
-    const a = rnd() * 6.28, r = 16 + Math.pow(rnd(), 0.7) * 62, x = Math.cos(a) * r, z = Math.sin(a) * r;
-    if (blocked(x, z) || fbm(x * 0.11 + 40, z * 0.11) > 0.68) continue;
-    d.position.set(x, 0, z); d.rotation.set(0, rnd() * 6, 0); d.scale.setScalar(0.55 + rnd() * 0.8 + (fbm(x * 0.07, z * 0.07) - 0.5)); d.updateMatrix(); tufts.setMatrixAt(k, d.matrix);
-    tufts.setColorAt(k, col.setHSL(0.17 + rnd() * 0.1, 0.35, 0.72 + rnd() * 0.25)); tufts.count = ++k;
-  }
-  tufts.receiveShadow = true; tufts.frustumCulled = false; world.add(tufts);
-
-  // सह्याद्रीसारखे सपाट माथ्याचे डोंगर
-  const seg = 160, rings = 14, hp = [], hc = [], hi = [];
-  const low = new THREE.Color('#5d7f4a'), rock = new THREE.Color('#7a6a58'), high = new THREE.Color('#8a8a5c');
-  for (let j = 0; j <= rings; j++) for (let i = 0; i <= seg; i++) {
-    const a = ((i % seg) / seg) * 6.28318, t = j / rings, r = 185 + t * 150;
-    const x = Math.cos(a) * r, z = Math.sin(a) * r;
-    let h = Math.max(0, fbm(x * 0.014 + 9, z * 0.014 + 3) - 0.36) * 105 * Math.sin(Math.min(1, t * 1.5) * 1.57) * (1 - THREE.MathUtils.smoothstep(t, 0.75, 1));
-    if (h > 25) h = 25 + (h - 25) * 0.14;   // सपाट माथा
-    hp.push(x, h - 1.5, z);
-    col.copy(low).lerp(rock, THREE.MathUtils.smoothstep(h, 9, 21)).lerp(high, THREE.MathUtils.smoothstep(h, 24, 28)).multiplyScalar(0.85 + fbm(x * 0.09, z * 0.09) * 0.3);
-    hc.push(col.r, col.g, col.b);
-    if (i < seg && j < rings) { const q = j * (seg + 1) + i; hi.push(q, q + seg + 1, q + 1, q + 1, q + seg + 1, q + seg + 2); }
-  }
-  const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(hp, 3)); hg.setAttribute('color', new THREE.Float32BufferAttribute(hc, 3)); hg.setIndex(hi); hg.computeVertexNormals();
-  world.add(new THREE.Mesh(hg, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
-
-  // सिन्नरची घरे: खिडक्या, कौलारू/सपाट छप्पर
-  const wall = facade();
-  const house = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ map: wall }), 110);
-  const roofGeo = new THREE.CylinderGeometry(0.28, 0.78, 1, 4); roofGeo.rotateY(Math.PI / 4);
-  const roofs = new THREE.InstancedMesh(roofGeo, new THREE.MeshLambertMaterial(), 110);
-  for (let i = 0; i < 110; i++) {
-    const a = -1.3 + rnd() * 2.1, r = 118 + rnd() * 55, x = Math.cos(a) * r, z = Math.sin(a) * r, w = 4 + rnd() * 4, h = 2.8 + (rnd() < 0.4 ? 2.8 : 0), dp = 4 + rnd() * 3, ry = rnd() * 6, pitched = rnd() < 0.45;
-    d.position.set(x, h / 2, z); d.rotation.set(0, ry, 0); d.scale.set(w, h, dp); d.updateMatrix(); house.setMatrixAt(i, d.matrix); house.setColorAt(i, col.set(['#ffffff', '#f2b9a0', '#bfd6e6', '#f5e2b0', '#cfe8c8'][i % 5]));
-    d.position.set(x, h + (pitched ? 0.6 : 0.15), z); d.scale.set(w * 1.02, pitched ? 1.2 : 0.3, dp * 1.02); d.updateMatrix(); roofs.setMatrixAt(i, d.matrix); roofs.setColorAt(i, col.set(pitched ? '#9c4a30' : '#a39b8e'));
-  }
-  world.add(house, roofs);
-
-  // आकाश: ढग shader मध्ये (वाऱ्याने सरकतात)
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(420, 32, 20), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { time, sunDir: { value: new THREE.Vector3(35, 48, 28).normalize() } },
-    vertexShader: 'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `uniform float time;uniform vec3 sunDir;varying vec3 v;
-float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+17.1;a*=.5;}return s;}
-void main(){
- vec3 d=normalize(v);float up=max(d.y,0.);
- vec3 col=mix(vec3(.60,.73,.88),vec3(.07,.24,.62),pow(up,.55));
- col+=vec3(1.,.82,.55)*pow(max(dot(d,sunDir),0.),350.)*2.+vec3(1.,.85,.6)*pow(max(dot(d,sunDir),0.),8.)*.12;
- vec2 p=d.xz/(up+.16)*1.25+vec2(time*.006,time*.002);
- float c=fbm(p+fbm(p*.7)*.9);
- float cover=smoothstep(.47,.74,c)*smoothstep(.015,.14,d.y);
- vec3 cloud=mix(vec3(.52,.57,.68),vec3(1.02,.99,.95),smoothstep(.45,.95,fbm(p+sunDir.xz*.16)));
- col=mix(col,cloud,cover*.95);
- gl_FragColor=vec4(col,1.);
- #include <colorspace_fragment>
-}`,
-  }));
-  scene.add(sky);
+  // आकाश (ढग shader मध्ये); कॅमेराही येथूनच मिळतो
+  const sky = buildSky(time, noise); scene.add(sky);
+  let camera = null; sky.onBeforeRender = (renderer, s, cam) => { camera = cam; };
+  const life = buildLife(world, small);
 
   // शिखराभोवती घिरट्या घालणारी पाखरे
   const birdMat = new THREE.MeshBasicMaterial({ color: '#20232a', side: THREE.DoubleSide });
@@ -160,10 +123,13 @@ void main(){
     world.add(b); return { b, wings, r: 9 + rnd() * 16, h: 17 + rnd() * 9, s: 0.14 + rnd() * 0.14, o: i * 1.7 };
   });
 
+  let last = 0;
   return {
     sky,
     update(t) {
-      time.value = t; sky.position.set(0, 0, 0);
+      const dt = Math.min(0.05, Math.max(0, t - last)); last = t;
+      time.value = t;
+      windmills(t); props.update(t); life.update(t, dt, camera);
       for (const q of birds) {
         const a = t * q.s + q.o; q.b.position.set(-5 + Math.cos(a) * q.r, q.h + Math.sin(a * 2.3) * 1.2, Math.sin(a) * q.r); q.b.rotation.y = -a;
         const f = Math.sin(t * 7 + q.o) * 0.6; q.wings[0].rotation.z = -f; q.wings[1].rotation.z = f;
