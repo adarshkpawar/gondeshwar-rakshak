@@ -4,6 +4,10 @@ import { HEROES, ENEMY, makeHero, animateHero, makeEnemy, makeAaji, makeChiku, m
 import { initAudio, sfx, setIntensity, toggleMute } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
+const store = {   // storage बंद असलेल्या browser मध्येही खेळ चालावा
+  get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
+};
 const touch = matchMedia('(pointer: coarse)').matches;
 document.body.classList.toggle('touch', touch);
 
@@ -55,7 +59,7 @@ let toastT = 0, mood = '';
 function toast(html, sec = 3.5) { $('toast').innerHTML = html; $('toast').classList.add('on'); toastT = sec; }
 function portrait(m) {
   if (m === mood) return; mood = m;
-  const p = heroDef.portraits, custom = localStorage.getItem('gr_face');
+  const p = heroDef.portraits, custom = store.get('gr_face');
   const src = custom && heroDef.custom ? custom : p?.[m];
   $('pimg').style.display = src ? '' : 'none'; if (src) $('pimg').src = src;
   $('pletter').textContent = src ? '' : heroDef.name[0];
@@ -127,7 +131,7 @@ function victory() {
   state = 'cine'; time = 0; world.kalash.visible = true; beacon.visible = false; $('boss').classList.add('hide'); $('toast').classList.remove('on'); sfx.bell(); setTimeout(() => sfx.bell(), 900); setTimeout(() => sfx.conch(), 1700);
   $('goal').textContent = 'कलश पुन्हा शिखरावर!'; document.exitPointerLock?.();
   setTimeout(() => {
-    state = 'win'; const best = Math.max(score, +localStorage.getItem('gr_best') || 0); localStorage.setItem('gr_best', best);
+    state = 'win'; const best = Math.max(score, +store.get('gr_best') || 0); store.set('gr_best', best);
     endScreen('🏆 विजय!', `कलश पुन्हा गोंदेश्वराच्या शिखरावर विराजमान झाला.<br>गुण: <b>${score}</b> · सर्वोत्तम: ${best}<br><br>हर हर महादेव 🙏`, null);
   }, 7500);
 }
@@ -149,7 +153,7 @@ function newGame() {
   clearActors(); stage = 0; score = 0; world.kalash.visible = false; resetPlayer();
   $('menu').classList.add('hide'); $('hud').classList.remove('hide'); initAudio(); mood = null; $('goal').textContent = 'गोदा आजीचे ऐका'; hud();
   dialog('गोदा आजी', `बाळा ${heroDef.name}, घात झाला! तमासुराच्या सावली सेनेने गोंदेश्वराच्या शिखरावरचा <b>सुवर्ण कलश</b> चार तुकड्यांत तोडून चारही उपमंदिरांत लपवला आहे. ते परत आण!<br><small>(काल्पनिक कथा)</small>`, null, 'निघालो! ⚔️', () => {
-    startStage(); if (!touch) renderer.domElement.requestPointerLock?.();
+    startStage(); if (!touch) renderer.domElement.requestPointerLock?.()?.catch?.(() => {});
   });
 }
 
@@ -257,7 +261,7 @@ const cv = renderer.domElement;
 cv.addEventListener('contextmenu', (e) => e.preventDefault());
 cv.addEventListener('pointerdown', (e) => {
   if (e.pointerType === 'mouse') {
-    if (e.button === 2) special(); else if (state === 'play') { attack(); cv.requestPointerLock?.(); }
+    if (e.button === 2) special(); else if (state === 'play') { attack(); cv.requestPointerLock?.()?.catch?.(() => {}); }
   }
   drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
 });
@@ -466,9 +470,9 @@ function update(dt) {
 function buildMenu() {
   const list = $('heroes'); list.innerHTML = '';
   const all = [...HEROES];
-  const custom = JSON.parse(localStorage.getItem('gr_custom') || 'null');
+  const custom = JSON.parse(store.get('gr_custom') || 'null');
   const mine = { id: 'custom', name: custom?.name || 'माझे पात्र', tag: 'तुमचा फोटो, नाव, रंग', skin: '#c48a64', shirt: custom?.shirt || '#6b2fb3', pants: '#22262e', hair: '#141011', style: 'quiff', weapon: 'gada', hp: 120, speed: 7.2, power: 26, custom: true };
-  const f = localStorage.getItem('gr_face'); if (f) { mine.face = f; mine.portraits = { ready: f, hurt: f, low: f, lost: f }; }
+  const f = store.get('gr_face'); if (f) { mine.face = f; mine.portraits = { ready: f, hurt: f, low: f, lost: f }; }
   all.push(mine);
   for (const h of all) {
     const b = document.createElement('button'); b.className = 'card' + (h.id === heroDef.id ? ' sel' : '');
@@ -482,10 +486,10 @@ function buildMenu() {
   if (heroDef.id === 'custom') { $('cname').value = custom?.name || ''; $('cshirt').value = mine.shirt; }
 }
 function saveCustom() {
-  localStorage.setItem('gr_custom', JSON.stringify({ name: $('cname').value.trim().slice(0, 18), shirt: $('cshirt').value }));
+  store.set('gr_custom', JSON.stringify({ name: $('cname').value.trim().slice(0, 18), shirt: $('cshirt').value }));
   const n = $('cname').value.trim().slice(0, 18) || 'माझे पात्र';
-  setHero({ ...heroDef, name: n, shirt: $('cshirt').value, face: localStorage.getItem('gr_face') || undefined });
-  const f = localStorage.getItem('gr_face'); if (f) heroDef.portraits = { ready: f, hurt: f, low: f, lost: f };
+  setHero({ ...heroDef, name: n, shirt: $('cshirt').value, face: store.get('gr_face') || undefined });
+  const f = store.get('gr_face'); if (f) heroDef.portraits = { ready: f, hurt: f, low: f, lost: f };
   buildMenu();
 }
 $('cname').onchange = $('cshirt').onchange = saveCustom;
@@ -496,7 +500,7 @@ $('cfile').onchange = (e) => {
     const c = document.createElement('canvas'); c.width = 256; c.height = 272; const g = c.getContext('2d');
     const s = Math.max(256 / img.width, 272 / img.height), w = img.width * s, h = img.height * s;
     g.drawImage(img, (256 - w) / 2, (272 - h) / 2, w, h); URL.revokeObjectURL(img.src);
-    localStorage.setItem('gr_face', c.toDataURL('image/png')); saveCustom();
+    store.set('gr_face', c.toDataURL('image/png')); saveCustom();
   };
   img.src = URL.createObjectURL(file);
 };
