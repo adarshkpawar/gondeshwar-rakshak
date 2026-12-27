@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { ashlar, rough, paving, frieze, panel, arches, ornament, weathered } from './textures.js';
 import { buildNature } from './nature.js';
 import { makeFlag } from './surroundings.js';
+import { sanctum } from './sanctum.js';
 
 export const PLAT = { x: 19, z: 14.5, h: 2.2 };
 export const STAIRS = [
@@ -94,6 +95,40 @@ function corePlan(w) {
   return pts;
 }
 // तलरचनेभोवती एक profile ([बाहेर, उंची, अंधार]) फिरवून थर बनवणे
+// गाभाऱ्याच्या पोकळ जागा
+const inVoid = (px, py, pz) => sanctum.voids().some((v) => px > v.x1 && px < v.x2 && pz > v.z1 && pz < v.z2 && py > v.y1 && py < v.y2);
+const inPoly = (x, z, P) => {
+  let c = false;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+    const [ax, az] = P[i], [bx, bz] = P[j];
+    if ((az > z) !== (bz > z) && x < ((bx - ax) * (z - az)) / (bz - az) + ax) c = !c;
+  }
+  return c;
+};
+// पृष्ठाचा तुकडा (t: कडेलगत, s: profile लगत) मधून पोकळीत येणारा आयत वजा करणे
+function cutQuad(q, voids) {
+  const [A, B1, C, D] = q, ax = Math.abs(B1[0] - A[0]) >= Math.abs(B1[2] - A[2]) ? 0 : 2, nx = 2 - ax;
+  const lo = Math.min(A[nx], B1[nx], C[nx], D[nx]), hi = Math.max(A[nx], B1[nx], C[nx], D[nx]);
+  let rects = [[0, 1, 0, 1]];
+  const range = (from, to, lo, hi) => {
+    if (Math.abs(to - from) < 1e-6) return from > lo + 0.002 && from < hi - 0.002 ? [0, 1] : null;
+    const a = (lo - from) / (to - from), b = (hi - from) / (to - from), t1 = Math.max(0, Math.min(a, b)), t2 = Math.min(1, Math.max(a, b));
+    return t2 - t1 > 1e-4 ? [t1, t2] : null;
+  };
+  for (const v of voids) {
+    const n1 = nx ? v.z1 : v.x1, n2 = nx ? v.z2 : v.x2;
+    if (hi <= n1 + 0.002 || lo >= n2 - 0.002) continue;
+    const a1 = ax ? v.z1 : v.x1, a2 = ax ? v.z2 : v.x2, ta = range(A[ax], B1[ax], a1, a2), tb = range(D[ax], C[ax], a1, a2), u = range(A[1], D[1], v.y1, v.y2);
+    const t = ta && tb ? [Math.min(ta[0], tb[0]), Math.max(ta[1], tb[1])] : ta || tb;   // कोपऱ्यातील त्रिकोण आत राहू नयेत
+    if (!t || !u) continue;
+    rects = rects.flatMap(([a, b, c, d]) => {
+      const t1 = Math.max(a, t[0]), t2 = Math.min(b, t[1]), s1 = Math.max(c, u[0]), s2 = Math.min(d, u[1]);
+      if (t2 <= t1 || s2 <= s1) return [[a, b, c, d]];
+      return [[a, t1, c, d], [t2, b, c, d], [t1, t2, c, s1], [t1, t2, s2, d]].filter(([p, q2, r, w]) => q2 - p > 1e-4 && w - r > 1e-4);
+    });
+  }
+  return rects;
+}
 function sweep(B, m, plan, profile, x, y, z, cap = true) {
   const n = plan.length, mit = [], conc = [];
   const dir = (i) => { const a = plan[i], b = plan[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
@@ -102,13 +137,36 @@ function sweep(B, m, plan, profile, x, y, z, cap = true) {
     mit.push([-(d1[1] + d2[1]) / k, (d1[0] + d2[0]) / k]); conc.push(d1[0] * d2[1] - d1[1] * d2[0] > 0.01);
   }
   const pos = [], occ = [];
-  const put = (i, k) => { const [o, h, s = 0] = profile[k]; pos.push(plan[i][0] + mit[i][0] * o, h, plan[i][1] + mit[i][1] * o); occ.push(Math.min(0.75, s + (conc[i] ? 0.34 : 0))); };
+  const at = (i, k) => { const [o, h, s = 0] = profile[k]; return [plan[i][0] + mit[i][0] * o, h, plan[i][1] + mit[i][1] * o, Math.min(0.75, s + (conc[i] ? 0.34 : 0))]; };
+  const push = (p) => { pos.push(p[0], p[1], p[2]); occ.push(p[3]); };
+  // या थराला छेदणाऱ्या पोकळ्या (स्थानिक निर्देशांकात)
+  const reach = Math.max(...profile.map((p) => p[0])), hs = profile.map((p) => p[1]);
+  const xs = plan.map((p) => p[0]), zs = plan.map((p) => p[1]);
+  const voids = sanctum.voids().map((v) => ({ x1: v.x1 - x, x2: v.x2 - x, y1: v.y1 - y, y2: v.y2 - y, z1: v.z1 - z, z2: v.z2 - z })).filter((v) =>
+    v.x2 > Math.min(...xs) - reach && v.x1 < Math.max(...xs) + reach && v.z2 > Math.min(...zs) - reach && v.z1 < Math.max(...zs) + reach && v.y2 > Math.min(...hs) && v.y1 < Math.max(...hs));
+  const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n;
-    for (let k = 0; k < profile.length - 1; k++) { put(i, k); put(j, k); put(j, k + 1); put(i, k); put(j, k + 1); put(i, k + 1); }
+    for (let k = 0; k < profile.length - 1; k++) {
+      const q = [at(i, k), at(j, k), at(j, k + 1), at(i, k + 1)];
+      for (const [t1, t2, s1, s2] of voids.length ? cutQuad(q, voids) : [[0, 1, 0, 1]]) {
+        const Q = (t, u) => mix(mix(q[0], q[1], t), mix(q[3], q[2], t), u);
+        const a = Q(t1, s1), b = Q(t2, s1), c = Q(t2, s2), d = Q(t1, s2);
+        for (const p of [a, b, c, a, c, d]) push(p);
+      }
+    }
   }
-  if (cap) {
-    const top = profile[profile.length - 1][1];
+  const top = profile[profile.length - 1][1], cut = cap ? voids.filter((v) => top > v.y1 + 0.002 && top < v.y2 - 0.002) : [];
+  if (cut.length) {   // माथ्याचा पृष्ठभाग जाळीत विभागून पोकळी वगळा
+    const uniq = (a, lo, hi) => [...new Set(a.filter((v) => v >= lo && v <= hi))].sort((p, q) => p - q);
+    const gx = uniq([...xs, ...cut.flatMap((v) => [v.x1, v.x2])], Math.min(...xs), Math.max(...xs));
+    const gz = uniq([...zs, ...cut.flatMap((v) => [v.z1, v.z2])], Math.min(...zs), Math.max(...zs));
+    for (let i = 0; i + 1 < gx.length; i++) for (let j = 0; j + 1 < gz.length; j++) {
+      const cx = (gx[i] + gx[i + 1]) / 2, cz = (gz[j] + gz[j + 1]) / 2;
+      if (!inPoly(cx, cz, plan) || cut.some((v) => cx > v.x1 && cx < v.x2 && cz > v.z1 && cz < v.z2)) continue;
+      for (const [u, w] of [[gx[i], gz[j]], [gx[i], gz[j + 1]], [gx[i + 1], gz[j + 1]], [gx[i], gz[j]], [gx[i + 1], gz[j + 1]], [gx[i + 1], gz[j]]]) push([u, top, w, 0]);
+    }
+  } else if (cap) {
     for (const t of THREE.ShapeUtils.triangulateShape(plan.map((p) => new THREE.Vector2(p[0], p[1])), [])) {
       const [a, b, c] = t.map((i) => plan[i]);
       const order = (b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1]) > 0 ? [a, b, c] : [a, c, b];
@@ -151,6 +209,7 @@ function gajathara(B, plan, x, y, z, h, out) {
     const tx = (b[0] - a[0]) / len, tz = (b[1] - a[1]) / len, nx = -tz, nz = tx, n = Math.max(1, Math.floor(len / 0.5)), ry = Math.atan2(-nz, nx);
     for (let j = 0; j < n; j++) {
       const u = ((j + 0.5) / n) * len, px = x + a[0] + tx * u + nx * (out + 0.1), pz = z + a[1] + tz * u + nz * (out + 0.1);
+      if ([-h, 0, h].some((d) => inVoid(px + tx * d - nx * 0.1, y + h * 0.5, pz + tz * d - nz * 0.1))) continue;
       const head = new THREE.SphereGeometry(h * 0.52, 7, 5); head.scale(0.9, 1, 1); B.add('light', head, px, y + h * 0.56, pz, ry);
       B.add('light', new THREE.CylinderGeometry(h * 0.2, h * 0.09, h * 0.66, 6), px + nx * h * 0.5, y + h * 0.3, pz + nz * h * 0.5, ry, 0, 0.35);
       B.box('light', h * 0.12, h * 0.55, h * 1.15, px - nx * h * 0.05, y + h * 0.34, pz - nz * h * 0.05, ry);   // कान
@@ -179,7 +238,7 @@ function wall(B, x, z, w, y, h, skip) {
     const a = plan[i], b = plan[(i + 1) % n], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
     if (len < 0.24 * Math.min(1, w / 5)) continue;
     const nx = -Math.round((b[1] - a[1]) / len), nz = Math.round((b[0] - a[0]) / len), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
-    if (skip && mx * skip > w * 0.42) continue;
+    if ((skip && mx * skip > w * 0.42) || inVoid(x + mx, jy + jh * 0.5, z + mz)) continue;
     const box = (m, bw, bh, bd, off, yy, out) => B.box(m, nx ? bd : bw, bh, nx ? bw : bd, x + mx + nx * out + (nx ? 0 : off), yy, z + mz + nz * out + (nx ? off : 0));
     const main = (nx ? Math.abs(mz) : Math.abs(mx)) < 0.01 && len > w * 0.15;      // भद्रावरील देवकोष्ठ
     const pw = len * (main ? 0.72 : 0.74), ph = jh * (main ? 0.66 : 0.72);
@@ -340,32 +399,8 @@ function tierRoof(B, x, z, y, w, d, n) {
   B.lathe('stone', [[1.0, 0], [1.05, 0.14], [0.95, 0.26], [0.86, 0.48], [0.64, 0.64], [0.4, 0.7]].map(([r, t]) => [r * br, t * br]), x, y, z, 16);
   return amalaka(B, x, y + br * 0.68, z, m * 0.055);
 }
-function nandi(B, x, y, z, s) {
-  const V = (a, b, c) => new THREE.Vector3(x + a * s, y + b * s, z + c * s);
-  const ell = (m, rx, ry, rz, a, b, c, rot = 0) => { const g = new THREE.SphereGeometry(1, 28, 20); g.scale(rx * s, ry * s, rz * s); g.rotateZ(rot); const p = V(a, b, c); B.add(m, g, p.x, p.y, p.z); };
-  const limb = (a, b, r0, r1 = r0, m = 'nandi') => {
-    const d = b.clone().sub(a), g = new THREE.CylinderGeometry(r1 * s, r0 * s, d.length(), 16); g.translate(0, d.length() / 2, 0);
-    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); B.add(m, g, a.x, a.y, a.z);
-    for (const [p, r] of [[a, r0], [b, r1]]) B.add(m, new THREE.SphereGeometry(r * s, 14, 10), p.x, p.y, p.z);
-  };
-  B.box('carved', 3.3 * s, 0.34 * s, 1.95 * s, x, y, z); B.box('light', 3.45 * s, 0.09 * s, 2.1 * s, x, y + 0.34 * s, z);
-  ell('nandi', 1.1, 0.62, 0.66, 0.2, 1.0, 0); ell('nandi', 0.62, 0.66, 0.6, 0.85, 1.02, 0); ell('nandi', 0.6, 0.62, 0.55, -0.55, 1.08, 0); ell('nandi', 0.36, 0.36, 0.32, -0.35, 1.68, 0);
-  limb(V(-0.72, 1.2, 0), V(-1.22, 1.88, 0), 0.4, 0.24);                          // मान
-  limb(V(-0.85, 0.95, 0), V(-1.28, 1.62, 0), 0.13, 0.07);                        // गळकंबळ
-  ell('nandi', 0.3, 0.29, 0.27, -1.34, 2.0, 0); limb(V(-1.4, 1.98, 0), V(-1.78, 1.7, 0), 0.22, 0.13);
-  for (const k of [-1, 1]) {
-    ell('nandi', 0.035, 0.05, 0.05, -1.55, 2.08, k * 0.21); ell('nandi', 0.09, 0.07, 0.24, -1.24, 2.02, k * 0.38);
-    limb(V(-1.3, 2.22, k * 0.14), V(-1.36, 2.44, k * 0.27), 0.065, 0.045, 'light'); limb(V(-1.36, 2.44, k * 0.27), V(-1.47, 2.55, k * 0.27), 0.045, 0.012, 'light');
-    limb(V(-0.6, 0.86, k * 0.44), V(-1.12, 0.6, k * 0.58), 0.2, 0.13); limb(V(-1.12, 0.6, k * 0.58), V(-0.55, 0.55, k * 0.68), 0.13, 0.1);
-    ell('nandi', 0.5, 0.38, 0.22, 0.85, 0.82, k * 0.55); limb(V(0.92, 0.58, k * 0.68), V(0.25, 0.54, k * 0.72), 0.16, 0.1);
-  }
-  limb(V(1.4, 1.15, 0), V(1.45, 0.62, 0.45), 0.08, 0.045); ell('nandi', 0.2, 0.09, 0.09, 1.3, 0.52, 0.56);
-  for (const [r, a, b, m] of [[0.4, -0.93, 1.45, 'saffron'], [0.33, -1.07, 1.65, 'gold']]) { const p = V(a, b, 0); B.add(m, new THREE.TorusGeometry(r * s, 0.035 * s, 8, 28), p.x, p.y, p.z, Math.PI / 2, 0, -0.62); }
-  for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.28; const p = V(-0.93 + Math.cos(a) * 0.33, 1.43 + Math.cos(a) * 0.23, Math.sin(a) * 0.4); B.add('gold', new THREE.SphereGeometry(0.045 * s, 8, 6), p.x, p.y, p.z); }
-  B.box('saffron', 0.7 * s, 0.05 * s, 0.95 * s, x + 0.35 * s, y + 1.6 * s, z);
-}
-function doorway(B, x, z, y, w, h, face) {   // अनेक शाखांची कोरीव द्वारचौकट; face = ±1 (x दिशा)
-  B.box('void', 0.06, h, w, x, y, z);
+function doorway(B, x, z, y, w, h, face, open) {   // अनेक शाखांची कोरीव द्वारचौकट; face = ±1 (x दिशा)
+  if (!open) B.box('void', 0.06, h, w, x, y, z);
   [['carved', 0.1], ['light', 0.07], ['band', 0.16], ['dark', 0.1]].reduce((off, [m, t], i) => {
     const fx = x + face * (0.03 + (3 - i) * 0.035);
     for (const k of [-1, 1]) B.box(m === 'carved' || m === 'band' ? 'panel' : m, 0.14 - i * 0.012, h + off + t, t, fx, y, z + k * (w / 2 + off + t / 2));
@@ -388,8 +423,8 @@ function smallShrine(B, sx, sz, face) {   // face: +1 = +x कडे तों�
   shikhara(B, cx, sz, top, 3.0, 5.3, 10, 3);
   for (const k of [-1, 1]) pillar(B, sx + face * 0.9, sz + k * 1.15, y, 2.8, 0.2);
   B.box('band', 1.9, 0.3, 2.9, sx + face * 0.1, y0, sz); B.box('light', 2.0, y - y0 - 0.3, 3.0, sx + face * 0.1, y0 + 0.3, sz);
-  doorway(B, sx + face * 0.55, sz, y, 0.95, 1.9, face);
-  B.box('stone', 0.2, 2.8, 2.3, sx + face * 0.45, y, sz);
+  doorway(B, sx + face * 0.55, sz, y, 1.3, 2.05, face, true);
+  sanctum.shrineFront(B, sx, sz, face, y);
   B.box('carved', 1.7, 0.34, 3.3, sx + face * 0.6, y + 2.8, sz);
   tierRoof(B, sx + face * 0.6, sz, y + 3.14, 2.1, 3.1, 4);
   collide(sx - face * 0.9, sz, 3.4, 3.4, y0, y0 + 9);
@@ -456,20 +491,22 @@ export function buildWorld(scene) {
 
   // ----- मुख्य मंदिर: गर्भगृह → अंतराळ → सभामंडप -----
   const y0 = PLAT.h;
+  sanctum.init(SHRINES);
+  const G = Builder(sanctum.mats(mats));                 // आतील अस्तर (कमी उजेडाचे दगड)
   const y = mouldings(B, -9, 0, 7, y0, [[0.34, 0.6], [0.14, 0.42, 'light'], [0.22, 0.25, 'dark'], [0.36, 0.34, 'carved'], [0.14, 0.52, 'light'], [0.2, 0.18]]);
   wall(B, -9, 0, 7, y, 4.5, 1);
   const eave = mouldings(B, -9, 0, 7, y + 4.5, [[0.2, 0.55, 'light'], [0.26, 0.3, 'carved'], [0.14, 0.62, 'light'], [0.2, 0.25, 'dark']]);
   const top = shikhara(B, -9, 0, eave, 7.8, 11.2, 18, 6);
-  collide(-9, 0, 8.6, 8.6, y0, 30);
-  B.box('stone', 2.4, 5.4, 5, -4, y0, 0); collide(-4, 0, 2.4, 5, y0, 9);
+  camBlocks.push({ x1: -13.3, x2: -4.7, z1: -4.3, z2: 4.3, y1: y0, y2: 30 }, { x1: -5.2, x2: -2.8, z1: -2.5, z2: 2.5, y1: y0, y2: 9 });
+  for (const k of [-1, 1]) B.box('stone', 2.4, 5.4, 1.2, -4, y0, k * 1.9);        // अंतराळ: दोन भिंती आणि वरचा भाग
+  B.box('stone', 2.4, 2.2, 2.6, -4, y0 + 3.2, 0); sanctum.front(B);
   for (const [h0, h, o, m] of [[0, 0.3, 0.3, 'light'], [0.6, 0.36, 0.1, 'carved'], [4.2, 0.4, 0.12, 'carved'], [5.0, 0.2, 0.35, 'light']]) for (const k of [-1, 1]) B.box(m, 2.4, h, o, -4, y0 + h0, k * (2.5 + o / 2));
   for (const k of [-1, 1]) B.box('panel', 1.0, 2.2, 0.12, -4, y0 + 1.4, k * 2.56);
   tierRoof(B, -4, 0, y0 + 5.4, 2.0, 4.6, 3);
-  doorway(B, -2.75, 0, y0, 1.6, 2.6, 1);
-  B.cyl('light', 0.7, 0.8, 0.25, -1.7, y0, 0, 32);
-  B.lathe('nandi', [[0, 0], [0.3, 0], [0.27, 0.45], [0.2, 0.62], [0, 0.68]], -1.7, y0 + 0.25, 0, 32);   // शिवलिंग
-  B.add('saffron', new THREE.TorusGeometry(0.29, 0.045, 8, 32), -1.7, y0 + 0.45, 0, 0, Math.PI / 2);
-  collide(-1.7, 0, 1.3, 1.3, y0, y0 + 1.1);
+  doorway(B, -2.75, 0, y0, 1.6, 2.6, 1, true);
+  B.cyl('light', 0.55, 0.6, 0.03, -1.2, y0, 0, 32); B.cyl('dark', 0.26, 0.34, 0.07, -1.2, y0, 0, 8);      // कूर्म-शिळा
+  B.cyl('dark', 0.08, 0.1, 0.06, -1.6, y0, 0, 8); for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) B.box('dark', 0.16, 0.05, 0.09, -1.2 + a * 0.26, y0, b * 0.26, a * b * 0.7);
+  sanctum.build(G, world, collide); G.finish(world);
 
   // सभामंडप (आत चालता येते) — पूर्व, दक्षिण, उत्तर मुखमंडप
   const R = Builder(mats);   // छत वेगळे: खेळाडू आत असताना लपते
@@ -532,7 +569,7 @@ export function buildWorld(scene) {
   for (let i = 0; i < 3; i++) R.add('light', new THREE.TorusGeometry(1.5 - i * 0.42, 0.1, 5, i % 2 ? 24 : 8), 14, ny + 3.26 - i * 0.05, 0, 0, Math.PI / 2);
   R.lathe('light', [[0, -0.36], [0.11, -0.27], [0.06, -0.2], [0.3, -0.08], [0.22, 0]], 14, ny + 3.3, 0, 12);
   tierRoof(R, 14, 0, ny + 3.72, 4.6, 4.6, 5);
-  nandi(B, 14.15, ny, 0, 0.92); collide(14.2, 0, 3, 1.8, y0, y0 + 2.6);
+  sanctum.nandi(B, 14.15, ny, 0); collide(14.2, 0, 3, 1.8, y0, y0 + 2.6);
 
   // ----- चार उपमंदिरे -----
   for (const s of SHRINES) smallShrine(B, s.x, s.z, s.x < 0 ? 1 : -1);

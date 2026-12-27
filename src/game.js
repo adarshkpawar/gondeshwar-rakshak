@@ -6,6 +6,7 @@ import { Physics, move, standY, ledge, footSampler, STEP } from './physics.js';
 import { pickup, dressWorld, dressKalash } from './props.js';
 import { initAudio, sfx, setIntensity, toggleMute } from './audio.js';
 import { Story } from './story.js';
+import { sanctum } from './sanctum.js';
 
 const $ = (id) => document.getElementById(id);
 const store = {   // storage बंद असलेल्या browser मध्येही खेळ चालावा
@@ -163,7 +164,7 @@ function resetPlayer() {
   P.pos.set(27, 0, 0); P.vx = P.vz = P.speed = P.land = 0; rag = null; hero.rig.rotation.set(0, 0, 0); hero.rig.position.set(0, 0, 0); P.face = -Math.PI / 2; yaw = Math.PI / 2; pitch = 0.3;
 }
 function newGame() {
-  clearActors(); story.reset(); stage = 0; score = 0; world.kalash.visible = false; resetPlayer(); phys.resetPots();
+  clearActors(); story.reset(); sanctum.reset(); stage = 0; score = 0; world.kalash.visible = false; resetPlayer(); phys.resetPots();
   $('menu').classList.add('hide'); $('hud').classList.remove('hide'); initAudio(); mood = null; $('goal').textContent = 'गोदा आजीचे ऐका'; hud();
   story.intro(() => {
     state = 'play'; resetPlayer(); chiku.position.set(28, 0, 3); startStage(); if (!touch) renderer.domElement.requestPointerLock?.()?.catch?.(() => {});
@@ -194,7 +195,7 @@ function drop(kind, x, z) {
 function flinch(f, kx, kz, face, a) { const c = Math.cos(face), n = Math.sin(face); f.x = kx * c - kz * n; f.z = kx * n + kz * c; f.a = a; }
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
 function hurtPlayer(dmg, from) {
-  if (P.inv > 0 || P.roll > 0 || state !== 'play') return;
+  if (P.inv > 0 || P.roll > 0 || state !== 'play' || sanctum.sacred(P.pos)) return;
   P.hp -= dmg; P.inv = 0.7; P.hurtT = 1.2; shake = 0.35; sfx.hurt(); burst(P.pos, '#ff3b30', 8);
   let kx = -Math.sin(P.face), kz = -Math.cos(P.face);
   if (from) { const dx = P.pos.x - from.x, dz = P.pos.z - from.z, l = Math.hypot(dx, dz) || 1; kx = dx / l; kz = dz / l; const k = 3 + dmg * 0.25; P.vx += kx * k; P.vz += kz * k; }
@@ -236,8 +237,9 @@ function damageEnemy(e, dmg, kx, kz, heavy) {
   }
 }
 function potLoot(list) { for (const p of list) { sfx.hit(); const r = Math.random(); if (r < 0.35) drop(r < 0.18 ? 'modak' : 'diya', p.x, p.z); } }
+const noWeapons = () => sanctum.sacred(P.pos) && (toast('🙏 गाभाऱ्यात शस्त्र उगारू नये', 1.6), true);
 function attack() {
-  if (state !== 'play' || P.cool > 0 || P.roll > 0 || P.kd) return;
+  if (state !== 'play' || P.cool > 0 || P.roll > 0 || P.kd || noWeapons()) return;
   P.combo = P.comboT > 0 ? (P.combo + 1) % 3 : 0; P.comboT = 1.1; P.attack = 1; P.hitDone = false; P.cool = P.combo === 2 ? 0.62 : 0.4; sfx.swing();
   // जवळच्या शत्रूकडे आपोआप वळा
   let best = null, bd = 6;
@@ -261,7 +263,7 @@ function doHit() {
   if (n) { sfx.hit(); hitStop = 0.065; shake = 0.14; P.energy = Math.min(100, P.energy + 6 * n); }
 }
 function special() {
-  if (state !== 'play' || P.energy < 100 || P.kd) return;
+  if (state !== 'play' || P.energy < 100 || P.kd || noWeapons()) return;
   P.energy = 0; P.inv = 1.2; shake = 0.6; sfx.blast(); sfx.bell();
   ring(P.pos, '#ffd257', 12, 0.7); ring(P.pos, '#ff7a14', 8, 0.55); burst(P.pos, '#ffe08a', 45);
   for (const e of enemies) { const dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z, d = Math.hypot(dx, dz) || 1; if (d < 12) damageEnemy(e, 100, dx / d, dz / d, true); }
@@ -269,8 +271,8 @@ function special() {
   shots.forEach((s) => (s.life = 0));
   toast('🔱 <b>त्रिशूळ तेज!</b>', 1.4);
 }
-function jump() { if (state === 'play' && !P.kd) P.buffer = 0.18; }   // जमिनीला टेकण्याआधी दाबले तरी उडी मिळते
-function dodge() { if (state === 'play' && P.rollCool <= 0 && !P.kd) { P.roll = 1; P.rollV = 9.5; P.rollCool = 0.9; P.skid = 0; sfx.dodge(); } }
+function jump() { if (state === 'play' && !P.kd && !sanctum.inTemple(P.pos)) P.buffer = 0.18; }   // जमिनीला टेकण्याआधी दाबले तरी उडी मिळते
+function dodge() { if (state === 'play' && P.rollCool <= 0 && !P.kd && !sanctum.sacred(P.pos)) { P.roll = 1; P.rollV = 9.5; P.rollCool = 0.9; P.skid = 0; sfx.dodge(); } }
 function shoot(from, to, speed, dmg, friendly, color, size = 0.28) {
   const o = new THREE.Mesh(new THREE.IcosahedronGeometry(size, 0), new THREE.MeshBasicMaterial({ color })); o.position.copy(from); scene.add(o);
   shots.push({ root: o, v: to.clone().sub(from).normalize().multiplyScalar(speed), dmg, friendly, life: 3.5 });
@@ -396,6 +398,7 @@ function updatePlayer(dt) {
   }
   if (keys.KeyJ) attack();
   if (P.attack > 0) { P.attack -= dt * (P.combo === 2 ? 1.6 : 2.3); if (!P.hitDone && P.attack < 0.53) { P.hitDone = true; doHit(); } }
+  sanctum.interact(P, stage, heroDef.hp, toast);
   // आजी: जवळ गेल्यावर आरोग्य
   if (Math.hypot(P.pos.x - aaji.root.position.x, P.pos.z - aaji.root.position.z) < 3 && P.hp < heroDef.hp) {
     P.hp = Math.min(heroDef.hp, P.hp + 18 * dt); if (toastT <= 0) toast('<b>गोदा आजी:</b> प्रसाद घे बाळा, ताकद येईल.', 2);
@@ -426,6 +429,7 @@ function updateProps(dt) {
 }
 function navTarget(e) {
   const p = e.pos, up = p.y > 1.7, pup = P.pos.y > 1.7;
+  if (up && e.type !== 'flyer' && sanctum.sacred(P.pos)) return { x: -1.5, z: Math.sign(p.z || 1) * 0.7 };   // दाराशी वाट पाहतात
   if (e.type === 'flyer' || up === pup) return P.pos;
   let best = null, bd = 1e9;
   for (const s of STAIRS) {
@@ -457,7 +461,7 @@ function updateEnemies(dt) {
     e.moved += (walk - e.moved) * Math.min(1, dt * 8);
     if (walk > 0.4) e.moveAng = Math.atan2(e.mvx, e.mvz) - e.root.rotation.y; else e.moveAng = 0;
     if (e.type === 'flyer') {
-      const want = P.pos.y + 1.7 + Math.sin(e.t * 2.5) * 0.5 + (d > 6 ? 1.2 : 0); p.y += (want - p.y) * dt * 1.6;
+      const want = P.pos.y + 1.7 + Math.sin(e.t * 2.5) * 0.5 + (d > 6 ? 1.2 : 0), floor = groundHeight(p.x, p.z); p.y += (Math.max(want, floor + 1.4) - p.y) * dt * 1.6; p.y = Math.max(p.y, floor + 0.8);   // जगतीच्या आत अडकू नये
       e.h.wings.forEach((w, i) => (w.rotation.z = Math.sin(e.t * 13) * 0.65 * (i ? 1 : -1)));
       e.root.position.copy(p); e.root.scale.copy(e.base).multiplyScalar(e.born);
       e.h.body.rotation.x = -Math.max(0, e.flinch.a) * 0.9;
@@ -506,6 +510,7 @@ function updateEnemies(dt) {
     }
     for (const o of enemies) if (o !== e && !o.kd?.down) { const sx = p.x - o.pos.x, sz = p.z - o.pos.z, sd = Math.hypot(sx, sz); if (sd > 0.01 && sd < e.radius + o.radius) move(p, (sx / sd) * dt * 2, (sz / sd) * dt * 2, 0.3); }
   }
+  for (const e of enemies) sanctum.repel(e.pos, e.radius);   // सावल्या मंदिरात शिरू शकत नाहीत
   const had = enemies.length; enemies = enemies.filter((e) => !e.dead);
   if (had && !enemies.length && state === 'play') waveCleared();
 }
@@ -515,7 +520,7 @@ function updateMisc(dt) {
     const p = s.root.position;
     if (s.friendly) { for (const e of enemies) if (!s.hit && p.distanceTo(e.pos.clone().setY(e.pos.y + (e.type === 'flyer' ? 0 : 1))) < e.radius + 0.5) { damageEnemy(e, s.dmg, s.v.x / 25, s.v.z / 25); s.hit = true; s.life = 0; } }
     else if (Math.hypot(p.x - P.pos.x, p.z - P.pos.z) < 0.75 && p.y > P.pos.y - 0.2 && p.y < P.pos.y + 2.3 && P.roll <= 0) { hurtPlayer(s.dmg, p); s.life = 0; }
-    if (p.y < groundHeight(p.x, p.z)) s.life = 0;
+    if (p.y < groundHeight(p.x, p.z) || (!s.friendly && sanctum.inTemple(p))) s.life = 0;
     else if (colliders.some((c) => p.x > c.x1 && p.x < c.x2 && p.z > c.z1 && p.z < c.z2 && p.y > c.y1 && p.y < c.y2)) { s.life = 0; phys.puff(p.x, p.y, p.z, 2, 0.5); }   // खांब/भिंत आड येते
   }
   shots = shots.filter((s) => s.life > 0 || (scene.remove(s.root), false));
@@ -530,7 +535,8 @@ function updateMisc(dt) {
   }
   drops = drops.filter((d) => (d.got || (d.kind !== 'kalash' && d.t > 25) ? (scene.remove(d.root), false) : true));
   // चिकू साथीदार
-  const cx = P.pos.x - Math.sin(P.face) * 1.6 + Math.cos(P.face) * 1.5, cz = P.pos.z - Math.cos(P.face) * 1.6 - Math.sin(P.face) * 1.5, c = chiku.position;
+  let cx = P.pos.x - Math.sin(P.face) * 1.6 + Math.cos(P.face) * 1.5, cz = P.pos.z - Math.cos(P.face) * 1.6 - Math.sin(P.face) * 1.5; const c = chiku.position;
+  if (sanctum.inTemple({ x: cx, z: cz }) && P.pos.y > 1.5) { cx = -1.6; cz = 1.5; }   // चिकू दाराशी थांबतो
   const far = Math.hypot(cx - c.x, cz - c.z);
   c.x += (cx - c.x) * Math.min(1, dt * 3); c.z += (cz - c.z) * Math.min(1, dt * 3);
   c.y += (standY(c.x, c.z, c.y) + (far > 0.6 ? Math.abs(Math.sin(performance.now() / 110)) * 0.35 : 0) - c.y) * Math.min(1, dt * 12);
@@ -556,7 +562,8 @@ function updateFx(dt) {
   }
   fx = fx.filter((f) => f.life > 0 || (scene.remove(f.o), false));
 }
-let camLift = 0.3, camD = 6.2;
+let camLift = 0.3, camD = 6.2, camInside = false, dimK = 1;
+const hemiBase = hemi.intensity;
 const camFocus = new THREE.Vector3(27, 0, 0);
 function clearDist(tx, ty, tz, dir, max) {
   for (let d = 0.6; d < max; d += 0.3) {
@@ -566,12 +573,19 @@ function clearDist(tx, ty, tz, dir, max) {
   }
   return max;
 }
+function setInside(on) { camInside = on; camera.fov = (camera.aspect < 1 ? 76 : 62) + (on ? 8 : 0); camera.updateProjectionMatrix(); }
 function updateCamera(dt) {
+  if (camInside && state !== 'play' && state !== 'dialog') setInside(false);
+  dimK += ((camInside ? 0.45 : 1) - dimK) * Math.min(1, dt * 3);   // गाभाऱ्यात डोळे अंधाराला सरावतात
+  hemi.intensity = hemiBase * (1 - 0.45 * story.mood) * dimK;          // कथेतील संध्याकाळ/रात्रही धरून
   if (state === 'menu') { const a = performance.now() / 9000; camera.position.set(Math.cos(a) * 46, 19, Math.sin(a) * 46); camera.lookAt(-2, 8, 0); return; }
   if (state === 'story' || state === 'cine' || state === 'win') { camFocus.copy(story.camera(camera)); world.roof.visible = true; return; }
   const inside = P.pos.x > -3 && P.pos.x < 7.4 && Math.abs(P.pos.z) < 5.4 && P.pos.y > 1.5;
   const fy = camFocus.y; camFocus.lerp(P.pos, Math.min(1, dt * 12)); camFocus.y = fy + (P.pos.y - fy) * Math.min(1, dt * 7);   // पायऱ्यांवर कॅमेरा हलू नये
   if (camFocus.distanceTo(P.pos) > 5) camFocus.copy(P.pos);
+  const near = sanctum.camera(camera, camFocus, yaw, pitch, camDist, dt);   // गाभारा/अंतराळातील कॅमेरा
+  if (camInside !== (near !== null)) setInside(near !== null);
+  if (near !== null) { if (near < 0.75) hero.root.visible = false; else if (state === 'play') hero.root.visible = true; world.roof.visible = true; return; }
   const tx = camFocus.x, ty = camFocus.y + 1.65 - Math.max(0, P.land) * 0.14, tz = camFocus.z;
   const dist = inside ? Math.min(camDist, 6.5) : camDist;
   // भिंतीत कॅमेरा शिरू नये: अडथळा आला तर कॅमेरा वर उचला
@@ -672,7 +686,7 @@ window.__gr = { P, phys, corpses: () => corpses, enemies: () => enemies, get sta
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
-  update(dt); updateCamera(dt); world.update(t);
+  update(dt); updateCamera(dt); world.update(t); sanctum.update(t, dt);
   sun.target.position.set(camFocus.x, 0, camFocus.z); sun.position.set(camFocus.x + 35, 48, camFocus.z + 28);
   animateAaji(aaji, t, dt); story.ambient(dt);
   beacon.material.opacity = 0.08 + Math.sin(t * 4) * 0.035;
