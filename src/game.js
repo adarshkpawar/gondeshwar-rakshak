@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { buildWorld, groundHeight, colliders, camBlocks, SHRINES, STAIRS } from './world.js';
 import { HEROES, ENEMY, makeHero, animateHero, makeEnemy, makeAaji, animateAaji, makeChiku, mesh } from './chars.js';
-import { animate, tuck, Ragdoll } from './anim.js';
-import { Physics } from './physics.js';
+import { animate, tuck, Ragdoll, Knockdown } from './anim.js';
+import { Physics, move, standY, ledge, footSampler, STEP } from './physics.js';
 import { initAudio, sfx, setIntensity, toggleMute } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
@@ -51,7 +51,8 @@ const STAGES = [
 // ---------- state ----------
 let heroDef = HEROES[0], hero, state = 'menu', stage = 0, wave = 0, objective = null, score = 0, time = 0, shake = 0, hitStop = 0;
 let enemies = [], shots = [], drops = [], fx = [], rag = null, deadT = 0;
-const P = { pos: new THREE.Vector3(30, 0, 0), vy: 0, face: -Math.PI / 2, hp: 100, energy: 30, attack: 0, combo: 0, comboT: 0, cool: 0, roll: 0, rollCool: 0, inv: 0, hurtT: 0, air: false, vx: 0, vz: 0, speed: 0, land: 0, accel: 0, step: 0, hitDone: true, rx: 0, rz: -1 };
+const P = { pos: new THREE.Vector3(30, 0, 0), vy: 0, face: -Math.PI / 2, hp: 100, energy: 30, attack: 0, combo: 0, comboT: 0, cool: 0, roll: 0, rollCool: 0, inv: 0, hurtT: 0, air: false, vx: 0, vz: 0, speed: 0, land: 0, accel: 0, step: 0, hitDone: true, rx: 0, rz: -1,
+  coyote: 0, buffer: 0, airT: 0, peak: 0, jumping: false, skid: 0, stopped: true, bank: 0, moveAng: 0, stagger: 0, rollV: 9.5, kd: null, flinch: { x: 0, z: 0, a: 0 } };
 let yaw = Math.PI / 2, pitch = 0.3, camDist = 6.2;
 const aaji = makeAaji(); aaji.root.position.set(18, groundHeight(18, 5), 5); aaji.root.rotation.y = 1.9; scene.add(aaji.root);
 const chiku = makeChiku(); chiku.position.set(28, 0, 3); scene.add(chiku); let chikuCool = 3;
@@ -62,7 +63,7 @@ beacon.visible = false; scene.add(beacon);
 
 function setHero(def) {
   heroDef = def; if (hero) scene.remove(hero.root);
-  hero = makeHero(def); scene.add(hero.root); hero.root.position.copy(P.pos); hero.root.rotation.y = P.face; rag = null;
+  hero = makeHero(def); scene.add(hero.root); hero.root.position.copy(P.pos); hero.root.rotation.y = P.face; rag = null; P.kd = null;
 }
 
 // ---------- UI ----------
@@ -105,7 +106,7 @@ function spawn(type, x, z) {
   const h = makeEnemy(type), d = ENEMY[type];
   const pos = new THREE.Vector3(x, groundHeight(x, z) + (type === 'flyer' ? 2.6 : 0), z);
   h.root.position.copy(pos); h.root.position.y -= type === 'flyer' ? 0 : 3; scene.add(h.root);
-  enemies.push({ h, root: h.root, pos, base: h.root.scale.clone(), type, ...d, hp: d.hp, max: d.hp, cool: 1 + Math.random(), wind: 0, strike: 0, stun: 0.7, born: 0, t: Math.random() * 9, vel: new THREE.Vector3(), vy: 0, moved: 0, hurtT: 0 });
+  enemies.push({ h, root: h.root, pos, base: h.root.scale.clone(), type, ...d, hp: d.hp, max: d.hp, cool: 1 + Math.random(), wind: 0, strike: 0, stun: 0.7, kd: null, flinch: { x: 0, z: 0, a: 0 }, moveAng: 0, born: 0, t: Math.random() * 9, vel: new THREE.Vector3(), vy: 0, moved: 0, hurtT: 0 });
   burst(pos, '#9b3df0', 14); phys.puff(pos.x, groundHeight(x, z), pos.z, 6, 1.6);
 }
 function spawnWave() {
@@ -157,7 +158,7 @@ function clearActors() {
   [...enemies, ...shots, ...drops, ...corpses].forEach((e) => scene.remove(e.root)); enemies = []; shots = []; drops = []; corpses = []; rag = null;
 }
 function resetPlayer() {
-  Object.assign(P, { hp: heroDef.hp, energy: 30, vy: 0, attack: 0, roll: 0, inv: 1.5, hurtT: 0, air: false });
+  Object.assign(P, { hp: heroDef.hp, energy: 30, vy: 0, attack: 0, roll: 0, inv: 1.5, hurtT: 0, air: false, kd: null, skid: 0, stagger: 0, buffer: 0, bank: 0 }); P.flinch.a = 0;
   P.pos.set(27, 0, 0); P.vx = P.vz = P.speed = P.land = 0; rag = null; hero.rig.rotation.set(0, 0, 0); hero.rig.position.set(0, 0, 0); P.face = -Math.PI / 2; yaw = Math.PI / 2; pitch = 0.3;
 }
 function newGame() {
@@ -190,53 +191,55 @@ function drop(kind, x, z) {
   g.position.set(x, y + 0.8, z); scene.add(g); drops.push({ root: g, kind, t: 0 });
 }
 
-// ---------- physics ----------
-function blocked(x, z, y, r) {
-  for (const c of colliders) if (y < c.y2 - 0.05 && y + 1.6 > c.y1 && x > c.x1 - r && x < c.x2 + r && z > c.z1 - r && z < c.z2 + r) return true;
-  return Math.hypot(x, z) > 55;
-}
-function move(pos, dx, dz, r, climb = 0.65) {
-  let moved = false;
-  if (dx && !blocked(pos.x + dx, pos.z, pos.y, r) && groundHeight(pos.x + dx, pos.z) - pos.y < climb) { pos.x += dx; moved = true; }
-  if (dz && !blocked(pos.x, pos.z + dz, pos.y, r) && groundHeight(pos.x, pos.z + dz) - pos.y < climb) { pos.z += dz; moved = true; }
-  return moved;
-}
-
 // ---------- combat ----------
+// आघाताची दिशा पात्राच्या निर्देशांकात (धड त्या दिशेने झुकते)
+function flinch(f, kx, kz, face, a) { const c = Math.cos(face), n = Math.sin(face); f.x = kx * c - kz * n; f.z = kx * n + kz * c; f.a = a; }
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
 function hurtPlayer(dmg, from) {
   if (P.inv > 0 || P.roll > 0 || state !== 'play') return;
   P.hp -= dmg; P.inv = 0.7; P.hurtT = 1.2; shake = 0.35; sfx.hurt(); burst(P.pos, '#ff3b30', 8);
   let kx = -Math.sin(P.face), kz = -Math.cos(P.face);
   if (from) { const dx = P.pos.x - from.x, dz = P.pos.z - from.z, l = Math.hypot(dx, dz) || 1; kx = dx / l; kz = dz / l; const k = 3 + dmg * 0.25; P.vx += kx * k; P.vz += kz * k; }
+  flinch(P.flinch, kx, kz, P.face, Math.min(1, 0.55 + dmg / 40));
   $('flash').classList.add('on'); setTimeout(() => $('flash').classList.remove('on'), 120);
+  const stand = () => { if (!P.kd?.down) { hero.root.position.copy(P.pos); hero.root.rotation.set(0, P.face, 0); } };
   if (P.hp <= 0) {   // वजनाने कोसळणे, मग पडदा
     state = 'dead'; deadT = 2.2; hud(); hero.root.visible = true;
-    hero.root.position.copy(P.pos); hero.root.rotation.y = P.face;
-    rag = new Ragdoll(hero.rigger, new THREE.Vector3(kx * 4, 2.5, kz * 4), groundHeight);
-  }
+    for (const m of hero.mats) m.emissive?.set('#000000');
+    if (P.kd?.down) { rag = P.kd.rag; rag.kick(v3(kx * 3, 2, kz * 3)); }
+    else { stand(); rag = new Ragdoll(hero.rigger, v3(kx * 4, 2.5, kz * 4)); }
+    P.kd = null;
+  } else if (dmg >= 22 && !P.kd) {   // फार जोरदार फटका: खाली पडणे
+    stand(); P.kd = new Knockdown(hero.rigger, v3(kx * 3.8, 2.8, kz * 3.8), 0.4);
+    Object.assign(P, { inv: 2.8, attack: 0, roll: 0, skid: 0, air: false, vy: 0, land: 0, buffer: 0 }); P.flinch.a = 0;
+  } else if (dmg >= 16) { P.stagger = 0.32; P.attack = 0; }
 }
 function damageEnemy(e, dmg, kx, kz, heavy) {
   if (e.dead) return;
   e.hp -= dmg; e.flash = 0.12; e.hurtT = 0.35; e.stun = e.type === 'boss' ? 0 : e.type === 'brute' ? 0.2 : 0.45; if (e.type !== 'boss') e.wind = 0;
-  const k = 1 / Math.sqrt(e.mass) * (heavy ? 1.5 : 1); if (e.type !== 'boss') e.vel.set(kx * 8 * k, 0, kz * 8 * k);
-  if (heavy && e.mass <= 1 && e.type !== 'flyer') { e.vy = 5.5; e.stun = 0.9; }
+  const k = 1 / Math.sqrt(e.mass) * (heavy ? 1.5 : 1), down = e.kd?.down;
+  if (down) e.kd.rag.kick(v3(kx * 3 * k, 2 * k, kz * 3 * k));
+  else if (e.type !== 'boss') { e.vel.set(kx * 8 * k, 0, kz * 8 * k); flinch(e.flinch, kx, kz, e.root.rotation.y, heavy || e.type !== 'brute' ? 1 : 0.6); }
   burst(e.pos, '#ffd257', 5, e.type === 'flyer' ? 0 : 1.2);
   if (e.hp <= 0) {
     e.dead = true; score += e.score; sfx.kill(); burst(e.pos, '#a24bff', e.type === 'boss' ? 60 : 12, 1.2);
     if (e.type === 'flyer') { scene.remove(e.root); phys.rubble(e.pos.x, e.pos.y, e.pos.z, 9, 3); }
     else {
-      e.h.root.position.copy(e.pos);
-      const imp = new THREE.Vector3(kx * 6 * k, heavy ? 4.5 : 2.2, kz * 6 * k);
-      corpses.push({ root: e.root, rag: new Ragdoll(e.h.rigger, imp, groundHeight), h: e.h, t: 0 });
+      if (!down) e.h.root.position.copy(e.pos);
+      const imp = v3(kx * 6 * k, heavy ? 4.5 : 2.2, kz * 6 * k);
+      corpses.push({ root: e.root, rag: down ? e.kd.rag : new Ragdoll(e.h.rigger, imp), h: e.h, t: 0 });
       for (const m of e.h.mats) m.emissive?.set('#000000');
     }
     const p = e.pos, r = Math.random();
     if (r < 0.22) drop('modak', p.x, p.z); else if (r < 0.4) drop('diya', p.x, p.z);
+  } else if (heavy && !e.kd && e.type !== 'flyer' && e.type !== 'boss' && (e.mass <= 1 || dmg >= 90)) {   // तिसरा वार / त्रिशूळ तेज: आडवे पडणे
+    e.h.root.position.copy(e.pos); e.flinch.a = 0; e.vel.set(0, 0, 0); e.vy = 0;
+    e.kd = new Knockdown(e.h.rigger, v3(kx * 3.4 * k, 2.6, kz * 3.4 * k), e.type === 'brute' ? 0.8 : 0.55);
   }
 }
 function potLoot(list) { for (const p of list) { sfx.hit(); const r = Math.random(); if (r < 0.35) drop(r < 0.18 ? 'modak' : 'diya', p.x, p.z); } }
 function attack() {
-  if (state !== 'play' || P.cool > 0 || P.roll > 0) return;
+  if (state !== 'play' || P.cool > 0 || P.roll > 0 || P.kd) return;
   P.combo = P.comboT > 0 ? (P.combo + 1) % 3 : 0; P.comboT = 1.1; P.attack = 1; P.hitDone = false; P.cool = P.combo === 2 ? 0.62 : 0.4; sfx.swing();
   // जवळच्या शत्रूकडे आपोआप वळा
   let best = null, bd = 6;
@@ -254,21 +257,22 @@ function doHit() {
     damageEnemy(e, heroDef.power * (spin ? 1.6 : 1) * (0.9 + Math.random() * 0.25), dx / d, dz / d, spin); n++;
   }
   potLoot(phys.smash(P.pos.x + (spin ? 0 : fxv * 1.2), P.pos.y, P.pos.z + (spin ? 0 : fz * 1.2), spin ? 2.6 : 1.5, fxv, fz));
+  if (phys.strike(P.pos.x + (spin ? 0 : fxv), P.pos.y, P.pos.z + (spin ? 0 : fz), spin ? 2 : 1.1, fxv, fz)) sfx.bell();
   if (P.combo === 0) phys.puff(P.pos.x + fxv * 1.6, P.pos.y, P.pos.z + fz * 1.6, 4, 0.9);
   if (spin) ring(P.pos, '#ffd257', 3.4, 0.3);
   if (n) { sfx.hit(); hitStop = 0.065; shake = 0.14; P.energy = Math.min(100, P.energy + 6 * n); }
 }
 function special() {
-  if (state !== 'play' || P.energy < 100) return;
+  if (state !== 'play' || P.energy < 100 || P.kd) return;
   P.energy = 0; P.inv = 1.2; shake = 0.6; sfx.blast(); sfx.bell();
   ring(P.pos, '#ffd257', 12, 0.7); ring(P.pos, '#ff7a14', 8, 0.55); burst(P.pos, '#ffe08a', 45);
   for (const e of enemies) { const dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z, d = Math.hypot(dx, dz) || 1; if (d < 12) damageEnemy(e, 100, dx / d, dz / d, true); }
-  potLoot(phys.smash(P.pos.x, P.pos.y, P.pos.z, 9)); phys.rubble(P.pos.x, P.pos.y, P.pos.z, 16, 7);
+  potLoot(phys.smash(P.pos.x, P.pos.y, P.pos.z, 9)); phys.strike(P.pos.x, P.pos.y, P.pos.z, 9, 0, 0); phys.rubble(P.pos.x, P.pos.y, P.pos.z, 16, 7);
   shots.forEach((s) => (s.life = 0));
   toast('🔱 <b>त्रिशूळ तेज!</b>', 1.4);
 }
-function jump() { if (state === 'play' && !P.air) { P.vy = 9; P.air = true; sfx.jump(); } }
-function dodge() { if (state === 'play' && P.rollCool <= 0) { P.roll = 1; P.rollCool = 0.9; sfx.dodge(); } }
+function jump() { if (state === 'play' && !P.kd) P.buffer = 0.18; }   // जमिनीला टेकण्याआधी दाबले तरी उडी मिळते
+function dodge() { if (state === 'play' && P.rollCool <= 0 && !P.kd) { P.roll = 1; P.rollV = 9.5; P.rollCool = 0.9; P.skid = 0; sfx.dodge(); } }
 function shoot(from, to, speed, dmg, friendly, color, size = 0.28) {
   const o = new THREE.Mesh(new THREE.IcosahedronGeometry(size, 0), new THREE.MeshBasicMaterial({ color })); o.position.copy(from); scene.add(o);
   shots.push({ root: o, v: to.clone().sub(from).normalize().multiplyScalar(speed), dmg, friendly, life: 3.5 });
@@ -315,54 +319,111 @@ const joyMove = (e) => {
 };
 const joyEnd = () => { joy = null; stick.x = stick.y = 0; knob.style.transform = ''; };
 base.addEventListener('pointermove', joyMove); base.addEventListener('pointerup', joyEnd); base.addEventListener('pointercancel', joyEnd);
+let jumpHeld = false;   // बटण धरून ठेवले तर उंच उडी, नुसते टिचकले तर लहान
+$('bJump').addEventListener('pointerdown', () => (jumpHeld = true));
+for (const t of ['pointerup', 'pointercancel', 'pointerleave']) $('bJump').addEventListener(t, () => (jumpHeld = false));
 for (const [id, fn] of [['bAtk', attack], ['bJump', jump], ['bDodge', dodge], ['special', special]]) $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); fn(); });
 
 // ---------- update ----------
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+function touchDown(gh) {   // उंचीवरून पडणे: धावत असाल तर कोलांटी, नाहीतर दणका; फार उंचावरून इजा
+  const fall = P.peak - gh, v = -P.vy;
+  P.pos.y = gh; P.air = false; P.vy = 0; P.jumping = false;
+  if (fall < 0.45) return;
+  phys.puff(P.pos.x, gh, P.pos.z, Math.min(10, 2 + Math.round(fall * 2)), 1.2); shake = Math.min(0.25, v * 0.012);
+  if (fall > 1.9 && Math.hypot(P.vx, P.vz) > 2.5) { P.roll = 1; P.rollV = 7.5; P.face = Math.atan2(P.vx, P.vz); sfx.dodge(); return; }
+  P.land = 1;
+  if (fall > 1.9) { P.stagger = 0.28; P.vx *= 0.3; P.vz *= 0.3; }
+  if (fall > 3.1) { P.hp = Math.max(1, P.hp - Math.round((fall - 3.1) * 10)); P.hurtT = 1; sfx.hurt(); }
+}
 function updatePlayer(dt) {
+  P.cool -= dt; P.comboT -= dt; P.inv -= dt; P.hurtT -= dt; P.rollCool -= dt; P.land -= dt * 3.2; P.stagger -= dt; P.buffer -= dt; P.flinch.a -= dt * 2.6;
+  if (P.kd) {   // पडलेला / उठत आहे: नियंत्रण नाही
+    P.vx = P.vz = P.speed = P.accel = P.bank = 0;
+    if (P.kd.update(dt, P.pos)) return;
+    P.face = P.kd.yaw;
+    if (!P.kd.done) return;
+    P.kd = null; P.inv = Math.max(P.inv, 1);   // उठल्यावर क्षणभर सुरक्षा
+  }
   let ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stick.x;
   let iz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + stick.y;
   const l = Math.hypot(ix, iz); if (l > 1) { ix /= l; iz /= l; }
   const moving = l > 0.12;
   const mx = ix * Math.cos(yaw) + iz * Math.sin(yaw), mz = -ix * Math.sin(yaw) + iz * Math.cos(yaw);
-  if (moving && P.attack <= 0 && P.roll <= 0) { const want = Math.atan2(mx, mz); P.face += Math.atan2(Math.sin(want - P.face), Math.cos(want - P.face)) * Math.min(1, dt * 14); }
+  const before = Math.hypot(P.vx, P.vz), face0 = P.face;
+  // वेगात अचानक मागे फिरलात किंवा थांबलात तर पाय घासत थांबणे
+  P.skid -= dt;
+  if (!P.air && P.roll <= 0 && P.attack <= 0 && P.skid <= 0 && P.speed > heroDef.speed * 0.72) {
+    if (moving && (mx * P.vx + mz * P.vz) < -0.35 * before * Math.hypot(mx, mz)) P.skid = 0.3;
+    else if (!moving && !P.stopped) { P.skid = 0.2; P.stopped = true; }
+  }
+  if (moving) P.stopped = false;
+  const skidding = P.skid > 0 && !P.air;
+  if (skidding && P.speed > 2 && Math.random() < dt * 28) phys.puff(P.pos.x + Math.sin(P.face) * 0.35, P.pos.y, P.pos.z + Math.cos(P.face) * 0.35, 1, 0.5);
+  if (moving && P.attack <= 0 && P.roll <= 0 && !skidding) P.face += wrap(Math.atan2(mx, mz) - P.face) * Math.min(1, dt * (P.speed > 4 ? 10 : 14));
   // वेग हळूहळू वाढतो/कमी होतो (जडत्व); हवेत नियंत्रण कमी
-  const top = heroDef.speed * (P.attack > 0 ? 0.15 : 1), k = 1 - Math.exp(-dt * (P.air ? 2.5 : moving ? 9 : 11));
-  const before = Math.hypot(P.vx, P.vz);
-  P.vx += ((moving ? mx * top : 0) - P.vx) * k; P.vz += ((moving ? mz * top : 0) - P.vz) * k;
-  if (P.roll > 0) { P.vx = Math.sin(P.face) * 9.5; P.vz = Math.cos(P.face) * 9.5; P.roll -= dt * 1.9; }
+  const top = heroDef.speed * (P.attack > 0 ? 0.15 : P.stagger > 0 ? 0.3 : 1), k = 1 - Math.exp(-dt * (P.air ? 2.5 : skidding ? 7.5 : moving ? 9 : 11));
+  const go = moving && !skidding;
+  P.vx += ((go ? mx * top : 0) - P.vx) * k; P.vz += ((go ? mz * top : 0) - P.vz) * k;
+  if (P.roll > 0) { P.vx = Math.sin(P.face) * P.rollV; P.vz = Math.cos(P.face) * P.rollV; P.roll -= dt * 1.9; }
   const ox = P.pos.x, oz = P.pos.z;
-  move(P.pos, P.vx * dt, P.vz * dt, 0.4);
+  move(P.pos, P.vx * dt, P.vz * dt, 0.38);
   P.speed = Math.hypot(P.pos.x - ox, P.pos.z - oz) / Math.max(dt, 1e-4);
   P.accel += (THREE.MathUtils.clamp((Math.hypot(P.vx, P.vz) - before) / Math.max(dt, 1e-4) * 0.006, -0.16, 0.16) - P.accel) * Math.min(1, dt * 8);
-  const gh = groundHeight(P.pos.x, P.pos.z);
-  if (P.air || P.pos.y > gh + 0.45) {
-    P.vy -= 24 * dt; P.pos.y += P.vy * dt; P.air = true;
-    if (P.pos.y <= gh) { if (P.vy < -6) { P.land = 1; phys.puff(P.pos.x, gh, P.pos.z, 7, 1.2); shake = Math.min(0.25, -P.vy * 0.015); } P.pos.y = gh; P.air = false; P.vy = 0; }
-  } else { P.pos.y += (gh - P.pos.y) * Math.min(1, dt * 18); P.vy = 0; }
+  P.moveAng = P.speed > 0.5 ? wrap(Math.atan2(P.pos.x - ox, P.pos.z - oz) - P.face) : 0;
+  P.bank += ((P.air || P.attack > 0 ? 0 : THREE.MathUtils.clamp(wrap(P.face - face0) / Math.max(dt, 1e-4) * P.speed * 0.004, -0.17, 0.17)) - P.bank) * Math.min(1, dt * 9);
+  // उभी हालचाल: coyote time, jump buffer, धरून ठेवल्यास उंच उडी
+  let gh = standY(P.pos.x, P.pos.z, P.pos.y);
+  if (P.air) P.coyote -= dt; else P.coyote = 0.12;
+  if (!P.air && P.pos.y > gh + STEP) { P.air = true; P.vy = 0; P.peak = P.pos.y; P.jumping = false; }   // कड ओलांडली
+  if (P.buffer > 0 && (!P.air || P.coyote > 0) && P.stagger <= 0) {
+    Object.assign(P, { vy: 9, air: true, jumping: true, airT: 0, peak: P.pos.y, buffer: 0, coyote: 0, skid: 0, land: 0 }); sfx.jump(); phys.puff(P.pos.x, P.pos.y, P.pos.z, 2, 0.6);
+  }
+  if (P.air) {
+    P.airT += dt;
+    const cut = P.jumping && P.vy > 0 && P.airT > 0.08 && !keys.Space && !jumpHeld;
+    P.vy -= (cut ? 55 : 24) * dt; P.pos.y += P.vy * dt; P.peak = Math.max(P.peak, P.pos.y);
+    const edge = P.vy < 0 && ledge(P.pos.x, P.pos.z, P.pos.y, 0.65);
+    if (edge) move(P.pos, edge.x * 1.8 * dt, edge.z * 1.8 * dt, 0.38);   // जगतीच्या थरांपासून दूर पडणे
+    gh = standY(P.pos.x, P.pos.z, P.pos.y);
+    if (P.vy <= 0 && P.pos.y <= gh) touchDown(gh);
+  } else { P.pos.y += (gh - P.pos.y) * Math.min(1, dt * 16); P.vy = 0; }
   if (!P.air && P.speed > 3.5 && (P.step -= dt * P.speed) < 0) { P.step = 1.6; phys.puff(P.pos.x, gh, P.pos.z, 1, 0.5); }
   if (P.roll > 0) potLoot(phys.smash(P.pos.x, P.pos.y, P.pos.z, 0.9, Math.sin(P.face), Math.cos(P.face)));
   // शरीरांची टक्कर: जड शत्रू हलत नाही
-  for (const e of enemies) if (e.type !== 'flyer' && Math.abs(e.pos.y - P.pos.y) < 1.5) {
+  for (const e of enemies) if (e.type !== 'flyer' && !e.kd?.down && Math.abs(e.pos.y - P.pos.y) < 1.5) {
     const sx = P.pos.x - e.pos.x, sz = P.pos.z - e.pos.z, sd = Math.hypot(sx, sz), min = e.radius + 0.35;
     if (sd > 0.01 && sd < min) { const push = min - sd, share = e.mass / (e.mass + 1.2); move(P.pos, (sx / sd) * push * share, (sz / sd) * push * share, 0.35); move(e.pos, -(sx / sd) * push * (1 - share), -(sz / sd) * push * (1 - share), e.radius * 0.6); }
   }
   if (keys.KeyJ) attack();
   if (P.attack > 0) { P.attack -= dt * (P.combo === 2 ? 1.6 : 2.3); if (!P.hitDone && P.attack < 0.53) { P.hitDone = true; doHit(); } }
-  P.cool -= dt; P.comboT -= dt; P.inv -= dt; P.hurtT -= dt; P.rollCool -= dt; P.land -= dt * 3.2;
   // आजी: जवळ गेल्यावर आरोग्य
   if (Math.hypot(P.pos.x - aaji.root.position.x, P.pos.z - aaji.root.position.z) < 3 && P.hp < heroDef.hp) {
     P.hp = Math.min(heroDef.hp, P.hp + 18 * dt); if (toastT <= 0) toast('<b>गोदा आजी:</b> प्रसाद घे बाळा, ताकद येईल.', 2);
   }
 }
 function poseHero(dt) {
-  hero.root.position.copy(P.pos); hero.root.rotation.y = P.face;
+  for (const m of hero.mats) m.emissive?.set(P.hurtT > 1.05 ? '#5a0a00' : '#000000');
+  if (P.kd?.down) return;   // ragdoll हाडे चालवतो
+  hero.root.position.copy(P.pos); hero.root.rotation.set(0, P.face, 0);
   if (P.roll > 0) {   // शरीराच्या मध्याभोवती कोलांटी
     tuck(hero.rigger); const a = (1 - Math.max(0, P.roll)) * Math.PI * 2, c = 0.6;
     hero.rig.rotation.x = a; hero.rig.position.set(0, c - Math.cos(a) * c, -Math.sin(a) * c);
   } else {
     hero.rig.rotation.x = 0; hero.rig.position.set(0, 0, 0);
-    animateHero(hero, { dt, t: performance.now() / 1000, speed: P.speed, air: P.air, vy: P.vy, land: P.land, accel: P.accel, attack: P.attack, combo: P.combo, hurt: Math.max(0, P.hurtT - 0.8) * 2.5 });
+    animateHero(hero, { dt, t: performance.now() / 1000, speed: P.speed / hero.root.scale.y, air: P.air, vy: P.vy, land: P.land, accel: P.accel, attack: P.attack, combo: P.combo, hurt: Math.max(0, P.hurtT - 0.8) * 2.5,
+      floor: footSampler(hero.root), moveAng: P.moveAng, bank: P.bank, skid: P.air ? 0 : Math.min(1, Math.max(0, P.skid) * 7), flinch: P.flinch });
+    P.kd?.apply();
   }
+}
+// वस्तूंना धक्का देणारी पात्रे
+function actors() {
+  const list = P.kd || state === 'dead' ? [] : [{ pos: P.pos, r: 0.38, h: 1.8, vx: P.vx, vz: P.vz }];
+  for (const e of enemies) if (e.type !== 'flyer' && !e.kd) list.push({ pos: e.pos, r: e.radius * 0.8, h: e.h.height * e.base.y, vx: e.mvx || 0, vz: e.mvz || 0 });
+  return list;
+}
+function updateProps(dt) {
+  for (const ev of phys.update(dt, actors())) { if (ev.type === 'bell') sfx.bell(); else potLoot([ev]); }
 }
 function navTarget(e) {
   const p = e.pos, up = p.y > 1.7, pup = P.pos.y > 1.7;
@@ -380,25 +441,35 @@ function updateEnemies(dt) {
   for (const e of enemies) {
     if (e.dead) continue;
     const p = e.pos; e.t += dt; e.born = Math.min(1, e.born + dt * 1.6);
-    e.flash -= dt; e.hurtT -= dt; e.strike -= dt * 3.5;
+    e.flash -= dt; e.hurtT -= dt; e.strike -= dt * 3.5; e.flinch.a -= dt * 3;
     for (const m of e.h.mats) m.emissive?.set(e.flash > 0 ? '#aaaaaa' : e.wind > 0 ? '#4a0c00' : '#000000');
+    if (e.kd) {   // पडलेला: ragdoll, मग उठणे
+      e.lx = p.x; e.lz = p.z; e.mvx = e.mvz = e.moved = 0;
+      if (e.kd.update(dt, p)) continue;
+      if (!e.kd.done) { animate(e.h.rigger, { dt, t: e.t, speed: 0, claw: true, stance: 0.04, floor: footSampler(e.root) }); e.kd.apply(); continue; }
+      e.kd = null; e.cool = Math.max(e.cool, 0.5);
+    }
     const dx = P.pos.x - p.x, dz = P.pos.z - p.z, d = Math.hypot(dx, dz) || 0.01;
     const lx = e.lx ?? p.x, lz = e.lz ?? p.z; e.lx = p.x; e.lz = p.z;
     move(p, e.vel.x * dt, e.vel.z * dt, e.radius * 0.6); e.vel.multiplyScalar(Math.pow(0.004, dt));
     if (Math.hypot(e.vel.x, e.vel.z) > 3) potLoot(phys.smash(p.x, p.y, p.z, e.radius + 0.3, e.vel.x / 8, e.vel.z / 8));
-    const walk = e.stun > 0 || e.wind > 0 ? 0 : Math.hypot(p.x - lx, p.z - lz) / Math.max(dt, 1e-4);
+    e.mvx = (p.x - lx) / Math.max(dt, 1e-4); e.mvz = (p.z - lz) / Math.max(dt, 1e-4);
+    const walk = e.wind > 0 ? 0 : Math.min(5, Math.hypot(e.mvx, e.mvz));   // धक्क्याने मागे सरकतानाही पावले पडतात
     e.moved += (walk - e.moved) * Math.min(1, dt * 8);
+    if (walk > 0.4) e.moveAng = Math.atan2(e.mvx, e.mvz) - e.root.rotation.y; else e.moveAng = 0;
     if (e.type === 'flyer') {
       const want = P.pos.y + 1.7 + Math.sin(e.t * 2.5) * 0.5 + (d > 6 ? 1.2 : 0); p.y += (want - p.y) * dt * 1.6;
       e.h.wings.forEach((w, i) => (w.rotation.z = Math.sin(e.t * 13) * 0.65 * (i ? 1 : -1)));
       e.root.position.copy(p); e.root.scale.copy(e.base).multiplyScalar(e.born);
+      e.h.body.rotation.x = -Math.max(0, e.flinch.a) * 0.9;
     } else {
       const gh = groundHeight(p.x, p.z);
       if (e.vy !== 0 || p.y > gh + 0.5) { e.vy -= 20 * dt; p.y += e.vy * dt; if (p.y <= gh) { p.y = gh; e.vy = 0; phys.puff(p.x, gh, p.z, 6, 1.1); } }
       else p.y += (gh - p.y) * Math.min(1, dt * 10);
       e.root.position.copy(p); e.root.position.y -= (1 - e.born) * e.h.height * e.base.y;   // जमिनीतून वर येणे
       const total = e.type === 'boss' ? 1.0 : e.type === 'brute' ? 0.8 : 0.45;
-      animate(e.h.rigger, { dt, t: e.t, speed: e.moved / e.base.y, claw: true, windup: e.wind > 0 ? Math.min(1, (1 - e.wind / total) * 1.5) : 0, strike: Math.max(0, e.strike), hurt: Math.max(0, e.hurtT) * 2.5, air: e.vy !== 0, vy: e.vy, stance: 0.04 });
+      animate(e.h.rigger, { dt, t: e.t, speed: e.moved / e.base.y, claw: true, windup: e.wind > 0 ? Math.min(1, (1 - e.wind / total) * 1.5) : 0, strike: Math.max(0, e.strike), hurt: Math.max(0, e.hurtT) * 2.5, air: e.vy !== 0, vy: e.vy, stance: 0.04,
+        floor: e.born < 1 ? null : footSampler(e.root), moveAng: e.moveAng, flinch: e.flinch });
     }
     if ((e.stun -= dt) > 0) continue;
     e.cool -= dt;
@@ -434,7 +505,7 @@ function updateEnemies(dt) {
         if (Math.hypot(p.x - ox, p.z - oz) < s * 0.45) { e.side ||= Math.random() < 0.5 ? 1 : -1; e.sideT = (e.sideT || 0) + dt; if (!move(p, -vz * e.side, vx * e.side, r) || e.sideT > 2) { e.side *= -1; e.sideT = 0; } }
       }
     }
-    for (const o of enemies) if (o !== e) { const sx = p.x - o.pos.x, sz = p.z - o.pos.z, sd = Math.hypot(sx, sz); if (sd > 0.01 && sd < e.radius + o.radius) move(p, (sx / sd) * dt * 2, (sz / sd) * dt * 2, 0.3); }
+    for (const o of enemies) if (o !== e && !o.kd?.down) { const sx = p.x - o.pos.x, sz = p.z - o.pos.z, sd = Math.hypot(sx, sz); if (sd > 0.01 && sd < e.radius + o.radius) move(p, (sx / sd) * dt * 2, (sz / sd) * dt * 2, 0.3); }
   }
   const had = enemies.length; enemies = enemies.filter((e) => !e.dead);
   if (had && !enemies.length && state === 'play') waveCleared();
@@ -446,6 +517,7 @@ function updateMisc(dt) {
     if (s.friendly) { for (const e of enemies) if (!s.hit && p.distanceTo(e.pos.clone().setY(e.pos.y + (e.type === 'flyer' ? 0 : 1))) < e.radius + 0.5) { damageEnemy(e, s.dmg, s.v.x / 25, s.v.z / 25); s.hit = true; s.life = 0; } }
     else if (Math.hypot(p.x - P.pos.x, p.z - P.pos.z) < 0.75 && p.y > P.pos.y - 0.2 && p.y < P.pos.y + 2.3 && P.roll <= 0) { hurtPlayer(s.dmg, p); s.life = 0; }
     if (p.y < groundHeight(p.x, p.z)) s.life = 0;
+    else if (colliders.some((c) => p.x > c.x1 && p.x < c.x2 && p.z > c.z1 && p.z < c.z2 && p.y > c.y1 && p.y < c.y2)) { s.life = 0; phys.puff(p.x, p.y, p.z, 2, 0.5); }   // खांब/भिंत आड येते
   }
   shots = shots.filter((s) => s.life > 0 || (scene.remove(s.root), false));
   for (const d of drops) {
@@ -462,7 +534,7 @@ function updateMisc(dt) {
   const cx = P.pos.x - Math.sin(P.face) * 1.6 + Math.cos(P.face) * 1.5, cz = P.pos.z - Math.cos(P.face) * 1.6 - Math.sin(P.face) * 1.5, c = chiku.position;
   const far = Math.hypot(cx - c.x, cz - c.z);
   c.x += (cx - c.x) * Math.min(1, dt * 3); c.z += (cz - c.z) * Math.min(1, dt * 3);
-  c.y += (groundHeight(c.x, c.z) + (far > 0.6 ? Math.abs(Math.sin(performance.now() / 110)) * 0.35 : 0) - c.y) * Math.min(1, dt * 12);
+  c.y += (standY(c.x, c.z, c.y) + (far > 0.6 ? Math.abs(Math.sin(performance.now() / 110)) * 0.35 : 0) - c.y) * Math.min(1, dt * 12);
   chiku.rotation.y = P.face;
   if ((chikuCool -= dt) <= 0 && enemies.length && state === 'play') {
     const e = enemies.reduce((a, b) => (a.pos.distanceTo(c) < b.pos.distanceTo(c) ? a : b));
@@ -485,7 +557,7 @@ function updateFx(dt) {
   }
   fx = fx.filter((f) => f.life > 0 || (scene.remove(f.o), false));
 }
-let camLift = 0.3;
+let camLift = 0.3, camD = 6.2;
 const camFocus = new THREE.Vector3(27, 0, 0);
 function clearDist(tx, ty, tz, dir, max) {
   for (let d = 0.6; d < max; d += 0.3) {
@@ -499,8 +571,9 @@ function updateCamera(dt) {
   if (state === 'menu') { const a = performance.now() / 9000; camera.position.set(Math.cos(a) * 46, 19, Math.sin(a) * 46); camera.lookAt(-2, 8, 0); return; }
   if (state === 'cine' || state === 'win') { const a = 0.5 + time * 0.22; camera.position.set(-9 + Math.cos(a) * 25, world.topY - 1 + Math.sin(time * 0.3) * 3, Math.sin(a) * 25); camera.lookAt(-9, world.topY - 2, 0); return; }
   const inside = P.pos.x > -3 && P.pos.x < 7.4 && Math.abs(P.pos.z) < 5.4 && P.pos.y > 1.5;
-  camFocus.lerp(P.pos, Math.min(1, dt * 12)); if (camFocus.distanceTo(P.pos) > 5) camFocus.copy(P.pos);
-  const tx = camFocus.x, ty = camFocus.y + 1.65, tz = camFocus.z;
+  const fy = camFocus.y; camFocus.lerp(P.pos, Math.min(1, dt * 12)); camFocus.y = fy + (P.pos.y - fy) * Math.min(1, dt * 7);   // पायऱ्यांवर कॅमेरा हलू नये
+  if (camFocus.distanceTo(P.pos) > 5) camFocus.copy(P.pos);
+  const tx = camFocus.x, ty = camFocus.y + 1.65 - Math.max(0, P.land) * 0.14, tz = camFocus.z;
   const dist = inside ? Math.min(camDist, 6.5) : camDist;
   // भिंतीत कॅमेरा शिरू नये: अडथळा आला तर कॅमेरा वर उचला
   const dir = new THREE.Vector3(), tryDir = new THREE.Vector3(); let d = 0;
@@ -515,6 +588,7 @@ function updateCamera(dt) {
   const h = Math.sqrt(Math.max(0, 1 - camLift * camLift));
   dir.set(Math.sin(yaw) * h, camLift, Math.cos(yaw) * h);
   d = Math.max(2.2, d);
+  camD += (d - camD) * Math.min(1, dt * (d < camD ? 22 : 5)); d = camD;   // आत पटकन, बाहेर सावकाश
   camera.position.set(tx + dir.x * d, ty + dir.y * d, tz + dir.z * d);
   if (shake > 0) { camera.position.x += (Math.random() - 0.5) * shake; camera.position.y += (Math.random() - 0.5) * shake; shake -= dt * 1.4; }
   camera.lookAt(tx, ty - 0.2, tz);
@@ -525,7 +599,7 @@ function update(dt) {
   if (state === 'play') {
     if (hitStop > 0) { hitStop -= dt; return; }
     updatePlayer(dt); poseHero(dt);
-    hero.root.visible = !(P.inv > 0 && P.hp > 0 && P.hurtT > 0 && Math.floor(P.inv * 14) % 2);
+    hero.root.visible = true;
     const s = objective;
     if (s && !enemies.length) {
       if (s.pending > 0) { if ((s.pending -= dt) <= 0) spawnWave(); }
@@ -535,13 +609,13 @@ function update(dt) {
       }
     }
     updateEnemies(dt); if (state === 'play') { updateMisc(dt); updateFx(dt); hud(); }
-    updateCorpses(dt); phys.update(dt);
+    updateCorpses(dt); updateProps(dt);
     if (toastT > 0 && (toastT -= dt) <= 0) $('toast').classList.remove('on');
   } else if (state === 'dead') {
-    rag?.update(dt); updateCorpses(dt); phys.update(dt); updateFx(dt);
+    rag?.update(dt); updateCorpses(dt); updateProps(dt); updateFx(dt);
     if (deadT > 0 && (deadT -= dt) <= 0) endScreen('पराभव…', 'हार मानू नकोस! मंदिर तुझी वाट पाहत आहे.', heroDef.portraits?.lost);
   } else if (state === 'dialog' || state === 'menu') {
-    if (!rag) animateHero(hero, { dt, t: performance.now() / 1000, speed: 0 });
+    if (!rag && !P.kd) animateHero(hero, { dt, t: performance.now() / 1000, speed: 0, floor: footSampler(hero.root) });
     updateCorpses(dt); phys.update(dt);
   } else if (state === 'cine' || state === 'win') { updateCorpses(dt); time += dt; world.kalash.position.y = world.topY - 0.1 + Math.max(0, 7 - time * 1.6); world.kalash.rotation.y += dt; updateFx(dt); if (state === 'cine' && Math.random() < 0.25) burst(world.kalash.position, '#ffd257', 3, 0.5); }
 }
@@ -594,7 +668,7 @@ $('mute').onclick = () => { $('mute').textContent = toggleMute() ? '🔇' : '�
 
 P.pos.set(27, 0, 0); setHero(heroDef); buildMenu();
 $('loading').remove();
-window.__gr = { P, phys, corpses: () => corpses, enemies: () => enemies, get state() { return state; }, get stage() { return stage; }, look: (y, p, d) => { yaw = y; pitch = p; camDist = d; }, killAll: () => enemies.forEach((e) => damageEnemy(e, 1e5, 0, 0)), drops: () => drops, step: (s) => { for (let i = 0; i < s * 30; i++) update(1 / 30); }, info: () => renderer.info.render };
+window.__gr = { P, phys, corpses: () => corpses, enemies: () => enemies, get state() { return state; }, get stage() { return stage; }, look: (y, p, d) => { yaw = y; pitch = p; camDist = camD = d; }, hurt: hurtPlayer, hit: damageEnemy, hero: () => hero, killAll: () => enemies.forEach((e) => damageEnemy(e, 1e5, 0, 0)), drops: () => drops, step: (s) => { for (let i = 0; i < s * 30; i++) update(1 / 30); }, info: () => renderer.info.render };
 
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
