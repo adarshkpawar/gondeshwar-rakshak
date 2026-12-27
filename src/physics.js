@@ -1,6 +1,7 @@
 // छोटे physics: पात्रांची टक्कर (वर्तुळ/capsule वि. भिंती), पायऱ्या, गुरुत्व, लाथाडले जाणारे माठ, दगडी तुकडे, झुलणाऱ्या घंटा, धूळ.
 import * as THREE from 'three';
 import { PLAT, STAIRS, groundHeight, colliders } from './world.js';
+import { potAssets } from './props.js';
 
 // ---------- जमीन आणि टक्कर ----------
 export const STEP = 0.45;   // एवढ्या उंचीपर्यंतचा अडथळा पाऊल टाकून चढता येतो
@@ -85,11 +86,8 @@ export function footSampler(root) {
 export class Physics {
   constructor(scene) {
     this.scene = scene; this.bits = []; this.pots = []; this.dust = []; this.bells = [];
-    this.clay = new THREE.MeshStandardMaterial({ color: '#a4502a', roughness: 0.85, side: THREE.DoubleSide });
     this.stone = new THREE.MeshStandardMaterial({ color: '#57483e', roughness: 1, flatShading: true });
-    const prof = [[0.001, 0], [0.17, 0.02], [0.3, 0.14], [0.33, 0.27], [0.27, 0.42], [0.14, 0.5], [0.13, 0.56], [0.19, 0.6]].map(([x, y]) => new THREE.Vector2(x, y));
-    this.potGeo = new THREE.LatheGeometry(prof, 20).translate(0, -0.27, 0);   // मध्याभोवती कलंडावे
-    this.shard = [...Array(5)].map((_, i) => new THREE.SphereGeometry(0.3, 4, 3, i, 1.1, 0.9, 1.0).translate(0, 0, 0).center());
+    Object.assign(this, potAssets());   // रंगवलेले माठ, तुकडे व माती (props.js)
     this.rock = new THREE.DodecahedronGeometry(0.13, 0);
     const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
     const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(210,195,170,.75)'); gr.addColorStop(1, 'rgba(210,195,170,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);

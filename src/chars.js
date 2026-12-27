@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { makeHuman } from './human.js';
 import { Rig, animate } from './anim.js';
+import { prop } from './props.js';
 import ready from '../assets/characters/adarsh_ready.webp';
 import hurt from '../assets/characters/adarsh_hurt.webp';
 import low from '../assets/characters/adarsh_low.webp';
@@ -40,21 +41,7 @@ function glasses(h) {
 
 function weapon(h, rig, kind) {
   const g = new THREE.Group(), inner = new THREE.Group(); g.add(inner);
-  const gold = std('#d99b2b', { metalness: 0.85, roughness: 0.3 }), wood = std('#3b2314', { roughness: 0.8 });
-  if (kind === 'gada') {
-    mesh(new THREE.CylinderGeometry(0.02, 0.024, 0.62, 10), wood, 0, 0.19, 0, inner);
-    for (const y of [-0.11, 0.1, 0.45]) mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.025, 12), gold, 0, y, 0, inner);
-    const prof = [[0.02, 0], [0.07, 0.02], [0.115, 0.08], [0.125, 0.14], [0.1, 0.21], [0.05, 0.25], [0.025, 0.28], [0.04, 0.3], [0.012, 0.36], [0, 0.38]].map(([x, y]) => new THREE.Vector2(x, y));
-    mesh(new THREE.LatheGeometry(prof, 24), gold, 0, 0.48, 0, inner);
-    for (let i = 0; i < 8; i++) { const rib = mesh(new THREE.TorusGeometry(0.108, 0.006, 6, 20, Math.PI), gold, 0, 0.62, 0, inner); rib.rotation.set(0, (i / 8) * Math.PI, Math.PI / 2); }
-  } else {
-    mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.18, 8), wood, 0, -0.02, 0, inner);
-    const s = new THREE.Shape(); s.moveTo(-0.025, 0); s.lineTo(0.025, 0); s.bezierCurveTo(0.04, 0.35, 0.075, 0.62, 0.02, 0.88); s.bezierCurveTo(0.0, 0.62, -0.02, 0.35, -0.025, 0);
-    mesh(new THREE.ExtrudeGeometry(s, { depth: 0.006, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.003, bevelSegments: 1 }), std('#dfe7ee', { metalness: 0.95, roughness: 0.18 }), 0, 0.09, -0.003, inner);
-    mesh(new THREE.TorusGeometry(0.055, 0.009, 6, 16, Math.PI), gold, 0, 0.09, 0, inner).rotation.z = Math.PI;
-    mesh(sph(0.024, 10, 8), gold, 0, -0.12, 0, inner);
-  }
-  inner.scale.setScalar(kind === 'gada' ? 0.78 : 0.95);
+  inner.add(prop(kind === 'gada' ? 'gada' : 'talwar'));   // मुठीचा मध्य origin वर, टोक +y कडे
   g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), rig.grip.R);
   const at = h.rest.hand_R.clone().addScaledVector(rig.dir.hand_R, 0.085).add(new THREE.Vector3(0.022, -0.02, 0));
   h.attach('hand_R', g, at.toArray());
@@ -73,12 +60,7 @@ export function makeHero(def) {
     for (let i = 0; i < 11; i++) { const b = mesh(sph(0.036 - i * 0.0019, 10, 8), hair, 0, 0, 0); b.scale.set(1, 1.25, 0.8); h.attach(i < 4 ? 'head' : 'chest', b, [Math.sin(i * 2.4) * 0.008, e[1] - 0.03 - i * 0.04, -0.075 - (i > 3 ? 0.04 : 0)]); }
     h.attach('head', mesh(sph(0.007), std('#c4232c')), [0, e[1] + 0.033, e[2] + 0.022]);
   }
-  if (def.pheta) {
-    const g = new THREE.Group(), ph = std('#e39a17', { roughness: 0.85 });
-    for (let i = 0; i < 4; i++) { const t = mesh(new THREE.TorusGeometry(0.083 - i * 0.012, 0.019, 8, 28), ph, 0, i * 0.022, 0, g); t.rotation.set(Math.PI / 2 + (i % 2 ? 0.08 : -0.08), 0, 0); }
-    mesh(new THREE.BoxGeometry(0.06, 0.24, 0.01), ph, 0.03, -0.1, -0.095, g);
-    h.attach('head', g, [0, top - 0.055, e[2] - 0.09]);
-  }
+  if (def.pheta) h.attach('head', prop('pheta'), [0, 0, 0]);   // विश्रांती-स्थितीच्या निर्देशांकातच बनवलेला
   return h;
 }
 
@@ -99,9 +81,9 @@ export function makeAaji() {
   h.attach('chest', mesh(pallu, saree), [0, 0, 0]);
   const bun = mesh(sph(0.05), std('#d5d2ca')); h.attach('head', bun, [0, h.V.eye_L[1] - 0.01, -0.095]);
   h.attach('head', mesh(sph(0.007), std('#c4232c')), [0, h.V.eye_L[1] + 0.033, h.V.eye_L[2] + 0.022]);
-  const thali = new THREE.Group(); mesh(new THREE.CylinderGeometry(0.11, 0.085, 0.025, 20), std('#d99b2b', { metalness: 0.8, roughness: 0.3 }), 0, 0, 0, thali);
-  const lamp = mesh(new THREE.ConeGeometry(0.016, 0.06, 8), new THREE.MeshBasicMaterial({ color: '#ffb21c' }), 0, 0.045, 0, thali);
-  h.attach('chest', thali, [0, 1.0, 0.3]);
+  const thali = prop('thali'), lamp = prop('flame');
+  thali.rotation.y = Math.PI; lamp.position.set(0, 0.046, -0.062); thali.add(lamp);
+  h.attach('chest', thali, [0, 1.028, 0.3]);
   h.root.userData.lamp = lamp;
   return h;
 }
