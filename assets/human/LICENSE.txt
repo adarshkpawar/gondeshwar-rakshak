@@ -1,0 +1,2 @@
+human.json हे MakeHuman (http://www.makehumancommunity.org) च्या base mesh, targets, skeleton आणि weights वरून
+tools/make_human.py ने तयार केले आहे. MakeHuman चे हे assets CC0 1.0 Universal अंतर्गत आहेत.

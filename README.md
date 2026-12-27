@@ -34,3 +34,7 @@ npm run build
 मंदिराचे स्थळचित्रण (व्हिडिओ, @kiran_harak) आणि सार्वजनिक माहिती: १२५×९५ फूट जगती, पंचायतन रचना (शिव + गणेश, विष्णू, सूर्य, पार्वती), भूमिज शिखर, समोर नंदी मंडप. 3D मॉडेल ही **कलात्मक पुनर्रचना** आहे, मोजमापावर आधारित survey नाही. उपमंदिरांची नेमकी देवता-स्थाने खेळासाठी ठरवलेली आहेत. संदर्भ व्हिडिओ या repository मध्ये नाहीत.
 
 3D engine: [three.js](https://threejs.org) (MIT).
+
+## पात्रांचे 3D model
+
+मानवी mesh, सांगाडा आणि weights [MakeHuman](http://www.makehumancommunity.org) च्या CC0 assets वरून `tools/make_human.py` ने तयार केले आहेत (`assets/human/`).
