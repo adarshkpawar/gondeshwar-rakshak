@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>गोंदेश्वर रक्षक — 3D अ‍ॅक्शन गेम</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#1b2740;color:#fff;font-family:"Noto Sans Devanagari","Mukta",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+canvas{display:block;touch-action:none}
+.hide{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:12px;padding:18px;overflow:auto;text-align:center;z-index:20}
+#menu{background:linear-gradient(rgba(10,14,30,.55),rgba(20,10,5,.82))}
+h1{font-size:clamp(34px,8vw,66px);color:#ffb428;text-shadow:0 3px 0 #7a2e00,0 6px 24px #000;line-height:1.25}
+.sub{opacity:.9;font-size:clamp(13px,3.4vw,17px)}
+#heroes{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.card{width:138px;padding:8px;border-radius:14px;background:rgba(255,255,255,.1);border:3px solid transparent!important;display:flex;flex-direction:column;align-items:center;gap:2px}
+.card.sel{border-color:#ffb428!important;background:rgba(255,180,40,.22)}
+.card img,.letter{width:90px;height:90px;border-radius:50%;object-fit:cover;object-position:top;background:#2a9c55;display:flex;align-items:center;justify-content:center;font-size:40px}
+.card small{font-size:11px;opacity:.8}
+.big{background:linear-gradient(#ff9d1f,#e25600);padding:12px 42px;border-radius:40px;font-size:22px;font-weight:700;box-shadow:0 5px 0 #7a2e00}
+#custom{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;font-size:13px}
+#custom input[type=text]{padding:7px 10px;border-radius:8px;border:0;font:inherit;width:150px}
+.help{font-size:12px;opacity:.8;max-width:640px;line-height:1.6}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+#who{position:absolute;left:max(10px,env(safe-area-inset-left));top:10px;display:flex;gap:9px;align-items:center}
+#portrait{width:66px;height:66px;border-radius:50%;border:3px solid #ffb428;overflow:hidden;background:#2a9c55;display:flex;align-items:center;justify-content:center;font-size:30px}
+#portrait img{width:100%;height:100%;object-fit:cover;object-position:top}
+.bar{width:min(190px,36vw);height:11px;background:rgba(0,0,0,.55);border-radius:6px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#e8392b,#ff8a3d)}
+.bar.e i{background:linear-gradient(90deg,#e8a21c,#ffe680)}
+#top{position:absolute;right:max(10px,env(safe-area-inset-right));top:10px;text-align:right;text-shadow:0 1px 4px #000;font-weight:600;font-size:14px}
+#score{font-size:24px;color:#ffd257}
+#mute{pointer-events:auto;background:rgba(0,0,0,.4);border-radius:8px;padding:4px 8px}
+#goal{position:absolute;top:86px;left:50%;transform:translateX(-50%);background:rgba(15,10,5,.65);padding:5px 16px;border-radius:20px;font-size:14px;white-space:nowrap;border:1px solid rgba(255,180,40,.6)}
+#boss{position:absolute;top:122px;left:50%;transform:translateX(-50%);text-align:center;text-shadow:0 1px 4px #000}
+#boss .bar{width:min(420px,70vw);height:13px}
+#boss .bar i{background:linear-gradient(90deg,#7a1fb0,#ff2a6d)}
+#toast{position:absolute;bottom:24%;left:50%;transform:translateX(-50%);width:max-content;max-width:min(520px,92vw);background:rgba(15,10,5,.82);padding:9px 16px;border-radius:12px;font-size:14px;text-align:center;opacity:0;transition:opacity .25s}
+#toast.on{opacity:1}
+#special{position:absolute;pointer-events:auto;right:110px;bottom:120px;width:62px;height:62px;border-radius:50%;background:rgba(80,80,80,.6);font-size:28px;opacity:.6}
+#special.ready{background:radial-gradient(#ffe680,#ff7a14);opacity:1;animation:p .8s infinite alternate}
+@keyframes p{to{transform:scale(1.13);box-shadow:0 0 26px #ffb428}}
+body:not(.touch) #special{right:20px;bottom:20px}
+body:not(.touch) .tc{display:none!important}
+#joy{position:absolute;left:24px;bottom:28px;width:128px;height:128px;border-radius:50%;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.4);pointer-events:auto;touch-action:none;display:flex;align-items:center;justify-content:center}
+#knob{width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.65);pointer-events:none}
+.tb{position:absolute;pointer-events:auto;border-radius:50%;background:rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.55);font-size:28px;touch-action:none}
+#bAtk{right:20px;bottom:30px;width:86px;height:86px;font-size:40px;background:rgba(226,86,0,.75)}
+#bJump{right:22px;bottom:134px;width:62px;height:62px}
+#bDodge{right:122px;bottom:28px;width:62px;height:62px}
+#flash{position:fixed;inset:0;background:#e00;opacity:0;pointer-events:none;transition:opacity .15s;z-index:6}
+#flash.on{opacity:.3}
+#dialog{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);width:min(660px,95vw);max-height:80vh;overflow:auto;background:rgba(18,12,8,.93);border:2px solid #ffb428;border-radius:16px;padding:14px;display:flex;gap:12px;align-items:flex-start;z-index:15;line-height:1.55}
+#dimg{width:92px;height:92px;border-radius:12px;object-fit:cover;object-position:top;background:#2a9c55;flex:none}
+#dwho{color:#ffb428;font-weight:700}
+#dbtn{margin-top:10px;background:#e25600;padding:8px 24px;border-radius:24px;font-weight:700}
+#end,#pause{background:rgba(8,8,20,.72)}
+#eimg{width:170px;border-radius:16px;background:#2a9c55}
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px}
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div id="loading">मंदिर उभे राहत आहे…</div>
+
+<div id="menu" class="screen">
+  <h1>गोंदेश्वर रक्षक</h1>
+  <p class="sub">सिन्नरच्या गोंदेश्वर मंदिराचा 3D अ‍ॅक्शन साहस · आपले पात्र निवडा</p>
+  <div id="heroes"></div>
+  <div id="custom" class="hide">
+    <input id="cname" type="text" maxlength="18" placeholder="पात्राचे नाव">
+    <label>शर्ट <input id="cshirt" type="color"></label>
+    <label>चेहरा/फोटो <input id="cfile" type="file" accept="image/*"></label>
+  </div>
+  <button id="start" class="big">▶ खेळ सुरू करा</button>
+  <p class="help"><b>Computer:</b> WASD चालणे · Mouse कॅमेरा · Click/J वार · Space उडी · Shift गुंडाळी · Right-click/Q त्रिशूळ तेज · P थांबा · M आवाज<br><b>Mobile:</b> डावीकडे joystick · उजवीकडे ⚔️ वार, ⤴ उडी, 🌀 गुंडाळी, 🔱 तेज · स्क्रीन ओढून कॅमेरा फिरवा</p>
+</div>
+
+<div id="hud" class="hide">
+  <div id="who">
+    <div id="portrait"><img id="pimg" alt=""><span id="pletter"></span></div>
+    <div><b id="pname"></b><div class="bar"><i id="hp"></i></div><div class="bar e"><i id="en"></i></div></div>
+  </div>
+  <div id="top"><div id="score">0</div><div id="pieces"></div><button id="mute">🔊</button></div>
+  <div id="goal"></div>
+  <div id="boss" class="hide"><b>तमासुर</b><div class="bar"><i id="bosshp"></i></div></div>
+  <div id="toast"></div>
+  <div class="tc" id="joy"><div id="knob"></div></div>
+  <button class="tc tb" id="bAtk">⚔️</button><button class="tc tb" id="bJump">⤴</button><button class="tc tb" id="bDodge">🌀</button>
+  <button id="special">🔱</button>
+</div>
+<div id="flash"></div>
+
+<div id="dialog" class="hide"><img id="dimg" alt=""><div><div id="dwho"></div><div id="dtext"></div><button id="dbtn">पुढे ▶</button></div></div>
+<div id="pause" class="screen hide"><h1>थांबलेले</h1><p>पुन्हा सुरू करण्यासाठी P दाबा</p></div>
+<div id="end" class="screen hide"><h1 id="etitle"></h1><img id="eimg" alt=""><p id="etext"></p><button id="retry" class="big"></button></div>
+
+<script>/*__GAME__*/</script>
+</body>
+</html>
