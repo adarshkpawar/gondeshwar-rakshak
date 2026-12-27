@@ -68,18 +68,28 @@ export function animateHero(h, s) { animate(h.rigger, { armed: true, ...s }); }
 
 // ----- गोदा आजी -----
 export function makeAaji() {
-  const h = finish(makeHuman({ variant: 'elder', skin: '#a96f4e', shirt: '#7a1632', sleeve: 0.5, pants: '#17683a', pantsBottom: 0.09, hair: '#cfccc4', hairStyle: 'short', shoes: '#4a2c1c' }), 1.08);
+  const h = finish(makeHuman({ variant: 'elder', skin: '#a96f4e', shirt: '#7a1632', sleeve: 0.5, pants: '#17683a', pantsBottom: 0.09, hair: '#cfccc4', hairStyle: 'short', shoes: '#4a2c1c', pallu: '#17683a' }), 1.08);
   const saree = std('#17683a', { roughness: 0.9, side: THREE.DoubleSide }), border = std('#d79a1f', { metalness: 0.4, roughness: 0.5 });
-  const waist = h.rest.hips.y + 0.12, prof = [];
-  for (let i = 0; i <= 10; i++) { const t = i / 10; prof.push(new THREE.Vector2(0.265 - Math.sin(t * Math.PI) * 0.012 - t * 0.085, t * (waist - 0.05))); }
-  const skirt = new THREE.LatheGeometry(prof, 40); const sp = skirt.attributes.position;
-  for (let i = 0; i < sp.count; i++) { const x = sp.getX(i), z = sp.getZ(i), a = Math.atan2(z, x), k = 1 + Math.sin(a * 17) * 0.045 * (1 - sp.getY(i) / waist); sp.setX(i, x * k); sp.setZ(i, z * k * 0.9 + 0.025 * (1 - sp.getY(i) / waist)); }
+  // स्कर्ट अंगाच्या खऱ्या आकाराभोवती: कपड्यांच्या बिंदूंपेक्षा आत कधीच जाऊ नये
+  const waist = h.rest.hips.y + 0.1, cz = 0.01, body = [];
+  h.rig.traverse((m) => { if (!m.isSkinnedMesh) return; const p = m.geometry.attributes.position; for (const i of new Set(m.geometry.index.array)) if (p.getY(i) < waist + 0.03 && Math.abs(p.getX(i)) < 0.2) body.push([Math.atan2(p.getZ(i) - cz, p.getX(i)), p.getY(i), Math.hypot(p.getX(i), p.getZ(i) - cz)]); });
+  const skirt = new THREE.CylinderGeometry(1, 1, 1, 48, 16, true); const sp = skirt.attributes.position, top = [];
+  for (let i = 0; i < sp.count; i++) {
+    const t = sp.getY(i) + 0.5, a = Math.atan2(sp.getZ(i), sp.getX(i)), y = 0.05 + t * (waist - 0.05);   // t: ० पायाशी, १ कमरेशी
+    const pleat = 1 + Math.sin(a * 17) * 0.045 * (1 - t);
+    let r = Math.hypot(Math.cos(a) * THREE.MathUtils.lerp(0.25, 0.14, t), Math.sin(a) * THREE.MathUtils.lerp(0.22, 0.11, t)) * pleat;
+    for (const [ba, by, br] of body) if (Math.abs(by - y) < THREE.MathUtils.lerp(0.05, 0.012, t * t) && Math.abs(Math.atan2(Math.sin(ba - a), Math.cos(ba - a))) < 0.2) r = Math.max(r, br + 0.008);
+    sp.setXYZ(i, Math.cos(a) * r, y - 0.05, Math.sin(a) * r + cz);
+    if (t > 0.999) top.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r + cz));
+  }
   skirt.computeVertexNormals();
   h.attach('hips', mesh(skirt, saree), [0, 0.05, 0]);
   h.attach('hips', mesh(new THREE.TorusGeometry(0.232, 0.014, 6, 36), border), [0, 0.075, 0]).rotation.x = Math.PI / 2;
-  const pallu = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.12, 0.98, 0.1], [0.0, 1.13, 0.155], [-0.13, 1.27, 0.09], [-0.15, 1.31, -0.06], [-0.08, 1.05, -0.12]].map((p) => new THREE.Vector3(...p))), 30, 0.035, 8);
-  h.attach('chest', mesh(pallu, saree), [0, 0, 0]);
-  const bun = mesh(sph(0.05), std('#d5d2ca')); h.attach('head', bun, [0, h.V.eye_L[1] - 0.01, -0.095]);
+  top.pop();   // शेवटचा बिंदू पहिल्यासारखाच
+  h.attach('hips', mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(top, true), 64, 0.007, 6, true), border), [0, 0, 0]);   // कंबरपट्टा
+  const bun = mesh(sph(0.05), std('#d5d2ca')); bun.scale.set(1.1, 0.8, 0.7); let back = 0;   // डोक्याचा खरा मागचा भाग
+  h.rig.traverse((m) => { if (!m.isSkinnedMesh) return; const p = m.geometry.attributes.position; for (const i of new Set(m.geometry.index.array)) if (Math.abs(p.getX(i)) < 0.03 && Math.abs(p.getY(i) - h.V.eye_L[1] + 0.015) < 0.02) back = Math.min(back, p.getZ(i)); });
+  h.attach('head', bun, [0, h.V.eye_L[1] - 0.015, back - 0.018]);
   h.attach('head', mesh(sph(0.007), std('#c4232c')), [0, h.V.eye_L[1] + 0.033, h.V.eye_L[2] + 0.022]);
   const thali = prop('thali'), lamp = prop('flame');
   thali.rotation.y = Math.PI; lamp.position.set(0, 0.046, -0.062); thali.add(lamp);

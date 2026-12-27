@@ -35,7 +35,7 @@ function geometry(pos, index, extra = {}) {
 }
 
 // कपड्यांचे विभाग — सर्व मोजमाप विश्रांती-स्थितीतील (मीटर)
-function regions(V) {
+function regions(V, hem) {
   const p = V.pivot, eyeY = V.eye_L[1], neckY = p.neck[1], P = V.P;
   const waist = p.hips[1] + (p.chest[1] - p.hips[1]) * 0.45;
   const along = (i, a, b) => {   // a→b हाडावर किती अंतर (0..1)
@@ -46,14 +46,27 @@ function regions(V) {
   const torso = (i) => /^(hips|spine|chest|clav|neck)/.test(dom[i]);
   const headish = (i) => dom[i] === 'head';
   const hairline = (z) => { const t = THREE.MathUtils.smoothstep(z, V.eye_L[2] - 0.11, V.eye_L[2] - 0.035); return eyeY - 0.048 + t * 0.108; };
-  const SHIRT_HEM = waist - 0.07, PANTS_TOP = waist - 0.035;
+  const SHIRT_HEM = hem ?? waist - 0.07, PANTS_TOP = waist - 0.035;
   const toY = (pos, i, y, tol) => { if (Math.abs(V.P[i * 3 + 1] - y) < tol) { pos[i * 3 + 1] = y; return true; } return false; };
   const toSleeve = (pos, i, lim) => {
     const b = dom[i], u = /^uarm_/.test(b), f = /^farm_/.test(b); if (!(u && lim <= 1) && !(f && lim > 1)) return;
     const s = b.slice(-1), a = p[(u ? 'uarm_' : 'farm_') + s], c = p[(u ? 'farm_' : 'hand_') + s], t = along(i, a, c), want = u ? lim : lim - 1;
     if (Math.abs(t - want) < 0.14) for (let k = 0; k < 3; k++) pos[i * 3 + k] += (c[k] - a[k]) * (want - t);
   };
+  // साडीचा पदर: समोर उजव्या कमरेपासून डाव्या खांद्यापर्यंत तिरपा, मागे खांद्यावरून खाली
+  const palluY = (x) => waist + (0.12 - x) * 1.45, PW = 0.085;
+  const front = (i) => P[i * 3 + 2] > p.chest[2];
   return {
+    pallu: () => (i) => {
+      const x = P[i * 3], y = P[i * 3 + 1], shoulder = x > -0.175 && x < -0.045;
+      if (!torso(i) || y < waist - 0.02 || y > neckY + 0.02) return false;
+      return front(i) ? (Math.abs(y - palluY(x)) < PW && x > -0.19) || (shoulder && y > palluY(x)) : shoulder;
+    },
+    palluEdge: () => (pos, i) => {
+      const x = P[i * 3], d = P[i * 3 + 1] - palluY(x);
+      if (front(i) && Math.abs(Math.abs(d) - PW) < 0.028) pos[i * 3 + 1] = palluY(x) + Math.sign(d) * PW;
+      else if (!front(i)) for (const e of [-0.175, -0.045]) if (Math.abs(x - e) < 0.02) pos[i * 3] = e;
+    },
     shirtEdge: (sleeve = 0.62) => (pos, i) => { const nx = Math.abs(P[i * 3]), neck = neckY + 0.012 - (P[i * 3 + 2] > 0 ? Math.max(0, 0.07 - nx) * 0.55 : 0); if (!toY(pos, i, SHIRT_HEM, 0.04) && !(nx < 0.1 && toY(pos, i, neck, 0.025))) toSleeve(pos, i, sleeve); },
     pantsEdge: (bottom = 0.085) => (pos, i) => { if (!toY(pos, i, PANTS_TOP, 0.022)) toY(pos, i, bottom, 0.03); },
     shirt: (sleeve = 0.62) => (i) => { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; const neck = neckY + 0.012 - (z > 0 ? Math.max(0, 0.07 - Math.abs(x)) * 0.55 : 0); return (torso(i) && y < neck && y > SHIRT_HEM) || arm(i, sleeve); },
@@ -148,7 +161,7 @@ function cloth(color, rough = 0.95) {
 }
 
 export function makeHuman(o) {
-  const V = variant(o.variant || 'man'), R = regions(V);
+  const V = variant(o.variant || 'man'), R = regions(V, o.pallu ? V.pivot.hips[1] + 0.082 : undefined);   // साडीचा ब्लाउज कमरेच्या पट्ट्यापर्यंतच
   const root = new THREE.Group(), rig = new THREE.Group(); root.add(rig);
   const bones = {}, rest = {};
   for (const n of B) { bones[n] = new THREE.Bone(); bones[n].name = n; rest[n] = new THREE.Vector3(...V.pivot[n]); }
@@ -161,7 +174,7 @@ export function makeHuman(o) {
   const cover = (test, opt, mat) => { const p = piece(V, test, opt); for (const i of p.covered) covered[i] = 1; return add(p.geo, mat); };
 
   const hemY = V.pivot.hips[1] + (V.pivot.chest[1] - V.pivot.hips[1]) * 0.45;
-  if (o.shirt) cover(R.shirt(o.sleeve), { thick: 0.013, smooth: 40, edge: R.shirtEdge(o.sleeve), shape: (i, x, y, z) => { const k = (1 - THREE.MathUtils.smoothstep(y, hemY - 0.02, hemY + 0.07)) * 0.022; return [V.Nr[i * 3] * k, 0, V.Nr[i * 3 + 2] * k]; } }, cloth(o.shirt));
+  if (o.shirt) cover(R.shirt(o.sleeve), { thick: 0.013, smooth: 40, edge: R.shirtEdge(o.sleeve), shape: (i, x, y, z) => { const k = (1 - THREE.MathUtils.smoothstep(y, hemY - 0.02, hemY + 0.07)) * (o.pallu ? 0 : 0.022); return [V.Nr[i * 3] * k, 0, V.Nr[i * 3 + 2] * k]; } }, cloth(o.shirt));
   const straight = (i, x, y, z) => {   // सरळ कापाची विजार: गुडघ्याखाली पायाभोवती किमान घेर, सुरकुत्या
     const d = dom[i]; if (!/^(shin|thigh)_/.test(d)) return null;
     const s = d.slice(-1), a = V.pivot[(d[0] === 's' ? 'shin_' : 'thigh_') + s], b = V.pivot[(d[0] === 's' ? 'foot_' : 'shin_') + s];
@@ -174,6 +187,7 @@ export function makeHuman(o) {
     const a = straight(i, x, y, z) || [0, 0, 0], tuck = THREE.MathUtils.smoothstep(y, hemY - 0.13, hemY - 0.05) * (o.shirt ? (o.dhoti ? 0.024 : 0.013) : 0);
     return [a[0] - V.Nr[i * 3] * tuck, a[1], a[2] - V.Nr[i * 3 + 2] * tuck];
   }, edge: R.pantsEdge(o.pantsBottom) }, cloth(o.pants));
+  if (o.pallu) cover(R.pallu(), { thick: 0.024, smooth: 40, edge: R.palluEdge() }, cloth(o.pallu));
   if (o.shoes) {
     const sole = (i, x, y, z) => (y < 0.028 ? [0, -y * 0.65, 0] : null);
     const m = cover(R.shoes(), { thick: 0.008, smooth: 9, shape: sole }, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }));
