@@ -12,8 +12,9 @@ export function texture(c, srgb = true, repeat = true) {
 }
 
 // height canvas -> { map, normalMap }
-function relief(hc, color, { strength = 2.2, mottle = 0.2, lichen = 0.0015 } = {}) {
+function relief(hc, color, { strength = 2.2, mottle = 0.2, lichen = 0.0015, tint } = {}) {
   const w = hc.width, h = hc.height, H = hc.getContext('2d').getImageData(0, 0, w, h).data;
+  const T = tint && tint.getContext('2d').getImageData(0, 0, w, h).data;
   const col = canvas(w, h), nrm = canvas(w, h), cg = col.getContext('2d'), ng = nrm.getContext('2d');
   const C = cg.createImageData(w, h), N = ng.createImageData(w, h), base = new THREE.Color(color).convertLinearToSRGB();
   const at = (x, y) => H[(((y + h) % h) * w + ((x + w) % w)) * 4] / 255;
@@ -27,6 +28,7 @@ function relief(hc, color, { strength = 2.2, mottle = 0.2, lichen = 0.0015 } = {
     const i = (y * w + x) * 4, v = at(x, y);
     let k = (0.45 + v * 0.95) * (1 - mottle / 2 + smooth(x, y) * mottle) * (0.93 + Math.random() * 0.14);
     let r = base.r * k, g = base.g * k, b = base.b * k;
+    if (T) { r *= T[i] / 128; g *= T[i + 1] / 128; b *= T[i + 2] / 128; }
     if (Math.random() < lichen) { r += 0.14; g += 0.17; b += 0.08; }
     C.data[i] = r * 255; C.data[i + 1] = g * 255; C.data[i + 2] = b * 255; C.data[i + 3] = 255;
     const dx = (at(x - 1, y) - at(x + 1, y)) * strength, dy = (at(x, y + 1) - at(x, y - 1)) * strength, l = Math.hypot(dx, dy, 1);
@@ -40,22 +42,27 @@ function pits(g, w, h, n) {
   for (let i = 0; i < n; i++) { g.fillStyle = `rgba(${Math.random() < 0.6 ? '0,0,0' : '255,255,255'},${Math.random() * 0.22})`; g.beginPath(); g.arc(Math.random() * w, Math.random() * h, Math.random() * 2.2, 0, 7); g.fill(); }
 }
 
-export function ashlar(color, rows, opt) {
-  const c = canvas(512), g = c.getContext('2d'), rh = 512 / rows;
-  g.fillStyle = gray(30); g.fillRect(0, 0, 512, 512);
+export function ashlar(color, rows, opt) {   // अनियमित, झिजलेले काळे बेसाल्ट चिरे
+  const c = canvas(512), g = c.getContext('2d'), rh = 512 / rows, tc = canvas(512), t = tc.getContext('2d');
+  g.fillStyle = gray(48); g.fillRect(0, 0, 512, 512); t.fillStyle = '#808080'; t.fillRect(0, 0, 512, 512);
+  const TINTS = ['128,128,128', '128,128,128', '128,128,128', '134,126,120', '120,124,128', '132,129,122', '140,126,118', '112,112,114'];
   for (let r = 0; r < rows; r++) {
     let x = -Math.random() * 90; const first = x;
     while (x < 512 + first) {
-      const bw = 80 + Math.random() * 110, v = 115 + Math.random() * 55;
+      const bw = 80 + Math.random() * 110, v = 122 + Math.random() * 44, hue = TINTS[(Math.random() * TINTS.length) | 0];
+      const q = [...Array(8)].map(() => Math.random() * 3.5);
       for (const off of [0, 512]) {
-        g.fillStyle = gray(v - 30); g.fillRect(x + off + 3, r * rh + 3, bw - 5, rh - 5);
-        g.fillStyle = gray(v); g.fillRect(x + off + 7, r * rh + 7, bw - 13, rh - 13);
+        const X = x + off, Y = r * rh;
+        const path = (k) => { g.beginPath(); g.moveTo(X + k + q[0], Y + k + q[1]); g.lineTo(X + bw - k - q[2], Y + k + q[3]); g.lineTo(X + bw - k - q[4], Y + rh - k - q[5]); g.lineTo(X + k + q[6], Y + rh - k - q[7]); g.closePath(); g.fill(); };
+        g.fillStyle = gray(v - 30); path(1); g.fillStyle = gray(v); path(5);
+        t.fillStyle = `rgb(${hue})`; t.fillRect(X, Y, bw, rh);
       }
       x += bw;
     }
   }
-  pits(g, 512, 512, 4200);
-  return relief(c, color, opt);
+  for (let i = 0; i < 60; i++) { const x = Math.random() * 512, y = Math.random() * 512, r = 5 + Math.random() * 30, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${Math.random() < 0.55 ? '40,40,40' : '220,220,220'},.28)`); gr.addColorStop(1, 'rgba(128,128,128,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  pits(g, 512, 512, 5200);
+  return relief(c, color, { ...opt, tint: tc });
 }
 
 export function rough(color) {   // ओबडधोबड दगड (तटबंदी)
@@ -128,7 +135,8 @@ export function panel(color) {   // देवकोष्ठ
   const c = canvas(256, 384), g = c.getContext('2d');
   g.fillStyle = gray(160); g.fillRect(0, 0, 256, 384);
   g.fillStyle = gray(55); g.beginPath(); g.moveTo(34, 350); g.lineTo(34, 120); g.quadraticCurveTo(40, 40, 128, 26); g.quadraticCurveTo(216, 40, 222, 120); g.lineTo(222, 350); g.fill();
-  g.strokeStyle = gray(200); g.lineWidth = 9; g.beginPath(); g.arc(128, 104, 48, 0, 7); g.stroke();
+  g.strokeStyle = gray(120); g.lineWidth = 8; g.beginPath(); g.arc(128, 104, 44, Math.PI * 0.85, Math.PI * 0.15); g.stroke();
+  for (const x of [46, 210]) { g.fillStyle = gray(175); g.fillRect(x - 8, 70, 16, 280); for (let y = 90; y < 340; y += 46) ball(g, x, y, 12, 9, 100, 220); }   // बाजूचे अर्धस्तंभ
   figure(g, 128, 338, 262, false);
   for (const x of [58, 198]) figure(g, x, 338, 96, false);
   g.fillStyle = gray(190); g.fillRect(20, 344, 216, 16);
@@ -138,15 +146,90 @@ export function panel(color) {   // देवकोष्ठ
 }
 export function arches(color) {   // गवाक्ष जाळी — शिखराच्या लतेवर
   const c = canvas(256), g = c.getContext('2d');
-  g.fillStyle = gray(120); g.fillRect(0, 0, 256, 256);
+  g.fillStyle = gray(95); g.fillRect(0, 0, 256, 256);
   const arch = (x, y, r) => {
-    g.strokeStyle = gray(205); g.lineWidth = r * 0.26; g.beginPath(); g.arc(x, y, r, Math.PI * 0.8, Math.PI * 0.2); g.stroke();
-    ball(g, x, y + r * 0.05, r * 0.55, r * 0.55, 30, 75); ball(g, x, y - r * 1.02, r * 0.18, r * 0.24);
+    g.lineCap = 'round';
+    g.strokeStyle = gray(215); g.lineWidth = r * 0.3; g.beginPath(); g.arc(x, y, r, Math.PI * 0.78, Math.PI * 0.22); g.stroke();
+    g.strokeStyle = gray(165); g.lineWidth = r * 0.16; g.beginPath(); g.arc(x, y, r * 0.58, Math.PI * 0.8, Math.PI * 0.2); g.stroke();
+    ball(g, x, y + r * 0.08, r * 0.34, r * 0.34, 20, 60);
+    ball(g, x, y - r * 1.05, r * 0.2, r * 0.3, 120, 235);
+    g.strokeStyle = gray(190); g.lineWidth = r * 0.2; for (const k of [-1, 1]) { g.beginPath(); g.moveTo(x + k * r * 0.75, y + r * 0.65); g.lineTo(x + k * r * 1.25, y + r * 0.9); g.stroke(); }
   };
-  for (const [y, xs] of [[64, [64, 192]], [192, [0, 128, 256]]]) for (const x of xs) arch(x, y, 50);
-  g.fillStyle = gray(180); g.fillRect(0, 122, 256, 10); g.fillRect(0, 250, 256, 6);
-  pits(g, 256, 256, 700);
-  return relief(c, color, { strength: 3 });
+  for (let j = -1; j <= 8; j++) for (let i = -1; i <= 8; i++) arch(i * 32 + (j & 1) * 16, j * 32 + 17, 12.5);
+  g.fillStyle = gray(200); for (let y = 0; y < 256; y += 128) g.fillRect(0, y, 256, 7);
+  pits(g, 256, 256, 900);
+  return relief(c, color, { strength: 3.4 });
+}
+
+export function ornament(color) {   // आडवा नक्षीपट्टा 4:1 — पद्मदल, मणिमाळ, फुले (अधिष्ठानाचे थर)
+  const c = canvas(512, 128), g = c.getContext('2d');
+  g.fillStyle = gray(105); g.fillRect(0, 0, 512, 128);
+  g.fillStyle = gray(200); g.fillRect(0, 0, 512, 9); g.fillRect(0, 119, 512, 9);
+  for (let x = 16; x < 512; x += 32) for (const [y, k] of [[11, 1], [117, -1]]) {   // कमळ पाकळ्या
+    g.fillStyle = gray(190); g.beginPath(); g.moveTo(x - 14, y); g.quadraticCurveTo(x - 13, y + k * 22, x, y + k * 30); g.quadraticCurveTo(x + 13, y + k * 22, x + 14, y); g.fill();
+    g.fillStyle = gray(135); g.beginPath(); g.moveTo(x - 6, y); g.quadraticCurveTo(x - 5, y + k * 14, x, y + k * 20); g.quadraticCurveTo(x + 5, y + k * 14, x + 6, y); g.fill();
+  }
+  for (let x = 8; x < 512; x += 16) ball(g, x, 48, 6, 6, 110, 235);
+  for (let x = 32; x < 512; x += 64) {
+    g.fillStyle = gray(180); g.beginPath(); g.moveTo(x, 56); g.lineTo(x + 26, 78); g.lineTo(x, 100); g.lineTo(x - 26, 78); g.fill();
+    for (let a = 0; a < 6; a++) ball(g, x + Math.cos(a) * 11, 78 + Math.sin(a) * 11, 6, 6, 120, 220);
+    ball(g, x, 78, 6, 6, 160, 250);
+    ball(g, x + 32, 78, 7, 18, 60, 190);
+  }
+  pits(g, 512, 128, 900);
+  return relief(c, color, { strength: 3, mottle: 0.25 });
+}
+
+// ---------- हवामानाचा परिणाम (shader) ----------
+// जगाच्या मापाने डाग: तांबूस ठिगळे, पावसाचे काळे ओघळ, आडव्या पृष्ठावर दगडफूल, तळाशी शेवाळ.
+// 'occ' attribute = खाचेतील अंधार (attribute नसेल तर 0, म्हणजे काही फरक नाही)
+let noiseTex;
+function noise() {
+  if (noiseTex) return noiseTex;
+  const N = 128, data = new Uint8Array(N * N * 4).fill(255);
+  for (let ch = 0; ch < 3; ch++) {
+    const oct = [8, 16, 32].map((n) => ({ n, v: [...Array(n * n)].map(() => Math.random()) }));
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      let sum = 0, amp = 0.57;
+      for (const { n, v } of oct) {
+        const fx = (x / N) * n, fy = (y / N) * n, x0 = fx | 0, y0 = fy | 0, a = fx - x0, b = fy - y0, tx = a * a * (3 - 2 * a), ty = b * b * (3 - 2 * b);
+        const h = (i, j) => v[(j % n) * n + (i % n)];
+        sum += amp * ((h(x0, y0) * (1 - tx) + h(x0 + 1, y0) * tx) * (1 - ty) + (h(x0, y0 + 1) * (1 - tx) + h(x0 + 1, y0 + 1) * tx) * ty); amp *= 0.5;
+      }
+      data[(y * N + x) * 4 + ch] = Math.max(0, Math.min(255, ((sum / 0.9975 - 0.5) * 1.6 + 0.5) * 255));
+    }
+  }
+  noiseTex = new THREE.DataTexture(data, N, N);
+  noiseTex.wrapS = noiseTex.wrapT = THREE.RepeatWrapping; noiseTex.magFilter = THREE.LinearFilter; noiseTex.minFilter = THREE.LinearMipmapLinearFilter; noiseTex.generateMipmaps = true; noiseTex.needsUpdate = true;
+  return noiseTex;
+}
+export function weathered(material, amount = 1) {
+  const uNoise = { value: noise() }, uAmount = { value: amount };
+  material.onBeforeCompile = (sh) => {
+    sh.uniforms.uNoise = uNoise; sh.uniforms.uAmount = uAmount;
+    sh.vertexShader = 'attribute float occ; varying float vOcc; varying vec3 vWPos; varying vec3 vWNor;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      vec4 wp = vec4(transformed, 1.0); vec3 wn = objectNormal;
+      #ifdef USE_INSTANCING
+        wp = instanceMatrix * wp; wn = mat3(instanceMatrix) * wn;
+      #endif
+      vWPos = (modelMatrix * wp).xyz; vWNor = normalize(mat3(modelMatrix) * wn); vOcc = occ;`);
+    sh.fragmentShader = 'uniform sampler2D uNoise; uniform float uAmount; varying float vOcc; varying vec3 vWPos; varying vec3 vWNor;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      {
+        float up = vWNor.y;
+        vec2 su = abs(up) > 0.7 ? vWPos.xz : vec2(vWPos.x + vWPos.z, vWPos.y);
+        vec3 a = texture2D(uNoise, su * 0.043).rgb, b = texture2D(uNoise, su * 0.17 + 0.37).rgb;
+        float drip = texture2D(uNoise, vec2((vWPos.x + vWPos.z) * 0.13, vWPos.y * 0.014)).b;
+        vec3 d = diffuseColor.rgb;
+        d *= 0.66 + 0.68 * (a.r * 0.6 + b.g * 0.4);
+        d = mix(d, d * vec3(1.24, 1.05, 0.93), smoothstep(0.62, 0.82, a.g));
+        d = mix(d, vec3(dot(d, vec3(0.33))) * vec3(1.15, 1.18, 1.18), smoothstep(0.55, 0.78, b.b) * 0.8);
+        d *= 1.0 - 0.5 * smoothstep(0.54, 0.76, drip) * (1.0 - abs(up));
+        d = mix(d, vec3(0.17, 0.175, 0.14), smoothstep(0.5, 0.72, b.r * 0.6 + a.b * 0.4) * smoothstep(0.55, 0.95, up) * 0.55);
+        d = mix(d, vec3(0.045, 0.06, 0.02), smoothstep(0.55, 0.0, vWPos.y) * smoothstep(0.42, 0.62, b.r) * 0.7 * (1.0 - 0.85 * abs(up)));
+        diffuseColor.rgb = mix(diffuseColor.rgb, d, uAmount) * (1.0 - vOcc);
+      }`);
+  };
+  return material;
 }
 
 export function leaves(hue) {   // पानांचा गुच्छ (alpha)
