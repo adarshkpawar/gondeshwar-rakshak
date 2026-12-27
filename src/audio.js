@@ -26,6 +26,23 @@ function noise(dur, vol, freq) {
   const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
   s.buffer = n; f.type = 'bandpass'; f.frequency.value = freq; g.gain.value = vol; s.connect(f).connect(g).connect(master); s.start();
 }
+// कथेतील आवाज: अंधार, उजेड, नवा अध्याय, दिवा
+export function cue(name) {
+  if (!ac || muted) return;
+  const later = (ms, ...a) => setTimeout(() => tone(...a), ms);
+  if (name === 'dark') { tone(58, 4, 'sawtooth', 0.2, 12); tone(61, 4, 'sawtooth', 0.16, -9); noise(2.6, 0.22, 160); }
+  else if (name === 'light') [523, 659, 784, 1047].forEach((f, i) => later(i * 170, f, 1.6, 'sine', 0.13));
+  else if (name === 'chapter') { tone(72, 0.7, 'sine', 0.34, -32); tone(392, 1.3, 'triangle', 0.11); later(230, 587, 1.5, 'triangle', 0.09); }
+  else if (name === 'diya') { noise(0.25, 0.16, 1400); tone(660, 0.55, 'sine', 0.12, 230); }
+}
+// वातावरण: दिवसा पाखरे, रात्री रातकिडे
+let night = 0;
+export function setNight(v) { night = v; }
+function ambience() {
+  if (intensity > 0 || Math.random() > 0.05) return;
+  if (night < 0.4) { const f = 2100 + Math.random() * 900; tone(f, 0.09, 'sine', 0.022, 700, music); setTimeout(() => tone(f * 1.1, 0.07, 'sine', 0.018, -500, music), 120); }
+  else for (let i = 0; i < 4; i++) setTimeout(() => tone(4300, 0.035, 'sine', 0.012, 0, music), i * 55);
+}
 // ढोल-ताशा ताल; लढाईत दाट होतो
 function beat() {
   if (!ac || muted) return;
@@ -35,6 +52,7 @@ function beat() {
     if (s % 2 === 1 || intensity > 1) noise(0.04, 0.12, 3200);
   } else if (s % 8 === 0) tone(80, 0.25, 'sine', 0.12, -40, music);
   const rag = [440, 494, 587, 659, 740, 880];
+  ambience();
   if (s % 4 === 0 && Math.random() < 0.55) tone(rag[(Math.random() * rag.length) | 0], 0.7, 'triangle', 0.07, 0, music);
 }
 export const sfx = {

@@ -5,6 +5,7 @@ import { animate, tuck, Ragdoll, Knockdown } from './anim.js';
 import { Physics, move, standY, ledge, footSampler, STEP } from './physics.js';
 import { pickup, dressWorld, dressKalash } from './props.js';
 import { initAudio, sfx, setIntensity, toggleMute } from './audio.js';
+import { Story } from './story.js';
 
 const $ = (id) => document.getElementById(id);
 const store = {   // storage बंद असलेल्या browser मध्येही खेळ चालावा
@@ -43,15 +44,15 @@ let corpses = [];
 // ---------- कथा ----------
 const PIECES = ['कलशाचा पाया', 'कलशाचा कुंभ', 'कलशाची मान', 'कलशाचे टोक'];
 const STAGES = [
-  { shrine: 'ganesh', waves: [['shadow', 'shadow', 'shadow'], ['shadow', 'shadow', 'shadow', 'shadow'], ['shadow', 'shadow', 'shadow', 'shadow', 'flyer']], say: 'आधी गणेश मंदिर! विघ्नहर्त्याजवळची सावली सेना हटवायची.' },
-  { shrine: 'vishnu', waves: [['shadow', 'shadow', 'shadow', 'flyer'], ['shadow', 'shadow', 'flyer', 'flyer', 'shadow'], ['flyer', 'flyer', 'flyer', 'shadow', 'shadow', 'shadow']], say: 'आता विष्णू मंदिर. वर उडणाऱ्या भुतांवर लक्ष — उडी मारून मारा!' },
-  { shrine: 'surya', waves: [['brute', 'shadow', 'shadow'], ['brute', 'flyer', 'flyer', 'shadow', 'shadow'], ['brute', 'brute', 'shadow', 'shadow', 'flyer']], say: 'सूर्य मंदिराजवळ दगडी राक्षस आहे. गुंडाळी (dodge) वापरा.' },
-  { shrine: 'parvati', waves: [['brute', 'shadow', 'shadow', 'flyer', 'shadow'], ['brute', 'brute', 'flyer', 'shadow', 'shadow'], ['brute', 'brute', 'flyer', 'flyer', 'shadow', 'shadow']], say: 'शेवटचा तुकडा पार्वती मंदिरात. पूर्ण ताकदीने!' },
-  { boss: true, say: 'तमासुर! नंदी मंडपासमोर आलाय. आज त्याचा हिशेब करायचा.' },
+  { shrine: 'ganesh', waves: [['shadow', 'shadow', 'shadow'], ['shadow', 'shadow', 'shadow', 'shadow'], ['shadow', 'shadow', 'shadow', 'shadow', 'flyer']] },
+  { shrine: 'vishnu', waves: [['shadow', 'shadow', 'shadow', 'flyer'], ['shadow', 'shadow', 'flyer', 'flyer', 'shadow'], ['flyer', 'flyer', 'flyer', 'shadow', 'shadow', 'shadow']] },
+  { shrine: 'surya', waves: [['brute', 'shadow', 'shadow'], ['brute', 'flyer', 'flyer', 'shadow', 'shadow'], ['brute', 'brute', 'shadow', 'shadow', 'flyer']] },
+  { shrine: 'parvati', waves: [['brute', 'shadow', 'shadow', 'flyer', 'shadow'], ['brute', 'brute', 'flyer', 'shadow', 'shadow'], ['brute', 'brute', 'flyer', 'flyer', 'shadow', 'shadow']] },
+  { boss: true },
 ];
 
 // ---------- state ----------
-let heroDef = HEROES[0], hero, state = 'menu', stage = 0, wave = 0, objective = null, score = 0, time = 0, shake = 0, hitStop = 0;
+let heroDef = HEROES[0], hero, state = 'menu', stage = 0, wave = 0, objective = null, score = 0, shake = 0, hitStop = 0;
 let enemies = [], shots = [], drops = [], fx = [], rag = null, deadT = 0;
 const P = { pos: new THREE.Vector3(30, 0, 0), vy: 0, face: -Math.PI / 2, hp: 100, energy: 30, attack: 0, combo: 0, comboT: 0, cool: 0, roll: 0, rollCool: 0, inv: 0, hurtT: 0, air: false, vx: 0, vz: 0, speed: 0, land: 0, accel: 0, step: 0, hitDone: true, rx: 0, rz: -1,
   coyote: 0, buffer: 0, airT: 0, peak: 0, jumping: false, skid: 0, stopped: true, bank: 0, moveAng: 0, stagger: 0, rollV: 9.5, kd: null, flinch: { x: 0, z: 0, a: 0 } };
@@ -62,6 +63,8 @@ const chiku = makeChiku(); chiku.position.set(28, 0, 3); scene.add(chiku); let c
 // objective marker: प्रकाश स्तंभ
 const beacon = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 30, 20, 1, true), new THREE.MeshBasicMaterial({ color: '#ffb320', transparent: true, opacity: 0.1, toneMapped: false, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
 beacon.visible = false; scene.add(beacon);
+const story = new Story({ scene, camera, renderer, world, sun, hemi, aaji, chiku, beacon, P, resize, burst, dialog, toast,
+  hero: () => hero, heroDef: () => heroDef, state: () => state, setState: (s) => (state = s) });
 
 function setHero(def) {
   heroDef = def; if (hero) scene.remove(hero.root);
@@ -98,11 +101,11 @@ function hud() {
 
 // ---------- stage flow ----------
 function startStage() {
-  const s = STAGES[stage]; wave = 0; objective = s;
+  const s = STAGES[stage]; wave = 0; objective = s; s.pending = 0;
   const sh = SHRINES.find((x) => x.id === s.shrine);
   beacon.visible = true; beacon.position.set(sh ? sh.x * 0.82 : 22.5, 15, sh ? sh.z * 0.82 : 0);
   $('goal').textContent = s.boss ? '⚔️ तमासुराचा सामना करा — पूर्वेकडे' : `➤ ${sh.name.replace('मंदिर', 'मंदिराकडे')} जा`;
-  s.active = false; setIntensity(0); toast(`<b>गोदा आजी:</b> ${s.say}`, 5);
+  s.active = false; setIntensity(0); story.startStage(stage);
 }
 function spawn(type, x, z) {
   const h = makeEnemy(type), d = ENEMY[type];
@@ -133,21 +136,17 @@ function waveCleared() {
 function collectPiece() {
   const got = PIECES[stage]; stage++; sfx.bell();
   P.hp = heroDef.hp; beacon.visible = false;
-  const facts = [
-    'गोंदेश्वर मंदिर साधारण ११व्या–१२व्या शतकातील, यादवकालीन. काळ्या बेसाल्ट दगडात बांधलेले.',
-    'ही “पंचायतन” रचना आहे: मध्यभागी शिवमंदिर आणि भोवती चार उपमंदिरे — गणेश, विष्णू, सूर्य, पार्वती.',
-    'संपूर्ण मंदिरसमूह सुमारे १२५ × ९५ फूट उंच जगतीवर उभा आहे.',
-    'मुख्य शिखर “भूमिज” शैलीत — लहान लहान शिखरांच्या उभ्या रांगा. समोर नंदी मंडप आहे.',
-  ];
-  dialog(heroDef.name, `<b>${got}</b> मिळाला! (${stage}/4)<br><small>ℹ️ ${facts[stage - 1]}</small>`, heroDef.portraits?.ready, 'पुढे ▶', startStage);
+  toast(`✨ <b>${got}</b> मिळाला! (${stage}/4)`, 2.5);
+  story.talk('p' + stage, startStage);
 }
 function victory() {
-  state = 'cine'; time = 0; world.kalash.visible = true; beacon.visible = false; $('boss').classList.add('hide'); $('toast').classList.remove('on'); sfx.bell(); setTimeout(() => sfx.bell(), 900); setTimeout(() => sfx.conch(), 1700);
-  $('goal').textContent = 'कलश पुन्हा शिखरावर!'; document.exitPointerLock?.();
-  setTimeout(() => {
+  beacon.visible = false; $('boss').classList.add('hide'); sfx.bell();
+  $('goal').textContent = 'कलश पुन्हा शिखरावर!';
+  [...corpses, ...shots, ...drops].forEach((e) => scene.remove(e.root)); corpses = []; shots = []; drops = [];
+  story.ending(() => {
     state = 'win'; const best = Math.max(score, +store.get('gr_best') || 0); store.set('gr_best', best);
-    endScreen('🏆 विजय!', `कलश पुन्हा गोंदेश्वराच्या शिखरावर विराजमान झाला.<br>गुण: <b>${score}</b> · सर्वोत्तम: ${best}<br><br>हर हर महादेव 🙏`, null);
-  }, 7500);
+    endScreen('🏆 विजय!', `कलश पुन्हा गोंदेश्वराच्या शिखरावर विराजमान झाला.<br>गुण: <b>${score}</b> · सर्वोत्तम: ${best}<br><br>हर हर महादेव 🙏<br><small>(काल्पनिक कथा)</small>`, null);
+  });
 }
 function endScreen(title, text, img) {
   document.exitPointerLock?.(); setIntensity(0);
@@ -164,10 +163,10 @@ function resetPlayer() {
   P.pos.set(27, 0, 0); P.vx = P.vz = P.speed = P.land = 0; rag = null; hero.rig.rotation.set(0, 0, 0); hero.rig.position.set(0, 0, 0); P.face = -Math.PI / 2; yaw = Math.PI / 2; pitch = 0.3;
 }
 function newGame() {
-  clearActors(); stage = 0; score = 0; world.kalash.visible = false; resetPlayer(); phys.resetPots();
+  clearActors(); story.reset(); stage = 0; score = 0; world.kalash.visible = false; resetPlayer(); phys.resetPots();
   $('menu').classList.add('hide'); $('hud').classList.remove('hide'); initAudio(); mood = null; $('goal').textContent = 'गोदा आजीचे ऐका'; hud();
-  dialog('गोदा आजी', `बाळा ${heroDef.name}, घात झाला! तमासुराच्या सावली सेनेने गोंदेश्वराच्या शिखरावरचा <b>सुवर्ण कलश</b> चार तुकड्यांत तोडून चारही उपमंदिरांत लपवला आहे. ते परत आण!<br><small>(काल्पनिक कथा)</small>`, null, 'निघालो! ⚔️', () => {
-    startStage(); if (!touch) renderer.domElement.requestPointerLock?.()?.catch?.(() => {});
+  story.intro(() => {
+    state = 'play'; resetPlayer(); chiku.position.set(28, 0, 3); startStage(); if (!touch) renderer.domElement.requestPointerLock?.()?.catch?.(() => {});
   });
 }
 
@@ -281,8 +280,9 @@ function shoot(from, to, speed, dmg, friendly, color, size = 0.28) {
 const keys = {}, stick = { x: 0, y: 0 };
 addEventListener('keydown', (e) => {
   keys[e.code] = true;
-  if (e.code === 'Space') { e.preventDefault(); if (state === 'dialog') $('dbtn').click(); else jump(); }
-  if (e.code === 'Enter' && state === 'dialog') $('dbtn').click();
+  if (e.code === 'Space') { e.preventDefault(); if (state === 'dialog') { if (!e.repeat) $('dbtn').click(); } else jump(); }
+  if (e.code === 'Enter' && state === 'dialog') { e.preventDefault(); $('dbtn').click(); }
+  if ((state === 'story' || state === 'cine') && !e.repeat) { if (e.code === 'Escape') story.skip(); else if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); story.advance(); } }
   if (e.code === 'KeyJ') attack(); if (e.code === 'ShiftLeft' || e.code === 'KeyK') dodge(); if (e.code === 'KeyL' || e.code === 'KeyQ') special();
   if (e.code === 'KeyM') toggleMute();
   if (e.code === 'KeyP' && (state === 'play' || state === 'pause')) { state = state === 'play' ? 'pause' : 'play'; $('pause').classList.toggle('hide', state !== 'pause'); }
@@ -568,7 +568,7 @@ function clearDist(tx, ty, tz, dir, max) {
 }
 function updateCamera(dt) {
   if (state === 'menu') { const a = performance.now() / 9000; camera.position.set(Math.cos(a) * 46, 19, Math.sin(a) * 46); camera.lookAt(-2, 8, 0); return; }
-  if (state === 'cine' || state === 'win') { const a = 0.5 + time * 0.22; camera.position.set(-9 + Math.cos(a) * 25, world.topY - 1 + Math.sin(time * 0.3) * 3, Math.sin(a) * 25); camera.lookAt(-9, world.topY - 2, 0); return; }
+  if (state === 'story' || state === 'cine' || state === 'win') { camFocus.copy(story.camera(camera)); world.roof.visible = true; return; }
   const inside = P.pos.x > -3 && P.pos.x < 7.4 && Math.abs(P.pos.z) < 5.4 && P.pos.y > 1.5;
   const fy = camFocus.y; camFocus.lerp(P.pos, Math.min(1, dt * 12)); camFocus.y = fy + (P.pos.y - fy) * Math.min(1, dt * 7);   // पायऱ्यांवर कॅमेरा हलू नये
   if (camFocus.distanceTo(P.pos) > 5) camFocus.copy(P.pos);
@@ -597,14 +597,14 @@ function updateCamera(dt) {
 function update(dt) {
   if (state === 'play') {
     if (hitStop > 0) { hitStop -= dt; return; }
-    updatePlayer(dt); poseHero(dt);
+    updatePlayer(dt); poseHero(dt); story.play(dt, enemies);
     hero.root.visible = true;
     const s = objective;
     if (s && !enemies.length) {
       if (s.pending > 0) { if ((s.pending -= dt) <= 0) spawnWave(); }
-      else if (!s.active) {
-        const near = s.boss ? P.pos.x > 16 && Math.abs(P.pos.z) < 14 : Math.hypot(P.pos.x - beacon.position.x, P.pos.z - beacon.position.z) < 7.5 && P.pos.y > 1.5;
-        if (near) { s.active = true; spawnWave(); }
+      else if (!s.active && story.ready(stage)) {   // आधी अध्यायातील काम, मग लढाई
+        const near = s.boss || Math.hypot(P.pos.x - beacon.position.x, P.pos.z - beacon.position.z) < 10 && P.pos.y > 1.5;
+        if (near) { s.active = true; if (s.boss) story.bossIntro(() => { state = 'play'; spawnWave(); }); else { beacon.visible = false; s.pending = 1.4; } }
       }
     }
     updateEnemies(dt); if (state === 'play') { updateMisc(dt); updateFx(dt); hud(); }
@@ -616,7 +616,7 @@ function update(dt) {
   } else if (state === 'dialog' || state === 'menu') {
     if (!rag && !P.kd) animateHero(hero, { dt, t: performance.now() / 1000, speed: 0, floor: footSampler(hero.root) });
     updateCorpses(dt); phys.update(dt);
-  } else if (state === 'cine' || state === 'win') { updateCorpses(dt); time += dt; world.kalash.position.y = world.topY - 0.1 + Math.max(0, 7 - time * 1.6); world.kalash.rotation.y += dt; updateFx(dt); if (state === 'cine' && Math.random() < 0.25) burst(world.kalash.position, '#ffd257', 3, 0.5); }
+  } else if (state === 'story' || state === 'cine' || state === 'win') { updateCorpses(dt); phys.update(dt); updateFx(dt); world.kalash.rotation.y += dt * 0.5; story.update(dt); }
 }
 
 // ---------- menu ----------
@@ -660,21 +660,21 @@ $('cfile').onchange = (e) => {
 $('start').onclick = newGame;
 $('retry').onclick = () => {
   $('end').classList.add('hide');
-  if (state === 'win') { state = 'menu'; $('hud').classList.add('hide'); $('menu').classList.remove('hide'); clearActors(); world.kalash.visible = false; setHero(heroDef); return; }
+  if (state === 'win') { state = 'menu'; $('hud').classList.add('hide'); $('menu').classList.remove('hide'); clearActors(); story.reset(); world.kalash.visible = false; setHero(heroDef); return; }
   clearActors(); resetPlayer(); state = 'play'; startStage();
 };
 $('mute').onclick = () => { $('mute').textContent = toggleMute() ? '🔇' : '🔊'; };
 
 P.pos.set(27, 0, 0); setHero(heroDef); buildMenu();
 $('loading').remove();
-window.__gr = { P, phys, corpses: () => corpses, enemies: () => enemies, get state() { return state; }, get stage() { return stage; }, look: (y, p, d) => { yaw = y; pitch = p; camDist = camD = d; }, hurt: hurtPlayer, hit: damageEnemy, hero: () => hero, killAll: () => enemies.forEach((e) => damageEnemy(e, 1e5, 0, 0)), drops: () => drops, step: (s) => { for (let i = 0; i < s * 30; i++) update(1 / 30); }, info: () => renderer.info.render };
+window.__gr = { P, phys, corpses: () => corpses, enemies: () => enemies, get state() { return state; }, get stage() { return stage; }, look: (y, p, d) => { yaw = y; pitch = p; camDist = camD = d; }, hurt: hurtPlayer, hit: damageEnemy, hero: () => hero, killAll: () => enemies.forEach((e) => damageEnemy(e, 1e5, 0, 0)), drops: () => drops, step: (s) => { for (let i = 0; i < s * 30; i++) update(1 / 30); }, info: () => renderer.info.render, story };
 
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   update(dt); updateCamera(dt); world.update(t);
   sun.target.position.set(camFocus.x, 0, camFocus.z); sun.position.set(camFocus.x + 35, 48, camFocus.z + 28);
-  animateAaji(aaji, t, dt);
+  animateAaji(aaji, t, dt); story.ambient(dt);
   beacon.material.opacity = 0.08 + Math.sin(t * 4) * 0.035;
   renderer.render(scene, camera);
 });
