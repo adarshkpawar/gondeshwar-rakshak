@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ashlar, rough, paving, frieze, panel, arches } from './textures.js';
 import { buildNature } from './nature.js';
+import { sanctum } from './sanctum.js';
 
 export const PLAT = { x: 19, z: 14.5, h: 2.2 };
 export const STAIRS = [
@@ -80,7 +81,9 @@ function planShape(w, out = 0, depth = 1) {
   return new THREE.Shape(pts);
 }
 function prism(B, m, w, out, h, x, y, z, depth) {
-  const g = new THREE.ExtrudeGeometry(planShape(w, out, depth), { depth: h, bevelEnabled: false }); g.rotateX(-Math.PI / 2);
+  const s = planShape(w, out, depth);
+  if (sanctum.hollow(B, m, s, h, x, y, z)) return y + h;                   // गाभाऱ्याची पोकळी
+  const g = new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false }); g.rotateX(-Math.PI / 2);
   B.add(m, g, x, y, z); return y + h;
 }
 // अधिष्ठान / कपोत: [उंची, बाहेर, material] थर
@@ -193,32 +196,8 @@ function tierRoof(B, x, z, y, w, d, n) {
   }
   return amalaka(B, x, y, z, Math.min(w, d) * 0.12);
 }
-function nandi(B, x, y, z, s) {
-  const V = (a, b, c) => new THREE.Vector3(x + a * s, y + b * s, z + c * s);
-  const ell = (m, rx, ry, rz, a, b, c, rot = 0) => { const g = new THREE.SphereGeometry(1, 28, 20); g.scale(rx * s, ry * s, rz * s); g.rotateZ(rot); const p = V(a, b, c); B.add(m, g, p.x, p.y, p.z); };
-  const limb = (a, b, r0, r1 = r0, m = 'nandi') => {
-    const d = b.clone().sub(a), g = new THREE.CylinderGeometry(r1 * s, r0 * s, d.length(), 16); g.translate(0, d.length() / 2, 0);
-    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); B.add(m, g, a.x, a.y, a.z);
-    for (const [p, r] of [[a, r0], [b, r1]]) B.add(m, new THREE.SphereGeometry(r * s, 14, 10), p.x, p.y, p.z);
-  };
-  B.box('carved', 3.3 * s, 0.34 * s, 1.95 * s, x, y, z); B.box('light', 3.45 * s, 0.09 * s, 2.1 * s, x, y + 0.34 * s, z);
-  ell('nandi', 1.1, 0.62, 0.66, 0.2, 1.0, 0); ell('nandi', 0.62, 0.66, 0.6, 0.85, 1.02, 0); ell('nandi', 0.6, 0.62, 0.55, -0.55, 1.08, 0); ell('nandi', 0.36, 0.36, 0.32, -0.35, 1.68, 0);
-  limb(V(-0.72, 1.2, 0), V(-1.22, 1.88, 0), 0.4, 0.24);                          // मान
-  limb(V(-0.85, 0.95, 0), V(-1.28, 1.62, 0), 0.13, 0.07);                        // गळकंबळ
-  ell('nandi', 0.3, 0.29, 0.27, -1.34, 2.0, 0); limb(V(-1.4, 1.98, 0), V(-1.78, 1.7, 0), 0.22, 0.13);
-  for (const k of [-1, 1]) {
-    ell('nandi', 0.035, 0.05, 0.05, -1.55, 2.08, k * 0.21); ell('nandi', 0.09, 0.07, 0.24, -1.24, 2.02, k * 0.38);
-    limb(V(-1.3, 2.22, k * 0.14), V(-1.36, 2.44, k * 0.27), 0.065, 0.045, 'light'); limb(V(-1.36, 2.44, k * 0.27), V(-1.47, 2.55, k * 0.27), 0.045, 0.012, 'light');
-    limb(V(-0.6, 0.86, k * 0.44), V(-1.12, 0.6, k * 0.58), 0.2, 0.13); limb(V(-1.12, 0.6, k * 0.58), V(-0.55, 0.55, k * 0.68), 0.13, 0.1);
-    ell('nandi', 0.5, 0.38, 0.22, 0.85, 0.82, k * 0.55); limb(V(0.92, 0.58, k * 0.68), V(0.25, 0.54, k * 0.72), 0.16, 0.1);
-  }
-  limb(V(1.4, 1.15, 0), V(1.45, 0.62, 0.45), 0.08, 0.045); ell('nandi', 0.2, 0.09, 0.09, 1.3, 0.52, 0.56);
-  for (const [r, a, b, m] of [[0.4, -0.93, 1.45, 'saffron'], [0.33, -1.07, 1.65, 'gold']]) { const p = V(a, b, 0); B.add(m, new THREE.TorusGeometry(r * s, 0.035 * s, 8, 28), p.x, p.y, p.z, Math.PI / 2, 0, -0.62); }
-  for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.28; const p = V(-0.93 + Math.cos(a) * 0.33, 1.43 + Math.cos(a) * 0.23, Math.sin(a) * 0.4); B.add('gold', new THREE.SphereGeometry(0.045 * s, 8, 6), p.x, p.y, p.z); }
-  B.box('saffron', 0.7 * s, 0.05 * s, 0.95 * s, x + 0.35 * s, y + 1.6 * s, z);
-}
-function doorway(B, x, z, y, w, h, face) {   // अनेक शाखांची कोरीव द्वारचौकट; face = ±1 (x दिशा)
-  B.box('void', 0.06, h, w, x, y, z);
+function doorway(B, x, z, y, w, h, face, open) {   // अनेक शाखांची कोरीव द्वारचौकट; face = ±1 (x दिशा)
+  if (!open) B.box('void', 0.06, h, w, x, y, z);
   [['carved', 0.1], ['light', 0.07], ['carved', 0.16], ['dark', 0.1]].reduce((off, [m, t], i) => {
     const fx = x + face * (0.03 + (3 - i) * 0.035);
     for (const k of [-1, 1]) B.box(m === 'carved' ? 'panel' : m, 0.14 - i * 0.012, h + off + t, t, fx, y, z + k * (w / 2 + off + t / 2));
@@ -237,8 +216,8 @@ function smallShrine(B, sx, sz, face) {   // face: +1 = +x कडे तों�
   shikhara(B, cx, sz, top, 3.0, 4.2, 10, 3);
   for (const k of [-1, 1]) pillar(B, sx + face * 0.9, sz + k * 1.15, y, 2.8, 0.2);
   B.box('carved', 1.9, 0.3, 2.9, sx + face * 0.1, y0, sz); B.box('light', 2.0, y - y0 - 0.3, 3.0, sx + face * 0.1, y0 + 0.3, sz);
-  doorway(B, sx + face * 0.55, sz, y, 0.95, 1.9, face);
-  B.box('stone', 0.2, 2.8, 2.3, sx + face * 0.45, y, sz);
+  doorway(B, sx + face * 0.55, sz, y, 1.3, 2.05, face, true);
+  sanctum.shrineFront(B, sx, sz, face, y);
   B.box('carved', 1.7, 0.34, 3.3, sx + face * 0.6, y + 2.8, sz);
   tierRoof(B, sx + face * 0.6, sz, y + 3.14, 1.8, 3.0, 2);
   collide(sx - face * 0.9, sz, 3.4, 3.4, y0, y0 + 9);
@@ -290,20 +269,22 @@ export function buildWorld(scene) {
 
   // ----- मुख्य मंदिर: गर्भगृह → अंतराळ → सभामंडप -----
   const y0 = PLAT.h;
+  sanctum.init(SHRINES);
+  const G = Builder(sanctum.mats(mats));                 // आतील अस्तर (कमी उजेडाचे दगड)
   const y = mouldings(B, -9, 0, 7, y0, [[0.34, 0.6], [0.14, 0.42, 'light'], [0.22, 0.25, 'dark'], [0.36, 0.34, 'carved'], [0.14, 0.52, 'light'], [0.2, 0.18]]);
   wall(B, -9, 0, 7, y, 4.5, 1);
   const eave = mouldings(B, -9, 0, 7, y + 4.5, [[0.2, 0.55, 'light'], [0.26, 0.3, 'carved'], [0.14, 0.62, 'light'], [0.2, 0.25, 'dark']]);
   const top = shikhara(B, -9, 0, eave, 7.8, 11.2, 18, 6);
-  collide(-9, 0, 8.6, 8.6, y0, 30);
-  B.box('stone', 2.4, 5.4, 5, -4, y0, 0); collide(-4, 0, 2.4, 5, y0, 9);
+  camBlocks.push({ x1: -13.3, x2: -4.7, z1: -4.3, z2: 4.3, y1: y0, y2: 30 }, { x1: -5.2, x2: -2.8, z1: -2.5, z2: 2.5, y1: y0, y2: 9 });
+  for (const k of [-1, 1]) B.box('stone', 2.4, 5.4, 1.2, -4, y0, k * 1.9);        // अंतराळ: दोन भिंती आणि वरचा भाग
+  B.box('stone', 2.4, 2.2, 2.6, -4, y0 + 3.2, 0); sanctum.front(B);
   for (const [h0, h, o, m] of [[0, 0.3, 0.3, 'light'], [0.6, 0.36, 0.1, 'carved'], [4.2, 0.4, 0.12, 'carved'], [5.0, 0.2, 0.35, 'light']]) for (const k of [-1, 1]) B.box(m, 2.4, h, o, -4, y0 + h0, k * (2.5 + o / 2));
   for (const k of [-1, 1]) B.box('panel', 1.0, 2.2, 0.12, -4, y0 + 1.4, k * 2.56);
   tierRoof(B, -4, 0, y0 + 5.4, 2.0, 4.6, 3);
-  doorway(B, -2.75, 0, y0, 1.6, 2.6, 1);
-  B.cyl('light', 0.7, 0.8, 0.25, -1.7, y0, 0, 32);
-  B.lathe('nandi', [[0, 0], [0.3, 0], [0.27, 0.45], [0.2, 0.62], [0, 0.68]], -1.7, y0 + 0.25, 0, 32);   // शिवलिंग
-  B.add('saffron', new THREE.TorusGeometry(0.29, 0.045, 8, 32), -1.7, y0 + 0.45, 0, 0, Math.PI / 2);
-  collide(-1.7, 0, 1.3, 1.3, y0, y0 + 1.1);
+  doorway(B, -2.75, 0, y0, 1.6, 2.6, 1, true);
+  B.cyl('light', 0.55, 0.6, 0.03, -1.2, y0, 0, 32); B.cyl('dark', 0.26, 0.34, 0.07, -1.2, y0, 0, 8);      // कूर्म-शिळा
+  B.cyl('dark', 0.08, 0.1, 0.06, -1.6, y0, 0, 8); for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) B.box('dark', 0.16, 0.05, 0.09, -1.2 + a * 0.26, y0, b * 0.26, a * b * 0.7);
+  sanctum.build(G, world, collide); G.finish(world);
 
   // सभामंडप (आत चालता येते) — पूर्व, दक्षिण, उत्तर मुखमंडप
   const R = Builder(mats);   // छत वेगळे: खेळाडू आत असताना लपते
@@ -336,7 +317,7 @@ export function buildWorld(scene) {
   for (const a of [-1, 1]) for (const b of [-1, 1]) { pillar(B, 14 + a * 1.9, b * 1.9, ny, 3.3, 0.27); collide(14 + a * 1.9, b * 1.9, 0.7, 0.7, y0, y0 + 5); }
   R.box('carved', 4.9, 0.42, 4.9, 14, ny + 3.3, 0);
   tierRoof(R, 14, 0, ny + 3.72, 4.6, 4.6, 4);
-  nandi(B, 14.15, ny, 0, 0.92); collide(14.2, 0, 3, 1.8, y0, y0 + 2.6);
+  sanctum.nandi(B, 14.15, ny, 0); collide(14.2, 0, 3, 1.8, y0, y0 + 2.6);
 
   // ----- चार उपमंदिरे -----
   for (const s of SHRINES) smallShrine(B, s.x, s.z, s.x < 0 ? 1 : -1);
