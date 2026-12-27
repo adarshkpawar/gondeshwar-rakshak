@@ -3,6 +3,7 @@ import { buildWorld, groundHeight, colliders, camBlocks, SHRINES, STAIRS } from 
 import { HEROES, ENEMY, makeHero, animateHero, makeEnemy, makeAaji, animateAaji, makeChiku, mesh } from './chars.js';
 import { animate, tuck, Ragdoll } from './anim.js';
 import { Physics } from './physics.js';
+import { pickup, dressWorld, dressKalash } from './props.js';
 import { initAudio, sfx, setIntensity, toggleMute } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
@@ -35,6 +36,7 @@ sun.shadow.mapSize.setScalar(touch ? 1024 : 2048); Object.assign(sun.shadow.came
 scene.add(sun.target);
 scene.add(sun);
 const world = buildWorld(scene);
+dressWorld(world, scene); dressKalash(world.kalash);
 const phys = new Physics(scene); phys.resetPots();
 let corpses = [];
 
@@ -183,10 +185,7 @@ function ring(pos, color, size, life = 0.45) {
   fx.push({ o, ring: size, life, max: life });
 }
 function drop(kind, x, z) {
-  const g = new THREE.Group(), y = groundHeight(x, z);
-  if (kind === 'modak') { const m = new THREE.MeshStandardMaterial({ color: '#fff1cf', emissive: '#6a5320' }); mesh(new THREE.SphereGeometry(0.26, 12, 8), m, 0, 0, 0, g).scale.y = 0.8; mesh(new THREE.ConeGeometry(0.19, 0.32, 10), m, 0, 0.27, 0, g); }
-  else if (kind === 'diya') { mesh(new THREE.CylinderGeometry(0.3, 0.14, 0.16, 12), new THREE.MeshStandardMaterial({ color: '#b5622c' }), 0, 0, 0, g); mesh(new THREE.ConeGeometry(0.1, 0.34, 8), new THREE.MeshBasicMaterial({ color: '#ffb300' }), 0, 0.24, 0, g); }
-  else { const m = new THREE.MeshStandardMaterial({ color: '#ffd04a', metalness: 0.6, roughness: 0.3, emissive: '#7a5200' }); mesh(new THREE.SphereGeometry(0.48, 18, 12), m, 0, 0.2, 0, g); mesh(new THREE.CylinderGeometry(0.18, 0.32, 0.26, 14), m, 0, 0.72, 0, g); mesh(new THREE.ConeGeometry(0.11, 0.4, 10), m, 0, 1.02, 0, g); }
+  const g = pickup(kind, stage), y = groundHeight(x, z);
   g.position.set(x, y + 0.8, z); scene.add(g); drops.push({ root: g, kind, t: 0 });
 }
 
