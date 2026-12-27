@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ashlar, rough, paving, frieze, panel, arches, ornament, weathered } from './textures.js';
 import { buildNature } from './nature.js';
+import { makeFlag } from './surroundings.js';
 
 export const PLAT = { x: 19, z: 14.5, h: 2.2 };
 export const STAIRS = [
@@ -540,49 +541,14 @@ export function buildWorld(scene) {
   B.cyl('dark', 0.05, 0.05, 3.6, -9, top - 0.2, 0, 8);
   for (const a of [-1, 1]) for (const b of [-1, 1]) B.add('nandi', new THREE.CylinderGeometry(0.025, 0.025, 1.35, 5), -9 + a * 0.22, top + 0.6, b * 0.22, 0, -b * 0.33, a * 0.33);   // लोखंडी चौकट
   B.box('nandi', 0.04, 0.04, 0.44, -9, top + 3.45, 0); for (const k of [-0.2, 0, 0.2]) B.box('nandi', 0.04, k ? 0.3 : 0.45, 0.04, -9, top + 3.45, k);   // त्रिशूळ
-  // पडझड झालेली तटबंदी
-  let q = 3; const rr = () => (q = (q * 16807) % 2147483647) / 2147483647;
-  for (let a = -40; a <= 40; a += 4) {
-    for (const [x, z, rot] of [[a, -34, 0], [a, 34, 0], [-40, a * 0.85, 1], [40, a * 0.85, 1]]) {
-      if (Math.abs(x) < 5 && !rot) continue; if (rot && Math.abs(z) < 5) continue;
-      const h = 0.7 + Math.abs(Math.sin(a * 7.3 + x + z)) * 1.3, len = rot ? 3.45 : 3.9;
-      const slab = (m, u, bw, yy, th, t, turn) => B.box(m, rot ? t : bw, th, rot ? bw : t, x + (rot ? 0 : u), yy, z + (rot ? u : 0), turn);
-      slab('rubble', 0, len, 0, 0.16, 1.2, 0);                                            // पाया
-      for (let yy = 0.16; yy < h; yy += 0.3) for (let u = -len / 2; u < len / 2 - 0.2;) {
-        const bw = Math.min(0.55 + rr() * 0.6, len / 2 - u);
-        if (yy + 0.6 < h || rr() < 0.65) slab(rr() < 0.75 ? 'rubble' : 'dark', u + bw / 2, bw - 0.03, yy, 0.285, 0.82 + rr() * 0.22, (rr() - 0.5) * 0.09);
-        u += bw;
-      }
-      if (h > 1.45) for (let u = -len / 2 + 0.45; u < len / 2 - 0.3; u += 0.9) if (rr() < 0.75) slab('light', u, 0.86, Math.ceil((h - 0.16) / 0.3) * 0.3 + 0.16, 0.14, 1.12, (rr() - 0.5) * 0.08);   // माथ्याची शिळा
-      for (let i = 0; i < 3; i++) if (rr() < 0.6) {   // पडलेले दगड
-        const u = (rr() - 0.5) * len, o = (rr() < 0.5 ? -1 : 1) * (0.75 + rr() * 0.6), bw = 0.3 + rr() * 0.4;
-        B.add('rubble', new THREE.BoxGeometry(bw, 0.24, 0.34), x + (rot ? o : u), 0.07 + rr() * 0.05, z + (rot ? u : o), rr() * 3, (rr() - 0.5) * 0.5, (rr() - 0.5) * 0.5);
-      }
-      collide(x, z, rot ? 1.1 : 3.9, rot ? 3.45 : 1.1, 0, h);
-    }
-  }
-  // पूर्व व दक्षिण प्रवेशद्वारांचे अवशेष
-  for (const [x, z, h] of [[40, -4.6, 3.1], [40, 4.6, 2.1], [-2.3, 34, 2.4], [5.3, 34, 3.1]]) {
-    B.box('rubble', 1.05, 0.3, 1.05, x, 0, z); B.box('stone', 0.66, h * 0.4, 0.66, x, 0.3, z); B.box('band', 0.74, 0.18, 0.74, x, 0.3 + h * 0.4, z);
-    B.cyl('stone', 0.3, 0.32, h * 0.6 - 0.18, x, 0.48 + h * 0.4, z, 8, Math.PI / 8);
-    if (h > 3) { B.lathe('light', [[0.3, 0], [0.5, 0.12], [0.34, 0.2], [0.52, 0.3]], x, 0.3 + h, z, 12); B.box('light', 1.0, 0.18, 1.0, x, 0.6 + h, z); }
-    collide(x, z, 0.75, 0.75, 0, h);
-  }
-  B.add('stone', new THREE.BoxGeometry(0.5, 0.42, 2.6), 41.5, 0.2, 5.6, 0.35, 0, 0.05);   // पडलेले उत्तरांग
-  // पायवाटा
-  B.box('path', 34, 0.05, 4.4, 39.5, 0, 0); B.box('path', 4.4, 0.05, 15, 1.5, 0, 25.8); B.box('path', 4.4, 0.05, 15, 1.5, 0, -25.8);
-  for (const k of [-1, 1]) { B.box('light', 33, 0.13, 0.2, 40, 0, k * 2.3); for (const s of [-1, 1]) B.box('light', 0.2, 0.13, 14.6, 1.5 + k * 2.3, 0, s * 26); }   // पायवाटेच्या कडा
+  // जगतीभोवतीची फरसबंदी (बाकी वाटा, तटबंदी surroundings.js मध्ये)
   B.box('paving', 46, 0.04, 36, 0, 0, 0);
   B.finish(world);
   const roof = R.finish(new THREE.Group()); world.add(roof);
 
   // भगवा ध्वज
-  const flagGeo = new THREE.PlaneGeometry(2.2, 1.2, 12, 1); flagGeo.translate(1.1, 0, 0);
-  const fp = flagGeo.attributes.position;
-  for (let i = 0; i < fp.count; i++) if (fp.getX(i) > 0.01) fp.setY(i, fp.getY(i) * (1 - fp.getX(i) / 2.3));
-  const flagBase = fp.array.slice();
-  const flag = new THREE.Mesh(flagGeo, new THREE.MeshBasicMaterial({ color: '#ff6a00', side: THREE.DoubleSide }));
-  flag.position.set(-9, top + 2.6, 0); world.add(flag);
+  const flag = makeFlag(2.2, 1.25);
+  flag.mesh.position.set(-9, top + 2.55, 0); world.add(flag.mesh);
 
   // सुवर्ण कलश — खेळ जिंकल्यावरच दिसतो
   const kalash = new THREE.Group();
@@ -593,19 +559,10 @@ export function buildWorld(scene) {
 
   // ----- निसर्ग -----
   const nature = buildNature(scene, world, collide, (x, z) => (Math.abs(x) < 23.6 && Math.abs(z) < 18.6) || (Math.abs(z) < 3 && x > 0) || (x > -1.2 && x < 4.2 && Math.abs(z) < 34) || Math.abs(Math.abs(z) - 34) < 0.8 || Math.abs(Math.abs(x) - 40) < 0.8);
-  // floodlight खांब (व्हिडिओमध्ये दिसणारे)
-  const metal = new THREE.MeshStandardMaterial({ color: '#8d949c', metalness: 0.5, roughness: 0.5 });
-  const lampMat = new THREE.MeshBasicMaterial({ color: '#dfe8f0' });
-  for (const [x, z] of [[30, 17], [30, -17], [-30, 17], [-30, -17]]) {
-    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 7, 6), metal); p.position.set(x, 3.5, z); world.add(p); collide(x, z, 0.4, 0.4, 0, 7);
-    for (const k of [-0.5, 0.5]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.5, 0.25), lampMat); l.position.set(x + k, 7, z); l.lookAt(0, 3, 0); world.add(l); }
-  }
   return {
     roof, kalash, sky: nature.sky, mandapa: M, topY: top,
     update(t) {
-      nature.update(t);
-      for (let i = 0; i < fp.count; i++) { const x = flagBase[i * 3]; fp.setZ(i, Math.sin(x * 3 - t * 6) * 0.14 * x); }
-      fp.needsUpdate = true;
+      nature.update(t); flag.update(t);
     },
   };
 }
