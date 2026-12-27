@@ -60,6 +60,33 @@ body:not(.touch) .tc{display:none!important}
 #end,#pause{background:rgba(8,8,20,.72)}
 #eimg{width:170px;border-radius:16px;background:#2a9c55}
 #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px}
+/* ---- कथा ---- */
+#skip{margin:10px 0 0 8px;background:rgba(255,255,255,.14);padding:8px 16px;border-radius:24px}
+#dtext small{font-size:13px;opacity:.92}
+body.cine #hud{display:none}
+body.cine::before,body.cine::after{content:"";position:fixed;left:0;right:0;height:6vh;background:#000;z-index:4;pointer-events:none}
+body.cine::before{top:0}body.cine::after{bottom:0}
+#dialog.sub{background:rgba(12,8,6,.72);border-color:rgba(255,180,40,.55);bottom:calc(6vh + 8px);width:min(720px,95vw)}
+#dialog.sub #dbtn{background:rgba(255,255,255,.14);padding:4px 14px;margin-top:8px;font-size:13px;font-weight:400}
+#dialog.sub.bare{background:none;border:0;justify-content:flex-end;width:95vw;pointer-events:none}
+#dialog.sub.bare #dbtn{pointer-events:auto;background:rgba(0,0,0,.55)}
+#chap{position:fixed;left:0;right:0;top:27%;text-align:center;pointer-events:none;z-index:14;opacity:0;transform:translateY(12px);transition:opacity .6s,transform .6s;text-shadow:0 2px 12px #000,0 0 4px #000}
+#chap.on{opacity:1;transform:none}
+#chap small{display:block;font-size:clamp(14px,3.6vw,20px);letter-spacing:1px}
+#chap b{display:block;font-size:clamp(30px,8vw,58px);color:#ffb428;line-height:1.35}
+.bk{display:flex;gap:9px;align-items:center;text-align:left;margin:3px 0}
+.bk img{width:44px;height:44px;border-radius:50%;object-fit:cover;object-position:top;border:2px solid #ffb428;flex:none}
+#credits{position:fixed;inset:6vh 0;overflow:hidden;z-index:12;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(5,5,18,.62) 22%,rgba(5,5,18,.62) 78%,transparent)}
+#roll{position:absolute;left:0;right:0;top:0;text-align:center;line-height:1.7;text-shadow:0 1px 6px #000;animation:roll 30s linear forwards;padding:0 16px}
+#roll h2{color:#ffb428;font-size:30px}#roll h3{color:#ffd257;font-size:15px;margin-top:22px}#roll p{margin-top:4px}
+@keyframes roll{from{transform:translateY(62vh)}to{transform:translateY(calc(-100% + 46vh))}}
+#book{justify-content:flex-start;background:#130c07;z-index:30}
+#bookText{max-width:680px;width:100%;text-align:left;line-height:1.7}
+#bookText h3{color:#ffb428;margin:18px 0 6px}#bookText p{margin:5px 0}#bookText .info{font-size:13px;opacity:.85}
+#bookText .locked{opacity:.55}
+.plain{background:rgba(255,255,255,.14);border-radius:24px;padding:8px 20px}
+#bStory{pointer-events:auto;background:rgba(0,0,0,.4);border-radius:8px;padding:4px 8px;margin-right:6px}
+body.touch #toast{bottom:min(205px,46vh)}
 </style>
 </head>
 <body>
@@ -76,7 +103,8 @@ body:not(.touch) .tc{display:none!important}
     <label>चेहरा/फोटो <input id="cfile" type="file" accept="image/*"></label>
   </div>
   <button id="start" class="big">▶ खेळ सुरू करा</button>
-  <p class="help"><b>Computer:</b> WASD चालणे · Mouse कॅमेरा · Click/J वार · Space उडी · Shift गुंडाळी · Right-click/Q त्रिशूळ तेज · P थांबा · M आवाज<br><b>Mobile:</b> डावीकडे joystick · उजवीकडे ⚔️ वार, ⤴ उडी, 🌀 गुंडाळी, 🔱 तेज · स्क्रीन ओढून कॅमेरा फिरवा</p>
+  <button id="bBook" class="plain">📖 कथा वाचा <small>(काल्पनिक)</small></button>
+  <p class="help"><b>Computer:</b> WASD चालणे · Mouse कॅमेरा · Click/J वार · Space उडी · Shift गुंडाळी · Right-click/Q त्रिशूळ तेज · P थांबा · M आवाज · B कथा<br><b>Mobile:</b> डावीकडे joystick · उजवीकडे ⚔️ वार, ⤴ उडी, 🌀 गुंडाळी, 🔱 तेज · स्क्रीन ओढून कॅमेरा फिरवा</p>
 </div>
 
 <div id="hud" class="hide">
@@ -84,7 +112,7 @@ body:not(.touch) .tc{display:none!important}
     <div id="portrait"><img id="pimg" alt=""><span id="pletter"></span></div>
     <div><b id="pname"></b><div class="bar"><i id="hp"></i></div><div class="bar e"><i id="en"></i></div></div>
   </div>
-  <div id="top"><div id="score">0</div><div id="pieces"></div><button id="mute">🔊</button></div>
+  <div id="top"><div id="score">0</div><div id="pieces"></div><button id="bStory" title="कथा (B)">📖</button><button id="mute">🔊</button></div>
   <div id="goal"></div>
   <div id="boss" class="hide"><b>तमासुर</b><div class="bar"><i id="bosshp"></i></div></div>
   <div id="toast"></div>
@@ -94,7 +122,11 @@ body:not(.touch) .tc{display:none!important}
 </div>
 <div id="flash"></div>
 
-<div id="dialog" class="hide"><img id="dimg" alt=""><div><div id="dwho"></div><div id="dtext"></div><button id="dbtn">पुढे ▶</button></div></div>
+<div id="dialog" class="hide"><img id="dimg" alt=""><div><div id="dwho"></div><div id="dtext"></div><button id="dbtn">पुढे ▶</button><button id="skip" class="hide">वगळा ⏭</button></div></div>
+<div id="chap"></div>
+<div id="credits" class="hide"><div id="roll"></div></div>
+<div id="book" class="screen hide"><h1>📖 कथा</h1><p class="sub">ही कथा पूर्णपणे काल्पनिक आहे. ℹ️ ओळी मंदिराविषयी माहिती देतात.</p><div id="bookText"></div>
+  <div><button id="bookClose" class="big">बंद करा</button> <button id="bookIntro" class="plain">🎬 सुरुवात पुन्हा पाहा</button></div></div>
 <div id="pause" class="screen hide"><h1>थांबलेले</h1><p>पुन्हा सुरू करण्यासाठी P दाबा</p></div>
 <div id="end" class="screen hide"><h1 id="etitle"></h1><img id="eimg" alt=""><p id="etext"></p><button id="retry" class="big"></button></div>
 
