@@ -1,6 +1,7 @@
 // परिसर: जमीन (कोरडी माती, गवताचे पट्टे, दूरची शेते), तलाव, आकाश, डोंगर, गाव, झाडे, वास्तू-साहित्य, माणसे आणि पक्षी.
 import * as THREE from 'three';
 import { rnd, between, value, fbm, ss, canvas, texture } from './util.js';
+import { daylight } from './daylight.js';
 import { buildSky, noiseTexture } from './sky.js';
 import { buildLandscape } from './landscape.js';
 import { plantTrees, plantGround } from './flora.js';
@@ -102,14 +103,15 @@ export function buildNature(scene, world, collide, blocked) {
   const paved = (x, z) => blocked(x, z) || (Math.abs(z) < 2.7 && x > 0 && x < 60) || (x > -1.2 && x < 4.3 && z > -43) || (x > 54 && x < 60 && Math.abs(z) < 7) || Math.hypot(x - 25.5, z - 8.5) < 0.9 || lakeDepth(x, z) > -0.4;
 
   ground(world, noise);
-  buildLake(world, time, noise);
+  const light = daylight();
+  buildLake(world, time, noise, light);
   const trees = plantTrees(world, collide, time, small);
   const windmills = buildLandscape(world, time, small, trees);
   plantGround(world, time, small, { blocked: paved, soilAt, noise: fbm });
   const props = buildSurroundings(world, collide, time, small);
 
   // आकाश (ढग shader मध्ये); कॅमेराही येथूनच मिळतो
-  const sky = buildSky(time, noise); scene.add(sky);
+  const sky = buildSky(time, noise, light); scene.add(sky);
   let camera = null; sky.onBeforeRender = (renderer, s, cam) => { camera = cam; };
   const life = buildLife(world, small);
 
@@ -125,7 +127,7 @@ export function buildNature(scene, world, collide, blocked) {
 
   let last = 0;
   return {
-    sky,
+    sky, light,
     update(t) {
       const dt = Math.min(0.05, Math.max(0, t - last)); last = t;
       time.value = t;

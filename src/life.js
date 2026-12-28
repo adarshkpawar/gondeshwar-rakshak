@@ -10,7 +10,7 @@ const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness
 const turnTo = (cur, want, k) => cur + Math.atan2(Math.sin(want - cur), Math.cos(want - cur)) * Math.min(1, k);
 
 let blobMat;   // पायाखालची मऊ सावली (पर्यटकांसाठी shadow map पेक्षा हलकी)
-function blob(r) {
+export function blob(r) {
   if (!blobMat) {
     const c = canvas(64), g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 2, 32, 32, 31);
     gr.addColorStop(0, 'rgba(0,0,0,0.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);

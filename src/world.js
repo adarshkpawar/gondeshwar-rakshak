@@ -2,7 +2,7 @@
 // आधार: 125×95 फूट जगती (≈38×29 m), पंचायतन रचना (मुख्य शिवमंदिर + 4 उपमंदिरे), पूर्वेला नंदी मंडप.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { ashlar, rough, paving, frieze, panel, arches, ornament, weathered } from './textures.js';
+import { ashlar, rough, paving, frieze, panel, lozenge, arches, ornament, weathered } from './textures.js';
 import { buildNature } from './nature.js';
 import { makeFlag } from './surroundings.js';
 import { sanctum } from './sanctum.js';
@@ -50,7 +50,7 @@ function Builder(mats) {
     for (let i = 0; i < p.count; i++) {
       const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i)), side = ax > az;
       const along = side ? (n.getX(i) > 0 ? -p.getZ(i) : p.getZ(i)) : (n.getZ(i) > 0 ? p.getX(i) : -p.getX(i));
-      if (mat === 'panel' && ay < 0.7) {
+      if ((mat === 'panel' || mat === 'flower') && ay < 0.7) {
         const lo = side ? (n.getX(i) > 0 ? -bb.max.z : bb.min.z) : (n.getZ(i) > 0 ? bb.min.x : -bb.max.x), span = side ? bb.max.z - bb.min.z : bb.max.x - bb.min.x;
         uv.setXY(i, (along - lo) / (span || 1), (p.getY(i) - bb.min.y) / hgt);
       } else if ((mat === 'carved' || mat === 'band') && ay < 0.7) uv.setXY(i, along / (hgt * 4), (p.getY(i) - bb.min.y) / hgt);
@@ -212,9 +212,39 @@ function gajathara(B, plan, x, y, z, h, out) {
       if ([-h, 0, h].some((d) => inVoid(px + tx * d - nx * 0.1, y + h * 0.5, pz + tz * d - nz * 0.1))) continue;
       const head = new THREE.SphereGeometry(h * 0.52, 7, 5); head.scale(0.9, 1, 1); B.add('light', head, px, y + h * 0.56, pz, ry);
       B.add('light', new THREE.CylinderGeometry(h * 0.2, h * 0.09, h * 0.66, 6), px + nx * h * 0.5, y + h * 0.3, pz + nz * h * 0.5, ry, 0, 0.35);
-      B.box('light', h * 0.12, h * 0.55, h * 1.15, px - nx * h * 0.05, y + h * 0.34, pz - nz * h * 0.05, ry);   // कान
+      for (const side of [-1, 1]) {
+        const ear = new THREE.SphereGeometry(h, 6, 4);
+        ear.scale(.18, .39, .32);
+        B.add('stone', ear, px+tx*side*h*.47, y+h*.57, pz+tz*side*h*.47, ry);
+        const tooth = new THREE.ConeGeometry(h*.09, h*.5, 5);
+        B.add('light', tooth, px+tx*side*h*.25+nx*h*.46, y+h*.32, pz+tz*side*h*.25+nz*h*.46, ry, 0, -2.2);
+      }
     }
   }
+}
+
+// उत्तर भिंतीवरील मकरप्रणाल. स्थान ऐतिहासिक वर्णनावरून, आकार कलात्मक.
+function makara(B, x, y, z) {
+  const lobe = (mat, dx, dy, dz, w, h, d) => {
+    const g = new THREE.SphereGeometry(1, 10, 7);
+    g.scale(w, h, d);
+    B.add(mat, g, x + dx, y + dy, z - dz);
+  };
+  B.box('band', 1.08, .72, .32, x, y - .28, z);
+  lobe('stone', 0, .04, .22, .42, .34, .46);
+  lobe('light', 0, -.13, .57, .32, .12, .57);
+  B.box('dark', .28, .045, .75, x, y - .025, z - .73);
+  for (const k of [-1, 1]) {
+    // उघडा जबडा, दात आणि डोळ्यांभोवती वळणारी नक्षी
+    lobe('light', k*.22, .04, .68, .11, .1, .47);
+    lobe('stone', k*.2, .16, .47, .18, .16, .31);
+    lobe('dark', k*.29, .2, .61, .102, .095, .092);
+    lobe('light', k*.33, .2, .65, .063, .061, .06);
+    B.add('light', new THREE.TorusGeometry(.17, .044, 5, 14), x+k*.39, y+.13, z-.26, Math.PI/2);
+    for (let j=0; j<4; j++) B.cyl('light', .014, .043, .11, x+k*.25, y+.08, z-.74-j*.087, 6);
+  }
+  const curve = new THREE.CatmullRomCurve3([[0,.25,.3],[0,.36,.61],[0,.19,.9],[0,.31,1.07],[0,.44,.97]].map(v => new THREE.Vector3(v[0], v[1], -v[2])));
+  B.add('light', new THREE.TubeGeometry(curve, 14, .09, 8, false), x, y, z);
 }
 
 // गवाक्ष (अश्वनाल कमान) — (x,z) वर, (nx,nz) दिशेला तोंड, R त्रिज्या
@@ -242,7 +272,7 @@ function wall(B, x, z, w, y, h, skip) {
     const box = (m, bw, bh, bd, off, yy, out) => B.box(m, nx ? bd : bw, bh, nx ? bw : bd, x + mx + nx * out + (nx ? 0 : off), yy, z + mz + nz * out + (nx ? off : 0));
     const main = (nx ? Math.abs(mz) : Math.abs(mx)) < 0.01 && len > w * 0.15;      // भद्रावरील देवकोष्ठ
     const pw = len * (main ? 0.72 : 0.74), ph = jh * (main ? 0.66 : 0.72);
-    box('panel', pw, ph, 0.07, 0, jy + jh * 0.08, 0.035);
+    box(main ? 'panel' : 'flower', pw, ph, 0.07, 0, jy + jh * 0.08, 0.035);
     box('light', Math.min(len * 0.98, pw + 0.16), 0.07, 0.17, 0, jy + jh * 0.01, 0.06);
     for (const s of [-1, 1]) box('light', main ? 0.1 : 0.05, ph + jh * 0.04, main ? 0.2 : 0.11, s * (pw / 2 + 0.04), jy + jh * 0.08, main ? 0.09 : 0.05);
     let yy = jy + jh * 0.08 + ph;
@@ -306,7 +336,7 @@ function summit(B, x, y, z, r) {
 }
 // भूमिज शिखर: चार सलग लता (बारीक गवाक्ष-जाळीचे निमुळते पट्टे) + चार कोपऱ्यांत कूटस्तंभांच्या उभ्या-आडव्या रांगा
 function shikhara(B, x, z, y, w, h, tiers = 15, rows = 5) {
-  const rad = (t) => (w / 2) * (1 - 0.62 * Math.pow(t, 1.9));
+  const rad = (t) => (w / 2) * (1 - 0.53 * Math.pow(t, 1.48));
   const n = Math.round(rows * 1.35), Q = 0.92, total = (1 - Math.pow(Q, n)) / (1 - Q), big = w > 4;
   const FACES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   let yy = y;
@@ -436,6 +466,7 @@ export function buildWorld(scene) {
   const std = (tex, o = {}) => weathered(new THREE.MeshStandardMaterial({ roughness: 0.93, ...tex, ...o }));
   const mats = {   // काळा बेसाल्ट: गडद, थोडा तांबूस-राखाडी
     stone: std(ashlar('#575250', 7)), dark: std(ashlar('#47433f', 9)), light: std(ashlar('#625c58', 5, { lichen: 0.003 })), rubble: std(rough('#4b4744')),
+    flower: std(lozenge('#665c50')),
     carved: std(frieze('#5f5854')), band: std(ornament('#5c5551')), panel: std(panel('#605955')), gava: std(arches('#58524f')),
     paving: std(paving('#635f5c'), { roughness: 1 }),
     nandi: new THREE.MeshStandardMaterial({ ...ashlar('#3d3633', 2, { strength: 0.5, lichen: 0 }), roughness: 0.38, metalness: 0.15 }),
@@ -493,8 +524,9 @@ export function buildWorld(scene) {
   const y0 = PLAT.h;
   sanctum.init(SHRINES);
   const G = Builder(sanctum.mats(mats));                 // आतील अस्तर (कमी उजेडाचे दगड)
-  const y = mouldings(B, -9, 0, 7, y0, [[0.34, 0.6], [0.14, 0.42, 'light'], [0.22, 0.25, 'dark'], [0.36, 0.34, 'carved'], [0.14, 0.52, 'light'], [0.2, 0.18]]);
+  const y = mouldings(B, -9, 0, 7, y0, [[0.34, 0.6], [0.14, 0.42, 'light'], [0.35, 0.34, 'dark'], [0.23, 0.34, 'carved'], [0.14, 0.52, 'light'], [0.2, 0.18]]);
   wall(B, -9, 0, 7, y, 4.5, 1);
+  makara(B, -9, y0 + 1.14, -4.19);
   const eave = mouldings(B, -9, 0, 7, y + 4.5, [[0.2, 0.55, 'light'], [0.26, 0.3, 'carved'], [0.14, 0.62, 'light'], [0.2, 0.25, 'dark']]);
   const top = shikhara(B, -9, 0, eave, 7.8, 11.2, 18, 6);
   camBlocks.push({ x1: -13.3, x2: -4.7, z1: -4.3, z2: 4.3, y1: y0, y2: 30 }, { x1: -5.2, x2: -2.8, z1: -2.5, z2: 2.5, y1: y0, y2: 9 });
@@ -597,7 +629,7 @@ export function buildWorld(scene) {
   // ----- निसर्ग -----
   const nature = buildNature(scene, world, collide, (x, z) => (Math.abs(x) < 23.6 && Math.abs(z) < 18.6) || (Math.abs(z) < 3 && x > 0) || (x > -1.2 && x < 4.2 && Math.abs(z) < 34) || Math.abs(Math.abs(z) - 34) < 0.8 || Math.abs(Math.abs(x) - 40) < 0.8);
   return {
-    roof, kalash, sky: nature.sky, mandapa: M, topY: top,
+    roof, kalash, sky: nature.sky, light: nature.light, mandapa: M, topY: top,
     update(t) {
       nature.update(t); flag.update(t);
     },

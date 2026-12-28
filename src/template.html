@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="icon" href="data:,">
 <title>गोंदेश्वर रक्षक — 3D अ‍ॅक्शन गेम</title>
 <meta name="claude:search" content="A Marathi 3D third-person action game set around Gondeshwar Temple in Sinnar. Pick a hero, fight waves of shadow creatures and a boss, and restore the golden kalash. Plays with keyboard and mouse or touch controls.">
 <style>
@@ -12,21 +13,59 @@ canvas{display:block;touch-action:none}
 .hide{display:none!important}
 button{font:inherit;color:inherit;cursor:pointer;border:0}
 .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:12px;padding:18px;overflow:auto;text-align:center;z-index:20}
-#menu{background:linear-gradient(rgba(10,14,30,.55),rgba(20,10,5,.82))}
-h1{font-size:clamp(34px,8vw,66px);color:#ffb428;text-shadow:0 3px 0 #7a2e00,0 6px 24px #000;line-height:1.25}
+#menu{--gold:#efc27c;--cream:#fff4d8;align-items:flex-start;text-align:left;padding:4vh 5.5vw;color:var(--cream);background:linear-gradient(90deg,#0c0c10fa 0%,#100e11e8 20%,#151013b8 35%,#17131635 54%,transparent 75%),linear-gradient(0deg,#100c0de0,transparent 29%)}
+#selection{width:min(40vw,490px);display:flex;flex-direction:column;align-items:stretch;gap:clamp(10px,2.1vh,25px)}
+#place,.rule,.links,.links button,#start,.choice{display:flex;align-items:center}
+#place{gap:12px;color:var(--gold);font-size:17px;font-weight:600}
+#place svg{width:25px;height:38px}
+#place:after,.rule:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,#d7a05388,transparent)}
+h1{font-size:clamp(34px,8vw,66px);color:#ffb428;line-height:1.25}
+#menu h1{font-family:"Noto Serif Devanagari",Kokila,serif;font-size:clamp(61px,min(7.7vw,12vh),108px);font-weight:800;line-height:1.05;padding:.12em 0 .02em;color:#ffdf95;background:linear-gradient(#fffaeb 9%,#f9dca1 48%,#ffe19a 57%,#d58b3b 98%);background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 3px 1px #4d250c) drop-shadow(0 9px 14px #12060499)}
+#menu h1 span{display:block;font-size:1.08em}
 .sub{opacity:.9;font-size:clamp(13px,3.4vw,17px)}
-#heroes{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
-.card{width:138px;padding:8px;border-radius:14px;background:rgba(255,255,255,.1);border:3px solid transparent!important;display:flex;flex-direction:column;align-items:center;gap:2px}
-.card.sel{border-color:#ffb428!important;background:rgba(255,180,40,.22)}
-.card img,.letter{width:90px;height:90px;border-radius:50%;object-fit:cover;object-position:top;background:#2a9c55;display:flex;align-items:center;justify-content:center;font-size:40px}
-.card small{font-size:11px;opacity:.8}
-.big{background:linear-gradient(#ff9d1f,#e25600);padding:12px 42px;border-radius:40px;font-size:22px;font-weight:700;box-shadow:0 5px 0 #7a2e00}
-#custom{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;font-size:13px}
-#custom input[type=text]{padding:7px 10px;border-radius:8px;border:0;font:inherit;width:150px}
-.help{font-size:12px;opacity:.8;max-width:640px;line-height:1.6}
+.rule{gap:12px;color:#f1d7ae;font-size:16px}
+.rule:before,.choice:before{content:"";width:6px;height:6px;background:var(--gold);transform:rotate(45deg)}
+#heroes{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(6px,.8vw,12px)}
+.card{position:relative;background:linear-gradient(#48352a,#191619);border:1px solid #aa8d635e;border-radius:5px;min-width:0;display:flex;flex-direction:column;align-items:stretch;transition:background .2s,transform .2s}
+.card.sel{border-color:#ffd27b;box-shadow:0 0 0 1px #ffcf7c,0 0 24px #ffaf3726;background:linear-gradient(#90603a,#56321b)}
+.card.sel:after{content:'✓';position:absolute;width:20px;height:20px;top:-6px;right:-5px;padding-top:1px;text-align:center;font:700 15px system-ui;border-radius:50%;background:#ffcf7c;color:#311c10}
+.card img,.letter{width:100%;aspect-ratio:1.1;object-fit:cover;object-position:50% 18%;border-radius:4px 4px 0 0;display:grid;place-items:center;font-size:34px;color:var(--gold)}
+.card b{font-size:clamp(12px,1.18vw,16px);font-weight:600;padding:8px 1px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.choice{gap:10px;min-height:22px;color:#e7ccab;font-size:15px}
+.choice:before{background:none;border:1px solid var(--gold)}
+.big{background:linear-gradient(#ffce77,#e8983a);color:#251408;padding:12px 42px;border-radius:5px;font-size:22px;font-weight:700;box-shadow:inset 0 1px #ffedbb,0 4px 18px #0004}
+#start{justify-content:center;gap:14px;min-height:56px}
+#start svg{width:21px}
+.links{justify-content:center;gap:28px}
+.links button{gap:8px;background:none;font-size:15px;color:#f7deb2;padding:5px 0}
+.links svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6}
+@media(hover:hover){.card:hover{transform:translateY(-3px);border-color:#f4c16c}.big:hover,.links button:hover{filter:brightness(1.17)}}
+#custom{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px}
+#custom input{max-width:100%;vertical-align:middle}
+#custom input[type=text]{padding:7px 10px;border-radius:5px;border:0;font:inherit;width:150px}
+#controls{background:#120f11;color:#fff3dc;border:1px solid #886134;margin:auto;width:min(90%,480px);padding:24px;border-radius:10px}
+#controls::backdrop{background:#070405b8}
+#controls h2{color:#ffce77;margin-bottom:14px}
+#controls p{line-height:1.9;margin:12px 0}
+@media(max-aspect-ratio:1/1){
+ #menu{padding:0 6vw 3vh;align-items:center;justify-content:flex-start;background:linear-gradient(0deg,#100d10 6%,#120e11fb 28%,#0e0b0dac 48%,transparent 69%)}
+ #selection{margin-top:auto;padding-top:32vh;width:min(100%,420px);gap:clamp(8px,1.6vh,18px)}
+ #menu h1{font-size:min(13vw,7vh);line-height:1.3}
+ #menu h1 span{display:inline;font-size:inherit}
+ #place{font-size:14px}#place svg{height:29px}
+ .card b{font-size:13px}
+ #start{min-height:48px;font-size:19px}
+}
+@media(min-aspect-ratio:1/1) and (max-height:550px){
+ #menu{padding:12px 4vw}#selection{gap:6px;width:min(47vw,390px)}
+ #menu h1{font-size:clamp(29px,5.9vw,42px);line-height:1.3}#menu h1 span{display:inline;font-size:inherit}
+ #place,.rule,.choice,.links button{font-size:13px}#place svg{height:24px}
+ .card img,.letter{height:15vh;aspect-ratio:auto}.card b{padding:4px 0}
+ #start{font-size:17px;min-height:38px;padding:6px 12px}
+}
 #hud{position:fixed;inset:0;pointer-events:none;z-index:5}
 #who{position:absolute;left:max(10px,env(safe-area-inset-left));top:10px;display:flex;gap:9px;align-items:center}
-#portrait{width:66px;height:66px;border-radius:50%;border:3px solid #ffb428;overflow:hidden;background:#2a9c55;display:flex;align-items:center;justify-content:center;font-size:30px}
+#portrait{width:66px;height:66px;border-radius:50%;border:3px solid #ffb428;overflow:hidden;background:#503427;display:flex;align-items:center;justify-content:center;font-size:30px}
 #portrait img{width:100%;height:100%;object-fit:cover;object-position:top}
 .bar{width:min(190px,36vw);height:11px;background:rgba(0,0,0,.55);border-radius:6px;overflow:hidden;margin-top:4px}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,#e8392b,#ff8a3d)}
@@ -54,11 +93,11 @@ body:not(.touch) .tc{display:none!important}
 #flash{position:fixed;inset:0;background:#e00;opacity:0;pointer-events:none;transition:opacity .15s;z-index:6}
 #flash.on{opacity:.3}
 #dialog{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);width:min(660px,95vw);max-height:80vh;overflow:auto;background:rgba(18,12,8,.93);border:2px solid #ffb428;border-radius:16px;padding:14px;display:flex;gap:12px;align-items:flex-start;z-index:15;line-height:1.55}
-#dimg{width:92px;height:92px;border-radius:12px;object-fit:cover;object-position:top;background:#2a9c55;flex:none}
+#dimg{width:92px;height:92px;border-radius:12px;object-fit:cover;object-position:top;background:#503427;flex:none}
 #dwho{color:#ffb428;font-weight:700}
 #dbtn{margin-top:10px;background:#e25600;padding:8px 24px;border-radius:24px;font-weight:700}
 #end,#pause{background:rgba(8,8,20,.72)}
-#eimg{width:170px;border-radius:16px;background:#2a9c55}
+#eimg{width:170px;border-radius:16px;background:#503427}
 #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px}
 /* ---- कथा ---- */
 #skip{margin:10px 0 0 8px;background:rgba(255,255,255,.14);padding:8px 16px;border-radius:24px}
@@ -86,7 +125,29 @@ body.cine::before{top:0}body.cine::after{bottom:0}
 #bookText .locked{opacity:.55}
 .plain{background:rgba(255,255,255,.14);border-radius:24px;padding:8px 20px}
 #bStory{pointer-events:auto;background:rgba(0,0,0,.4);border-radius:8px;padding:4px 8px;margin-right:6px}
-body.touch #toast{bottom:min(205px,46vh)}
+body.touch #toast{bottom:258px;font-size:13px;padding:7px 11px}
+body.touch #gather{bottom:207px}
+body.touch .bk img{width:36px;height:36px}
+@media(max-width:360px){#joy{width:105px;height:105px;left:12px}#who .bar{width:28vw}}
+#minimap{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:18px;width:clamp(120px,15vw,187px);border-radius:50%;border:2px solid #efc27c;box-shadow:0 3px 16px #0009;opacity:.92}
+#weapon,#gather{position:absolute;pointer-events:auto;background:#1d1611ed;border:1px solid #efc27c;color:#ffe4b2;padding:8px 14px;min-height:40px;border-radius:6px;font-weight:600}
+#weapon{right:96px;bottom:30px}
+#weapon:after{content:" ⇄ E";color:#efc27c}
+#gather{left:50%;bottom:16%;transform:translateX(-50%);background:#ffcd78;color:#2f1c0e}
+body:not(.touch) #gather:before{content:"F  ·  "}
+body.touch #weapon:after{content:" ⇄"}
+body.touch #weapon{right:15px;bottom:207px}
+body.touch #minimap{bottom:auto;top:92px;width:clamp(78px,21vw,118px);left:10px}
+@media(max-width:600px){body.touch #minimap{top:132px}#goal{top:96px;max-width:94vw;white-space:normal;text-align:center}#boss{top:145px;left:62%}#boss .bar{width:48vw}#dimg{width:60px;height:60px}#gather{bottom:25%}}
+@media(max-height:490px){body.touch #minimap{top:82px;width:74px}body.touch #weapon{right:110px;bottom:194px}
+body.touch #toast{bottom:8px;max-width:calc(100vw - 384px);font-size:12px}
+body.touch #gather{bottom:104px}
+#who .bar{width:17vw}#goal{top:16px;left:55%;max-width:39vw;white-space:normal;font-size:12px}#boss{top:58px}}
+#graphics{position:absolute;top:16px;right:18px;background:#191516bf;border:1px solid #ffd7984a;padding:7px 12px;display:flex;gap:18px;align-items:center;font-size:14px;border-radius:7px}
+#graphics label{display:flex;gap:7px;align-items:center;cursor:pointer}
+#graphics select{font:inherit;background:#30251c;color:#ffdeae;border:1px solid #daad6e80;border-radius:4px;padding:3px}
+#graphics input{accent-color:#eaae4b;width:16px;height:16px}
+@media(max-width:580px){#graphics{top:6px;right:6px;font-size:12px;gap:10px}}
 </style>
 </head>
 <body>
@@ -94,20 +155,46 @@ body.touch #toast{bottom:min(205px,46vh)}
 <div id="loading">मंदिर उभे राहत आहे…</div>
 
 <div id="menu" class="screen">
-  <h1>गोंदेश्वर रक्षक</h1>
-  <p class="sub">सिन्नरच्या गोंदेश्वर मंदिराचा 3D अ‍ॅक्शन साहस · आपले पात्र निवडा</p>
+ <div id="graphics">
+   <label><input type="checkbox" id="night"> चांदणी रात्र</label>
+   <label>ग्राफिक्स <select id="quality">
+    <option value="low">हलके</option><option value="balanced">मध्यम</option><option value="high">उच्च</option>
+   </select></label>
+ </div>
+ <section id="selection">
+  <div id="place">
+    <svg viewBox="0 0 32 48" fill="currentColor" aria-hidden="true"><path d="M15 46V29C4 26 4 18 1 7l8 8-3-1q2 9 9 10V12l-4 3L16 1l5 14-4-3v12q7-1 9-10l-3 1 8-8c-3 11-3 19-14 22v17l-1 2z"/><path d="M10 30l12 5v-6l-12 7z"/></svg>
+    सिन्नर <span>◆</span> नाशिक
+  </div>
+  <h1>गोंदेश्वर <span>रक्षक</span></h1>
+  <div class="rule">तुमचं पात्र निवडा</div>
   <div id="heroes"></div>
+  <p id="traits" class="choice" aria-live="polite"></p>
   <div id="custom" class="hide">
     <input id="cname" type="text" maxlength="18" placeholder="पात्राचे नाव">
     <label>शर्ट <input id="cshirt" type="color"></label>
     <label>चेहरा/फोटो <input id="cfile" type="file" accept="image/*"></label>
   </div>
-  <button id="start" class="big">▶ खेळ सुरू करा</button>
-  <button id="bBook" class="plain">📖 कथा वाचा <small>(काल्पनिक)</small></button>
-  <p class="help"><b>Computer:</b> WASD चालणे · Mouse कॅमेरा · Click/J वार · Space उडी · Shift गुंडाळी · Right-click/Q त्रिशूळ तेज · P थांबा · M आवाज · B कथा<br><b>Mobile:</b> डावीकडे joystick · उजवीकडे ⚔️ वार, ⤴ उडी, 🌀 गुंडाळी, 🔱 तेज · स्क्रीन ओढून कॅमेरा फिरवा</p>
+  <button id="start" class="big"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3v18l16-9z"/></svg>खेळ सुरू करा</button>
+  <div class="links">
+   <button id="bBook"><svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg>कथा वाचा</button>
+   <button id="bHelp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4 3l-1 1v2m0 1v2"/></svg>कसं खेळायचं?</button>
+  </div>
+ </section>
 </div>
+<dialog id="controls">
+  <h2>कसं खेळायचं?</h2>
+  <p>चार उपमंदिरांतून कळसाचे तुकडे परत आणा. गोदा आजी तुम्हाला वाट दाखवतील.</p>
+  <p><b>संगणक</b><br>WASD चालणे · Mouse कॅमेरा · Click/J वार · Space उडी · Shift गुंडाळी · Right-click/Q त्रिशूळ तेज · E किंवा 1/2/3 शस्त्र बदला · F बेलपत्र घ्या · P थांबा · M आवाज · B कथा</p>
+  <p><b>मोबाईल</b><br>डावीकडे joystick · उजवीकडे ⚔️ वार, ⤴ उडी, 🌀 गुंडाळी, 🔱 तेज · शस्त्र बदलण्यासाठी त्याच्या नावावर टॅप करा · स्क्रीन ओढून कॅमेरा फिरवा</p>
+  <p>नकाशावर तुमची दिशा निळ्या बाणाने, ध्येय पिवळ्या ठिपक्याने आणि शत्रू लाल ठिपक्यांनी दिसतात.</p>
+  <form method="dialog"><button class="big">बंद करा</button></form>
+</dialog>
 
 <div id="hud" class="hide">
+  <canvas id="minimap" aria-label="परिसराचा नकाशा"></canvas>
+  <button id="weapon" title="शस्त्र बदला (E)"></button>
+  <button id="gather" class="hide">बेलपत्र घ्या</button>
   <div id="who">
     <div id="portrait"><img id="pimg" alt=""><span id="pletter"></span></div>
     <div><b id="pname"></b><div class="bar"><i id="hp"></i></div><div class="bar e"><i id="en"></i></div></div>

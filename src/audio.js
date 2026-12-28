@@ -1,10 +1,11 @@
-// सर्व आवाज WebAudio ने तयार — कोणतीही बाहेरची फाईल नाही.
+// संवाद व इतर आवाज एकाच WebAudio mixer मधून ऐकू येतात.
+import { voiceLine } from './dialogue.js';
 let ac, master, music, timer, step = 0;
 export let muted = false;
 export function initAudio() {
   if (ac) { ac.resume(); return; }
   ac = new (window.AudioContext || window.webkitAudioContext)();
-  master = ac.createGain(); master.gain.value = 0.55; master.connect(ac.destination);
+  master = ac.createGain(); master.gain.value = muted ? 0 : 0.55; master.connect(ac.destination);
   music = ac.createGain(); music.gain.value = 0.5; music.connect(master);
   for (const f of [110, 164.8]) { const o = ac.createOscillator(), g = ac.createGain(), lp = ac.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.value = f; lp.frequency.value = 420; g.gain.value = 0.035; o.connect(lp).connect(g).connect(music); o.start(); }
   timer = setInterval(beat, 210);
@@ -68,3 +69,62 @@ export const sfx = {
   shoot: () => tone(700, 0.25, 'square', 0.07, -500),
   conch: () => tone(233, 1.6, 'sawtooth', 0.14, 30),
 };
+
+// A new line cancels both active speech and any previous decode still in flight.
+const clips = __VOICE_PACK__;
+let current, analyser;
+const samples = new Float32Array(512);
+export function stopVoice() {
+  current?.source?.stop();
+  current = null;
+  if (ac) music.gain.setTargetAtTime(0.5, ac.currentTime, 0.18);
+}
+export function speaking() { return !!current && ac.state === 'running'; }
+export function speechLevel(who) {
+  if (!analyser || current?.who !== who) return 0;
+  analyser.getFloatTimeDomainData(samples);
+  let power = 0;
+  for (const v of samples) power += v * v;
+  return Math.min(1, Math.sqrt(power / samples.length) * 6);
+}
+export async function speak(rows, female) {
+  stopVoice();
+  if (!ac) return;
+  const take = current = {};
+  try {
+    for (const row of rows) {
+      const { speaker, text } = voiceLine(row, female);
+      const encoded = clips[JSON.stringify([speaker, text])];
+      if (!encoded) continue;
+      const buffer = await ac.decodeAudioData(Uint8Array.from(atob(encoded), c => c.charCodeAt(0)).buffer);
+      if (current !== take) return;
+      if (!analyser) {
+        analyser = ac.createAnalyser();
+        analyser.fftSize = samples.length;
+        analyser.connect(master);
+      }
+      take.who = row[0];
+      const source = take.source = ac.createBufferSource();
+      source.buffer = buffer;
+      source.connect(analyser);
+      music.gain.setTargetAtTime(0.15, ac.currentTime, 0.04);
+      await new Promise(resolve => {
+        source.onended = resolve;
+        source.start();
+      });
+      if (current !== take) return;
+    }
+  } catch (err) {
+    console.warn('Dialogue audio unavailable', err);
+  } finally {
+    if (current === take) stopVoice();
+  }
+}
+
+export function footfall(surface, force) {
+  if (!ac || muted) return;
+  const pitch = 0.92 + Math.random() * 0.16;
+  const stone = surface === 'stone';
+  tone((stone ? 144 : 96) * pitch, 0.1, 'sine', 0.16 * force, -62);
+  noise(stone ? 0.05 : 0.15, (stone ? 0.17 : 0.22) * force, (stone ? 2050 : surface === 'grass' ? 3400 : 950) * pitch);
+}

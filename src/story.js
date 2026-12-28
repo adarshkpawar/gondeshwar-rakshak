@@ -1,12 +1,14 @@
 // कथा: संवाद, चलचित्र-दृश्ये (cinematics), अध्याय, आणि प्रत्येक अध्यायातील छोटे (लढाई नसलेले) काम.
 // कथा पूर्णपणे काल्पनिक आहे. मंदिराविषयीची माहिती फक्त प्रस्तावनेच्या पहिल्या दोन ओळी आणि ℹ️ ओळींत.
+import { BEL_BRANCHES, COLOURS } from './grounds.js';
+import { TEXT, inflect } from './dialogue.js';
 import { pickup } from './props.js';
 import * as THREE from 'three';
 import { makeAaji, animateAaji, makeChiku, makeEnemy, makeHero, animateHero } from './chars.js';
 import { makeHuman } from './human.js';
 import { Rig, animate } from './anim.js';
 import { groundHeight, colliders, SHRINES } from './world.js';
-import { sfx, cue, setNight, initAudio } from './audio.js';
+import { sfx, cue, setNight, initAudio, speak, speaking, stopVoice, speechLevel } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -25,77 +27,11 @@ const CHAPTERS = [
   ['अध्याय ५', 'अंधाराचं नाव', ['c5', 'nandi', 'half']],
   ['उपसंहार', 'दीपोत्सव', ['end']],
 ];
-const TEXT = {
-  intro: [
-    ['n', 'नाशिक जिल्ह्यातलं सिन्नर. इथे उभं आहे गोंदेश्वर — साधारण ११व्या–१२व्या शतकातलं, यादव काळातलं मानलं जाणारं दगडी शिवमंदिर.'],
-    ['n', 'मध्यभागी महादेव आणि चारी बाजूंना गणपती, विष्णू, सूर्य, पार्वती — यालाच म्हणतात ‘शिवपंचायतन’.'],
-    ['n', 'पुढची गोष्ट मात्र काल्पनिक आहे… या शिखरावर एक सुवर्ण कलश होता. त्याच्या उजेडानं अंधार गावाबाहेरच थांबायचा.'],
-    ['n', 'पण काल रात्री, त्रिपुरारी पौर्णिमेच्या आधी… अंधार उठला.'],
-    ['t', 'एकही दिवा नाही… एकही माणूस नाही. मग हा उजेड कुणासाठी?'],
-    ['t', 'तुटू दे! चार तुकडे, चार अंधारे कोपरे. शोधून दाखवा!'],
-    ['a', '{h}! बाळा, बरं झालं [आलास|आलीस]. बघ, शिखर कसं ओकंबोकं दिसतंय.'],
-    ['h', 'आजी, कलश कुठे गेला? आणि या काळ्या सावल्या कसल्या?'],
-    ['a', 'तमासुराची सेना. कलशाचे चार तुकडे चारही उपमंदिरांत लपवलेत. पौर्णिमेचे दिवे लागायच्या आत तो शिखरावर बसायला हवा.'],
-    ['h', 'आजोबा दर पौर्णिमेला इथे पहिला दिवा लावायचे. पुढच्या वर्षी सोबत येईन, असा शब्द दिला होता मी… आणि [आलोच|आलेच] नाही.'],
-    ['a', 'आज [आलास|आलीस] ना? तेच पुरे. आजोबा म्हणायचे, “अंधाराशी नुसतं भांडून भागत नाही, दिवा लावावा लागतो.” सुरुवात विघ्नहर्त्यापासून कर.'],
-    ['c', 'खी खी! खिखी! (मी पण येतो! दगड मी फेकतो, मोदक तू दे.)'],
-  ],
-  c1: [['a', 'गणपतीच्या मंदिराभोवती पाच दिवे लाव. उजेड पडला की लपलेल्या सावल्या बाहेर येतील.']],
-  c1done: [['c', 'खीईई! (उजेड पडला… आणि सावल्याही आल्या!)']],
-  p1: [
-    ['h', 'कलशाचा पाया मिळाला! आजी, याच्यावर काहीतरी कोरलंय… “दी…”'],
-    ['a', 'जुनी अक्षरं आहेत. पुढचं झिजलंय. आधी बाकीचे तुकडे शोधू.'],
-    ['i', 'गोंदेश्वर मंदिर साधारण ११व्या–१२व्या शतकातलं, यादव (सेऊण) काळातलं मानलं जातं. ते नेमकं कोणी आणि केव्हा बांधलं, याबद्दल मतभेद आहेत.'],
-  ],
-  c2: [['a', 'विष्णू मंदिरासमोरची घंटा कित्येक वर्षांत वाजलीच नाही. जवळ जाऊन तीन वेळा वाजव!']],
-  c2done: [['t', 'ती घंटा… कोण वाजवतंय? बंद करा तो आवाज!']],
-  p2: [
-    ['h', 'आजी, घंटा ऐकून तमासुर रागावला… की दचकला?'],
-    ['a', 'दचकला. जणू एखादी जुनी आठवण जागी झाली.'],
-    ['c', 'खिक्! (माझे कान मात्र दुखले!)'],
-    ['i', 'ही “पंचायतन” रचना आहे: मध्यभागी शिवमंदिर आणि भोवती चार उपमंदिरे — गणेश, विष्णू, सूर्य, पार्वती.'],
-  ],
-  c3: [['a', 'ऊन कलायला लागलंय. महादेवासाठी सहा बेलपत्रं गोळा कर.']],
-  c3done: [['a', 'शाब्बास! आता सावध — दगडी राक्षस येतोय. गुंडाळी मारून चुकव.']],
-  p3: [
-    ['h', 'आजी, उन्हात भिंतीवर एक सावली दिसली… एक माणूस एकटाच दिवे लावत होता.'],
-    ['a', 'आजोबांच्या गोष्टीतला दीपक! या देवळाचा पहिला दीपरक्षक, असं ते सांगायचे.'],
-    ['t', 'ते नाव घेऊ नका!'],
-    ['i', 'मुख्य शिखर “भूमिज” शैलीत आहे — लहान लहान शिखरांच्या उभ्या रांगा. समोर नंदी मंडप आहे.'],
-  ],
-  c4: [['a', 'पार्वती मंदिरापुढे रांगोळी पूर्ण कर. आठही ठिपक्यांवरून जा.']],
-  c4done: [['a', 'सुरेख! आई पार्वती पाठीशी आहे. शेवटचा तुकडा — पूर्ण ताकदीनं!']],
-  p4: [
-    ['h', 'चारही तुकडे मिळाले! आणि शेवटच्या तुकड्यावर पूर्ण नाव आहे — “दीपक”.'],
-    ['a', 'म्हणजे गोष्ट खरी होती… लोक देवळात येईनासे झाले, तरी दीपक रोज एकटा दिवे लावत राहिला.'],
-    ['a', 'वर्षानुवर्षं कुणी आलं नाही. एका रात्री शेवटचा दिवा विझला — आणि मनातल्या अंधारानं त्यालाच गिळलं. तोच तमासुर.'],
-    ['h', 'म्हणजे त्याला कलश नको होता… “कुणीतरी या” एवढंच सांगायचं होतं.'],
-    ['h', 'मग त्याला संपवायचं नाही, आजी. त्याला परत आणायचं.'],
-    ['a', 'आधी त्याचं सावलीचं कवच फोडावं लागेल. पण आधी नंदीच्या कानात तुझी इच्छा सांग.'],
-    ['i', 'हा मंदिरसमूह सुमारे १२५ × ९५ फुटांच्या उंच जगतीवर उभा आहे. हे संरक्षित स्मारक आहे — पाहायला गेलात तर जपा.'],
-  ],
-  c5: [['a', 'नंदी महादेवापर्यंत निरोप पोचवतो. त्याच्या कानापाशी जा.']],
-  nandi: [
-    ['h', 'नंदीराया, महादेवांना सांग… दीपकाला त्याचा उजेड परत मिळू दे.'],
-    ['t', 'दीपक संपला! उरलाय फक्त अंधार. ये, विझव मला — जमलं तर!'],
-  ],
-  half: [['t', 'का… का [लढतोयस|लढतेयस] या जुन्या देवळासाठी?'], ['h', 'कारण ते आपलं आहे. आणि तू सुद्धा!']],
-  end: [
-    ['t', '[थांबलास|थांबलीस] का? संपव मला… पुन्हा त्या अंधारात एकटं नाही राहायचं.'],
-    ['h', 'अंधार मारता येत नाही, दीपक. तिथे दिवा लावायचा असतो.'],
-    ['d', 'माझ्यासाठी… कुणीतरी दिवा लावला. खूप वर्षांनी.'],
-    ['n', 'सावली विरली. चारही तुकडे आकाशात उठले… आणि कलश पुन्हा शिखरावर विराजमान झाला.'],
-    ['n', 'त्या रात्री गोंदेश्वर दिव्यांनी उजळून निघालं — आणि पहिल्यांदाच सगळं गाव पाहायला आलं.'],
-    ['a', 'पुढच्या पौर्णिमेला येशील ना, बाळा?'],
-    ['h', 'दर वर्षी, आजी. आणि [एकटा|एकटी] नाही — सगळ्यांना घेऊन.'],
-    ['c', 'खी खी! (आणि मोदक पण!)'],
-  ],
-};
 const CREDITS = `<h2>गोंदेश्वर रक्षक</h2><p>हर हर महादेव 🙏</p>
 <h3>पात्रे</h3><p>{h}<br>गोदा आजी<br>चिकू<br>दीपक (तमासुर)</p>
 <h3>स्थळ</h3><p>गोंदेश्वर मंदिर, सिन्नर (जि. नाशिक)<br>3D मॉडेल ही कलात्मक पुनर्रचना आहे</p>
 <h3>संदर्भ व्हिडिओ</h3><p>@kiran_harak</p>
-<h3>तंत्र</h3><p>three.js · MakeHuman (CC0)<br>सर्व आवाज WebAudio ने तयार</p>
+<h3>तंत्र</h3><p>three.js · MakeHuman (CC0)<br>मराठी कृत्रिम आवाज · SYSPIN, IISc Bengaluru</p>
 <h3>टीप</h3><p>तमासुर, दीपक, सुवर्ण कलश आणि ही कथा<br>पूर्णपणे काल्पनिक आहेत.</p>
 <p>खऱ्या गोंदेश्वराला नक्की भेट द्या —<br>स्वच्छ ठेवा, कोरीव काम जपा.</p>
 <h3>— समाप्त —</h3>`;
@@ -105,8 +41,8 @@ const ring8 = [...Array(8)].map((_, i) => [10.2 + Math.cos((i / 8) * Math.PI * 2
 const TASKS = [
   { type: 'diya', icon: '🪔', goal: 'दिवे लावा', at: [[11.4, 8], [9, 10.6], [11.4, 13], [12.6, 5], [17.5, 6.6]] },
   { type: 'bell', icon: '🔔', goal: 'घंटेजवळ ⚔️ वार करा', at: [[-10.2, 10.5]], need: 3 },
-  { type: 'leaf', icon: '🌿', goal: 'बेलपत्रे गोळा करा', at: [[-11, -8], [-7.5, -6], [-7, -10.5], [-11, -13], [-17.6, -12.5], [-17, -7.5]] },
-  { type: 'rangoli', icon: '🌸', goal: 'रांगोळी पूर्ण करा', at: ring8 },
+  { type: 'leaf', icon: '🌿', goal: 'बेलाच्या झाडांवरून पाने घ्या', at: BEL_BRANCHES.map(b => [b.x,b.z]) },
+  { type: 'rangoli', icon: '🌸', goal: 'रांगोळी पूर्ण करा', at: [COLOURS, ...ring8], need: 8 },
   { type: 'nandi', icon: '🐂', goal: 'नंदीच्या कानात इच्छा सांगा', at: [[11.8, 0.5]] },
 ];
 const MOODS = [0, 0.08, 0.15, 0.24, 0.42];
@@ -122,10 +58,24 @@ export class Story {
     this.flameMat = new THREE.MeshBasicMaterial({ color: '#ffc12e', toneMapped: false });
     this.glowTex = glowTexture();
     this.initMood();
+    // Two steady lamps mark the east stair, separately from the quest lamps.
+    this.entryLamps = [-3.3,3.3].map(z => {
+      const item = { o:new THREE.Group() };
+      this.diya(item);
+      item.o.position.set(18.6,2.2,z);
+      const halo = sprite(this.glowTex,'#ffac43',2.6,.85);
+      halo.position.copy(item.flame.position);
+      const light = new THREE.PointLight('#ff952f',0,10,1.65);
+      light.position.set(.58,1.1,0);
+      item.o.add(halo,light);
+      g.scene.add(item.o);
+      return {light,halo,flame:item.flame};
+    });
     $('bBook').onclick = $('bStory').onclick = () => this.openBook();
     $('bookClose').onclick = () => this.closeBook();
     $('bookIntro').onclick = () => { this.closeBook(); this.replayIntro(); };
     addEventListener('keydown', (e) => {   // पुस्तक उघडे असताना कळा खेळापर्यंत जाऊ नयेत
+      if (e.target.matches('input')) return;
       if ($('book').classList.contains('hide')) { if (e.code === 'KeyB' && !e.repeat && ['menu', 'play', 'pause', 'dialog'].includes(this.g.state())) this.openBook(); return; }
       e.stopImmediatePropagation(); if (e.code === 'Escape' || e.code === 'KeyB') this.closeBook();
     }, true);
@@ -135,8 +85,9 @@ export class Story {
   // ----- मजकूर -----
   fmt(s) {
     const d = this.g.heroDef(), f = d.variant === 'woman';
-    return s.replace(/\{h\}/g, () => esc(d.name)).replace(/\[([^|\]]*)\|([^\]]*)\]/g, (_, m, w) => (f ? w : m));
+    return inflect(s, f).replace(/\{h\}/g, () => esc(d.name));
   }
+  voice(rows) { speak(rows, this.g.heroDef().variant === 'woman'); }
   name(who) { return who === 'h' ? this.g.heroDef().name : NAMES[who]; }
   mark(id) {
     if (this.seen.has(id)) return; this.seen.add(id);
@@ -145,15 +96,17 @@ export class Story {
   // खेळ न थांबवता छोटा संवाद (चेहऱ्यासह)
   bark(id, sec = 5) {
     this.mark(id);
+    this.voice(TEXT[id]);
     this.g.toast(TEXT[id].map(([w, s]) => `<span class="bk">${w === 'n' || w === 'i' ? '' : `<img src="${this.face(w)}" alt="">`}<span><b>${esc(this.name(w))}:</b> ${this.fmt(s)}</span></span>`).join(''), sec);
   }
   // क्रमाने संवाद; "वगळा" सर्व ओळी सोडून देतो
   talk(id, then) {
     this.mark(id);
-    const lines = TEXT[id], end = () => { $('skip').classList.add('hide'); this.g.setState('play'); then?.(); };
+    const lines = TEXT[id], end = () => { stopVoice(); $('skip').classList.add('hide'); this.g.setState('play'); then?.(); };
     const show = (i) => {
       const [w, s] = lines[i], last = i === lines.length - 1;
       this.g.dialog(this.name(w) || 'कथा', w === 'i' ? `<small>ℹ️ ${s}</small>` : this.fmt(s), w === 'i' ? null : this.face(w), last ? 'पुढे ▶' : `पुढे ▶ (${DEV(i + 1)}/${DEV(lines.length)})`, last ? end : () => show(i + 1));
+      this.voice([lines[i]]);
       $('skip').classList.toggle('hide', last);
       $('skip').onclick = () => { $('dialog').classList.add('hide'); end(); };
     };
@@ -161,8 +114,7 @@ export class Story {
   }
 
   // ----- चेहरे: पात्रांच्या 3D model वरूनच काढलेली चित्रे -----
-  face(w) {
-    const def = this.g.heroDef();
+  face(w, def = this.g.heroDef()) {
     if (w === 'h' && def.portraits?.ready) return def.portraits.ready;
     const key = w === 'h' ? 'h_' + def.id + def.shirt : w;
     if (this.faces[key]) return this.faces[key];
@@ -172,16 +124,30 @@ export class Story {
     else if (w === 't') { human(makeEnemy('boss'), '#2a0d3a'); dist *= 1.05; }
     else if (w === 'd') human(this.makeDipak(), '#d99b2b');
     else if (w === 'c') { obj = makeChiku(); at = V(0, 0.77, 0.14); dist = 0.82; bg = '#2f6a45'; }
-    else human(makeHero(def), '#2a6a8c');
+    else { human(makeHero(def), '#40332a'); dist *= 1.24; }
     const scene = new THREE.Scene(); scene.background = new THREE.Color(bg); scene.environment = this.g.scene.environment; scene.environmentIntensity = 0.5;
     const key1 = new THREE.DirectionalLight('#ffe9cc', 2.6); key1.position.set(1.2, 1.4, 2);
     const rim = new THREE.DirectionalLight('#b8c8ff', 1.8); rim.position.set(-2, 1, -1);
     scene.add(obj, key1, rim, new THREE.HemisphereLight('#dfe8ff', '#6a5540', 1.5));
     const cam = new THREE.PerspectiveCamera(26, 1, 0.05, 20); cam.position.set(at.x + dist * 0.42, at.y + dist * 0.04, at.z + dist * 1.0); cam.lookAt(at);
-    const R = this.g.renderer, pr = R.getPixelRatio();
-    R.setPixelRatio(1); R.setSize(192, 192, false); R.render(scene, cam);
-    const url = R.domElement.toDataURL('image/jpeg', 0.88);
-    R.setPixelRatio(pr); this.g.resize();
+    // Keep the live framebuffer intact when a new speaker appears between frames.
+    const R = this.g.renderer, previous = R.getRenderTarget(), n = 192;
+    const target = new THREE.WebGLRenderTarget(n,n,{ colorSpace:THREE.SRGBColorSpace, samples:4 });
+    const pixels = new Uint8Array(n*n*4);
+    try {
+      R.setRenderTarget(target);
+      R.render(scene,cam);
+      R.readRenderTargetPixels(target,0,0,n,n,pixels);
+    } finally {
+      R.setRenderTarget(previous);
+      target.dispose();
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = n;
+    const ctx = canvas.getContext('2d'), image = ctx.createImageData(n,n);
+    for (let i=0; i<n; i++) image.data.set(pixels.subarray(i*n*4,(i+1)*n*4),(n-i-1)*n*4);
+    ctx.putImageData(image,0,0);
+    const url = canvas.toDataURL('image/jpeg',.9);
     obj.traverse((o) => o.geometry?.dispose());
     return (this.faces[key] = url);
   }
@@ -195,29 +161,42 @@ export class Story {
 
   // ----- रात्र/संध्याकाळ -----
   initMood() {
-    const { sun, hemi, scene } = this.g;
-    this.base = { sun: sun.intensity, sunC: sun.color.clone(), hemi: hemi.intensity, hemiC: hemi.color.clone(), fog: scene.fog.color.clone(), env: scene.environmentIntensity };
-    // आकाशावर गडद पडदा + तारे (आकाशाच्या shader ला हात न लावता)
-    this.veil = new THREE.Mesh(new THREE.SphereGeometry(400, 24, 16), new THREE.MeshBasicMaterial({ color: '#0b0f2c', side: THREE.BackSide, transparent: true, opacity: 0, fog: false, depthWrite: false }));
     const p = []; let q = 11; const r = () => (q = (q * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 320; i++) { const a = r() * 6.283, y = 0.08 + r() * 0.92, c = Math.sqrt(1 - y * y); p.push(Math.cos(a) * c * 395, y * 395, Math.sin(a) * c * 395); }
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
     this.stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: '#fff6dd', size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false }));
-    this.veil.visible = this.stars.visible = false; this.veil.renderOrder = -2; this.stars.renderOrder = -1;
-    this.g.scene.add(this.veil, this.stars);
+    this.stars.visible = false;
+    this.stars.renderOrder = -1;
+    this.g.scene.add(this.stars);
+  }
+  lightEntry(k,t) {
+    const amount = THREE.MathUtils.smoothstep(k,.36,.63);
+    for (const {light,halo,flame} of this.entryLamps) {
+      const flicker = 1 + .055*Math.sin(15*t+light.id) + .04*Math.sin(19*t);
+      halo.visible = flame.visible = amount > .01;
+      halo.material.opacity = .85 * amount * flicker;
+      flame.scale.y = flicker;
+      light.intensity = 19 * amount * flicker;
+    }
   }
   applyMood(k) {
-    const { sun, hemi, scene } = this.g, b = this.base;
-    sun.intensity = b.sun * (1 - 0.8 * k); sun.color.copy(b.sunC).lerp(new THREE.Color(k < 0.5 ? '#ffb070' : '#9bb0ff'), Math.min(1, k * 2));
-    hemi.intensity = b.hemi * (1 - 0.45 * k); hemi.color.copy(b.hemiC).lerp(new THREE.Color('#8f9cff'), k);
-    scene.fog.color.copy(b.fog).lerp(new THREE.Color('#151a36'), k); scene.environmentIntensity = b.env * (1 - 0.65 * k);
-    this.veil.material.opacity = Math.min(0.9, k * 1.05); this.stars.material.opacity = Math.max(0, k - 0.35) * 1.7;
-    this.veil.visible = this.stars.visible = k > 0.01;
+    if (this.night) k = .85;
+    this.stars.material.opacity = THREE.MathUtils.smoothstep(k, 0.53, 0.84);
+    this.stars.visible = this.stars.material.opacity > 0;
     setNight(k);
   }
   // दर frame (सर्व अवस्थांत)
   ambient(dt) {
     if (Math.abs(this.moodTo - this.mood) > 0.001) { this.mood += (this.moodTo - this.mood) * Math.min(1, dt * 1.8); this.applyMood(this.mood); }
+    if (this.night !== $('night').checked) {
+      this.night = $('night').checked;
+      this.applyMood(this.mood);
+    }
+    const g = this.g;
+    g.hero().expression(speechLevel('h'), dt);
+    g.aaji.expression(speechLevel('a'), dt);
+    this.tam?.h.expression(speechLevel('t'), dt);
+    this.dipak?.h.expression(speechLevel('d'), dt);
     if (this.chapT > 0 && (this.chapT -= dt) <= 0) $('chap').classList.remove('on');
     if (this.g.state() === 'menu') this.moodTo = 0;
   }
@@ -243,17 +222,29 @@ export class Story {
       const item = { x, y, z, o, got: false };
       if (t.type === 'diya') this.diya(item);
       else if (t.type === 'bell') this.bell(item);
-      else if (t.type === 'leaf') this.leaf(item);
+      else if (t.type === 'leaf') this.leaf(item, BEL_BRANCHES[task.items.length]);
+      else if (t.type === 'rangoli' && !task.items.length) {
+        item.colours = true;
+        for (const [j, color] of ['#d32651', '#ffae23', '#178874'].entries()) {
+          const bowl = new THREE.Mesh(new THREE.CylinderGeometry(.21,.12,.15,24), this.clay);
+          const powder = new THREE.Mesh(new THREE.ConeGeometry(.19,.15,24), new THREE.MeshStandardMaterial({color}));
+          bowl.position.set((j-1)*.43,.13,0); powder.position.copy(bowl.position); powder.position.y += .15;
+          o.add(bowl,powder);
+        }
+      }
       else if (t.type === 'rangoli') { const d = new THREE.Mesh(new THREE.CircleGeometry(0.2, 16), new THREE.MeshBasicMaterial({ color: '#fff4dc' })); d.rotation.x = -Math.PI / 2; d.position.y = 0.03; o.add(d); item.dot = d; }
       if (t.type !== 'bell') { item.glow = sprite(this.glowTex, t.type === 'leaf' ? '#9dff8a' : t.type === 'diya' ? '#a9c4ff' : '#ffcc55', t.type === 'nandi' ? 1.6 : 1.1, t.type === 'diya' ? 0.28 : 0.55); item.glow.position.y = t.type === 'nandi' ? 1.9 : 0.55; o.add(item.glow); }
+      if (item.spin) item.glow.position.y = item.spin.position.y - .18;
+      if (item.dot) o.visible = false;
       task.items.push(item);
     }
     this.goal();
     setTimeout(() => { if (this.task === task && this.g.state() === 'play') this.bark('c' + (stage + 1), 7); }, 600);
   }
-  clearTask() { const t = this.task; if (t && !this.done.has(t.stage)) this.props.remove(t.group); this.task = null; this.g.beacon.scale.set(1, 1, 1); }
+  clearTask() { $('gather').classList.add('hide'); const t = this.task; if (t && !this.done.has(t.stage)) this.props.remove(t.group); this.task = null; this.g.beacon.scale.set(1, 1, 1); }
   goal() {
     const t = this.task; if (!t) return;
+    if (this.needsColours()) { $('goal').textContent = 'दक्षिण दरवाजातून रंग घ्या'; return; }
     $('goal').textContent = `${t.icon} ${t.goal}${t.need > 1 ? ` · ${DEV(t.count)}/${DEV(t.need)}` : ''}`;
   }
   diya(item) {
@@ -263,10 +254,10 @@ export class Story {
     const flame = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.3, 8), this.flameMat); flame.position.set(0.16, 0.6, 0); flame.visible = false;
     item.o.add(stand, bowl, flame); item.flame = flame;
   }
-  leaf(item) {
+  leaf(item, branch) {
     const s = new THREE.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(0.14, 0.14, 0, 0.42); s.quadraticCurveTo(-0.14, 0.14, 0, 0);
     const g = new THREE.ShapeGeometry(s, 8), m = new THREE.MeshStandardMaterial({ color: '#4f9a2e', emissive: '#1d4a0c', roughness: 0.6, side: THREE.DoubleSide });
-    const leaf = new THREE.Group(); leaf.position.y = 0.55;
+    const leaf = new THREE.Group(); leaf.position.y = branch.y + .3; leaf.rotation.z = Math.PI;
     for (const [a, sc] of [[0, 1], [1.05, 0.82], [-1.05, 0.82]]) { const l = new THREE.Mesh(g, m); l.rotation.z = a; l.scale.setScalar(sc); l.castShadow = true; leaf.add(l); }
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.22, 5), m); stem.position.y = -0.1; leaf.add(stem);
     item.o.add(leaf); item.spin = leaf;
@@ -300,9 +291,17 @@ export class Story {
     m.rotation.x = -Math.PI / 2; m.position.set(10.2, groundHeight(10.2, -10.5) + 0.02, -10.5); m.receiveShadow = true; return m;
   }
   progress(item) {
-    const t = this.task; t.count++;
+    const t = this.task;
+    if (item.colours) {
+      item.got = true; item.o.visible = false;
+      for (const it of t.items) if (it.dot) it.o.visible = true;
+      sfx.pickup(); this.goal();
+      this.g.toast('रंग मिळाले! आता पार्वती मंदिराकडे जा.');
+      return;
+    }
+    t.count++;
     if (t.type === 'diya') { item.got = true; item.flame.visible = true; item.glow.scale.setScalar(1.7); item.glow.material.opacity = 0.9; item.glow.material.color.set('#ffb733'); cue('diya'); this.g.burst(item.o.position, '#ffcf5a', 7, 0.6); }
-    else if (t.type === 'leaf') { item.got = true; item.o.visible = false; sfx.pickup(); this.g.burst(item.o.position, '#8fe05a', 8, 0.6); }
+    else if (t.type === 'leaf') { item.got = true; item.o.visible = false; sfx.pickup(); this.g.burst(item.o.position.clone().setY(item.spin.position.y), '#8fe05a', 8, 0.6); }
     else if (t.type === 'rangoli') { item.got = true; item.dot.material.color.set(['#e8388a', '#ff7a14', '#ffd23c', '#1f9d6b'][t.count % 4]); item.dot.scale.setScalar(1.7); item.glow.visible = false; sfx.pickup(); this.g.burst(item.o.position, '#ff6fae', 5, 0.2); }
     else if (t.type === 'bell') { item.amp = 1; sfx.bell(); this.g.burst(item.o.position, '#ffe08a', 10, 1.8); if (t.count >= t.need) item.got = true; }
     else { item.got = true; item.glow.visible = false; this.g.P.hp = this.g.heroDef().hp; this.g.P.energy = 100; cue('light'); this.g.burst(item.o.position, '#ffe9a8', 24, 1.8); this.g.toast('🙏 नंदीचा आशीर्वाद — आरोग्य आणि तेज पूर्ण!', 3); }
@@ -313,6 +312,7 @@ export class Story {
     this.g.beacon.position.copy(t.home); this.g.beacon.scale.set(1, 1, 1);
     const shrine = SHRINES[t.stage];
     $('goal').textContent = shrine ? `➤ ${shrine.name.replace('मंदिर', 'मंदिराकडे')} जा` : '⚔️ तमासुर येतोय!';
+    $('gather').classList.add('hide');
     if (t.stage < 4) this.bark('c' + (t.stage + 1) + 'done', 4);
   }
   // खेळ चालू असताना दर frame
@@ -321,15 +321,15 @@ export class Story {
     if (boss && !this.halfSaid && boss.hp < boss.max / 2) { this.halfSaid = true; this.bark('half', 6); }
     this.animateProps(dt);
     const t = this.task; if (!t) return;
-    let near = null, nd = 1e9;
-    for (const it of t.items) {
-      if (it.got) continue;
-      const d = Math.hypot(it.x - P.pos.x, it.z - P.pos.z);
-      if (d < nd) { nd = d; near = it; }
-    }
+    const near = this.nearest();
     if (!near) return;
+    const nd = Math.hypot(near.x - P.pos.x, near.z - P.pos.z);
     this.g.beacon.visible = true; this.g.beacon.position.set(near.x, near.y + 15, near.z); this.g.beacon.scale.set(0.32, 1, 0.32);
     const level = Math.abs(P.pos.y - near.y) < 1.6;
+    if (t.type === 'leaf') {
+      $('gather').classList.toggle('hide', !this.canGather(near));
+      return;
+    }
     if (t.type === 'bell') {   // नवा वार सुरू झाला → थोड्या वेळाने घंटा
       if (P.attack > t.prev + 0.2 && nd < 2.6 && level) t.swing = 0.16;
       t.prev = P.attack;
@@ -339,13 +339,39 @@ export class Story {
   animateProps(dt) {
     const now = performance.now() / 1000, t = this.task, b = this.bellItem;
     this.props.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && o.material === this.flameMat) o.scale.y = 1 + Math.sin(now * 17 + o.id) * 0.18; });
-    if (t?.type === 'leaf') for (const it of t.items) { it.spin.rotation.y += dt * 1.8; it.spin.position.y = 0.55 + Math.sin(now * 2.5 + it.x) * 0.1; }
+    if (t?.type === 'leaf') for (const it of t.items) it.spin.rotation.y = Math.sin(now * 1.7 + it.x) * .4;
     if (b) { b.amp = Math.max(0, b.amp - dt * 0.4); b.swing.rotation.x = Math.sin(now * 8) * 0.45 * b.amp; }   // घंटेचा झोका
+  }
+  needsColours() { return this.task?.type === 'rangoli' && !this.task.items[0].got; }
+  canGather(it) {
+    const p = this.g.P;
+    return it && !p.air && !p.kd && p.roll <= 0 &&
+      Math.abs(it.y-p.pos.y) <= .55 && Math.hypot(it.x-p.pos.x, it.z-p.pos.z) <= 1.55;
+  }
+  gather() {
+    if (this.g.state() !== 'play' || this.task?.type !== 'leaf') return;
+    const p = this.g.P, it = this.nearest();
+    if (!this.canGather(it)) return;
+    p.face = Math.atan2(it.x-p.pos.x, it.z-p.pos.z);
+    p.reach = .45;
+    this.progress(it);
+    $('gather').classList.add('hide');
+  }
+  nearest() {
+    const p = this.g.P.pos;
+    let nearest = null, best = Infinity;
+    if (!this.task) return null;
+    for (const item of this.task.items) {
+      if (item.got || !item.o.visible) continue;
+      const d = (item.x-p.x)**2 + (item.z-p.z)**2;
+      if (d < best) { best = d; nearest = item; }
+    }
+    return nearest;
   }
   // bot/चाचणीसाठी: पुढचे लक्ष्य
   target() {
     const t = this.task; if (!t) return null;
-    const P = this.g.P.pos, it = t.items.filter((i) => !i.got).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0];
+    const it = this.nearest();
     return it ? { x: it.x, z: it.z, strike: t.type === 'bell' } : null;
   }
 
@@ -406,6 +432,7 @@ export class Story {
     const [w, text] = sh.line || ['n', ''];
     sh.d ||= Math.min(9, Math.max(4, 2.2 + this.fmt(text).length * 0.058));
     sh.on?.();
+    if (sh.line) this.voice([sh.line]); else stopVoice();
     const img = text && w !== 'n' ? this.face(w) : '';
     box.classList.remove('hide'); box.classList.add('sub'); box.classList.toggle('bare', !text);
     $('dimg').style.display = img ? '' : 'none'; if (img) $('dimg').src = img;
@@ -421,6 +448,7 @@ export class Story {
     this.endSeq(); s.done?.();
   }
   endSeq() {
+    stopVoice();
     this.seq = null; $('chap').classList.remove('on'); this.chapT = 0;
     document.body.classList.remove('cine'); $('credits').classList.add('hide');
     const box = $('dialog'); box.classList.add('hide'); box.classList.remove('sub', 'bare');
@@ -435,7 +463,7 @@ export class Story {
     if (!s) return;
     s.t += dt; const sh = s.shots[s.i];
     sh.tick?.(s.t, dt);
-    if (s.t >= sh.d) this.next();
+    if (s.t >= sh.d && !speaking()) this.next();
   }
   camera(cam) {
     const s = this.seq, sh = s?.shots[s.i];
@@ -552,6 +580,7 @@ export class Story {
 
   // ----- कथा-पुस्तक -----
   openBook() {
+    stopVoice();
     const inMenu = this.g.state() === 'menu';
     if (this.g.state() === 'play') { this.paused = true; this.g.setState('pause'); document.exitPointerLock?.(); }
     $('bookText').innerHTML = CHAPTERS.map(([k, name, ids]) => {

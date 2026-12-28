@@ -17,6 +17,8 @@ function relief(hc, color, { strength = 2.2, mottle = 0.2, lichen = 0.0015, tint
   const T = tint && tint.getContext('2d').getImageData(0, 0, w, h).data;
   const col = canvas(w, h), nrm = canvas(w, h), cg = col.getContext('2d'), ng = nrm.getContext('2d');
   const C = cg.createImageData(w, h), N = ng.createImageData(w, h), base = new THREE.Color(color).convertLinearToSRGB();
+  // Pack occlusion and roughness into a single linear texture (R, G).
+  const orm = new Uint8Array(w*h*4);
   const at = (x, y) => H[(((y + h) % h) * w + ((x + w) % w)) * 4] / 255;
   const grid = 16, noise = [...Array(grid * grid)].map(() => Math.random());
   const smooth = (x, y) => {
@@ -26,6 +28,11 @@ function relief(hc, color, { strength = 2.2, mottle = 0.2, lichen = 0.0015, tint
   };
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = (y * w + x) * 4, v = at(x, y);
+    const neighbours = (at(x-4,y)+at(x+4,y)+at(x,y-4)+at(x,y+4))*.25;
+    const groove = Math.max(0, neighbours-v);
+    orm[i] = 255 * Math.max(.3, 1-groove*1.65);
+    orm[i+1] = 255 * Math.min(1,1.04 - v*.34 + groove*.7 + (smooth(x,y)-.5)*.23);
+    orm[i+3] = 255;
     let k = (0.45 + v * 0.95) * (1 - mottle / 2 + smooth(x, y) * mottle) * (0.93 + Math.random() * 0.14);
     let r = base.r * k, g = base.g * k, b = base.b * k;
     if (T) { r *= T[i] / 128; g *= T[i + 1] / 128; b *= T[i + 2] / 128; }
@@ -35,7 +42,13 @@ function relief(hc, color, { strength = 2.2, mottle = 0.2, lichen = 0.0015, tint
     N.data[i] = (dx / l * 0.5 + 0.5) * 255; N.data[i + 1] = (dy / l * 0.5 + 0.5) * 255; N.data[i + 2] = (1 / l * 0.5 + 0.5) * 255; N.data[i + 3] = 255;
   }
   cg.putImageData(C, 0, 0); ng.putImageData(N, 0, 0);
-  return { map: texture(col), normalMap: texture(nrm, false) };
+  // Match the vertical orientation of the canvas albedo and normals.
+  const packed = new THREE.DataTexture(orm, w,h);
+  packed.flipY = true;
+  packed.wrapS = packed.wrapT = THREE.RepeatWrapping;
+  packed.magFilter = THREE.LinearFilter; packed.minFilter = THREE.LinearMipmapLinearFilter;
+  packed.generateMipmaps = packed.needsUpdate = true;
+  return { map: texture(col), normalMap: texture(nrm, false), aoMap: packed, roughnessMap: packed };
 }
 
 function pits(g, w, h, n) {
@@ -61,6 +74,17 @@ export function ashlar(color, rows, opt) {   // अनियमित, झिज
     }
   }
   for (let i = 0; i < 60; i++) { const x = Math.random() * 512, y = Math.random() * 512, r = 5 + Math.random() * 30, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${Math.random() < 0.55 ? '40,40,40' : '220,220,220'},.28)`); gr.addColorStop(1, 'rgba(128,128,128,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  // Pockets in exposed basalt cluster where softer material has worn away.
+  for (let i = 0; i < 80; i++) {
+    const x = Math.random()*512, y = Math.random()*512;
+    for (let j = 0; j < 20; j++) {
+      const a = Math.random()*6.28, r = Math.random()*18;
+      g.fillStyle = 'rgba(25,25,25,.31)';
+      g.beginPath();
+      g.ellipse(x+r*Math.cos(a), y+.6*r*Math.sin(a), 1+Math.random()*2, 1+Math.random(), a, 0, 6.29);
+      g.fill();
+    }
+  }
   pits(g, 512, 512, 5200);
   return relief(c, color, { ...opt, tint: tc });
 }
@@ -131,6 +155,31 @@ export function frieze(color) {   // आडवा कोरीव पट्ट�
   pits(g, 1024, 256, 2500);
   return relief(c, color, { strength: 3.2, mottle: 0.25 });
 }
+// जंघेवरच्या लहान चौकटींतील हिरकाकृती फुले
+export function lozenge(color) {
+  const c = canvas(256, 384), g = c.getContext('2d');
+  g.fillStyle = gray(108); g.fillRect(0, 0, 256, 384);
+  g.translate(128, 192);
+  for (let j = -1; j <= 1; j++) {
+    g.save(); g.translate(0, j*137);
+    if (j) g.scale(.62,.58);
+    for (const [r, v] of [[107,60],[98,184],[85,119],[74,72]]) {
+      g.beginPath();
+      g.moveTo(0,-r); g.lineTo(r,0); g.lineTo(0,r); g.lineTo(-r,0);
+      g.fillStyle = gray(v); g.fill();
+    }
+    for (let k = 0; k < 8; k++) {
+      ball(g, 0, -32, 10, 23, 100, 212);
+      g.rotate(Math.PI/4);
+    }
+    ball(g, 0, 0, 15, 15, 95, 235);
+    g.restore();
+  }
+  g.resetTransform();
+  pits(g, 256, 384, 1300);
+  return relief(c, color, {strength: 2.3, mottle: .34});
+}
+
 export function panel(color) {   // देवकोष्ठ
   const c = canvas(256, 384), g = c.getContext('2d');
   g.fillStyle = gray(160); g.fillRect(0, 0, 256, 384);
@@ -225,7 +274,11 @@ export function weathered(material, amount = 1) {
         d = mix(d, vec3(dot(d, vec3(0.33))) * vec3(1.15, 1.18, 1.18), smoothstep(0.55, 0.78, b.b) * 0.8);
         d *= 1.0 - 0.5 * smoothstep(0.54, 0.76, drip) * (1.0 - abs(up));
         d = mix(d, vec3(0.17, 0.175, 0.14), smoothstep(0.5, 0.72, b.r * 0.6 + a.b * 0.4) * smoothstep(0.55, 0.95, up) * 0.55);
-        d = mix(d, vec3(0.045, 0.06, 0.02), smoothstep(0.55, 0.0, vWPos.y) * smoothstep(0.42, 0.62, b.r) * 0.7 * (1.0 - 0.85 * abs(up)));
+        d = mix(d, vec3(0.045, 0.06, 0.02), (1. - smoothstep(0., 0.55, vWPos.y)) * smoothstep(0.42, 0.62, b.r) * 0.7 * (1.0 - 0.85 * abs(up)));
+        // Recesses under the cornices and along the foot of the raised platform.
+        float podium = max(abs(vWPos.x)-19.48, abs(vWPos.z)-14.98);
+        float contact = (1.-smoothstep(0.,.95,podium))*(1.-smoothstep(.08,.65,vWPos.y));
+        d *= (1.-contact*.40)*(1.-.28*max(-up,0.));
         diffuseColor.rgb = mix(diffuseColor.rgb, d, uAmount) * (1.0 - vOcc);
       }`);
   };

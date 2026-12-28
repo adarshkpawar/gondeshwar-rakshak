@@ -1,5 +1,6 @@
 // पावसाळी आकाश: गडद निळा घुमट, वाऱ्याने सरकणारे मोठे कापसासारखे ढग आणि क्षितिजावरील ढगांचे थर.
 // ढग आधीच तयार केलेल्या noise texture वरून — फोनवरही हलके.
+import { atmosphere } from './daylight.js';
 import * as THREE from 'three';
 
 // सर्व बाजूंनी जुळणारा fbm noise (R = मोठे आकार, G = बारीक तपशील)
@@ -26,39 +27,41 @@ export function noiseTexture(n = 256) {
   return t;
 }
 
-export function buildSky(time, noise = noiseTexture()) {
+export function buildSky(time, noise, light) {
   const sky = new THREE.Mesh(new THREE.SphereGeometry(440, 48, 24), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { time, noise: { value: noise }, sunDir: { value: new THREE.Vector3(35, 48, 28).normalize() } },
-    vertexShader: 'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `uniform float time;uniform vec3 sunDir;uniform sampler2D noise;varying vec3 v;
+    uniforms: { time, noise: { value: noise }, ...light.uniforms },
+    vertexShader: 'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+position,1.);}',
+    fragmentShader: `uniform float time;${atmosphere}
+uniform sampler2D noise;varying vec3 v;
 float dens(vec2 p){ return texture2D(noise,p).r*0.86+texture2D(noise,p*2.6+vec2(0.31,0.57)+time*0.0011).g*0.14; }
 void main(){
  vec3 d=normalize(v);float up=max(d.y,0.);
  float sd=max(dot(d,sunDir),0.);
- vec3 col=mix(vec3(.46,.62,.82),vec3(.14,.37,.74),smoothstep(0.,.3,up));
- col=mix(col,vec3(.045,.17,.52),smoothstep(.25,.95,up));
- col+=vec3(1.,.82,.55)*pow(sd,600.)*3.+vec3(1.,.85,.62)*pow(sd,9.)*.14;
+ vec3 col=skylight(d);
  float wrap=atan(d.z,d.x)*0.15915494;
  // वरचे कापसासारखे ढग
  vec2 p=d.xz/(up+.24)*0.2+vec2(time*.0016,time*.0007);
- float c=dens(p);
- float cover=smoothstep(.53,.66,c)*smoothstep(.09,.24,d.y);
+ float c=dens(p)+.085*(texture2D(noise,p*3.8).g-.5);
+ float cover=smoothstep(.49,.65,c)*smoothstep(.09,.24,d.y);
  float toSun=dens(p+sunDir.xz*0.028);
  float light=clamp(0.62+(c-toSun)*4.5-smoothstep(.62,.86,c)*0.42,0.,1.);
- vec3 cloud=mix(vec3(.33,.40,.55),vec3(1.0,.98,.94),light)+vec3(.35,.28,.18)*pow(sd,5.)*(1.-cover);
- col=mix(col,cloud,cover*.97);
+ vec3 litCloud=mix(vec3(1.,.98,.94),sunTint*1.3,dusk)*(1.-night*.92);
+ vec3 cloud=mix(cloudBase,litCloud,light)+sunTint*pow(sd,8.)*(1.-cover)*1.6*(1.-night);
+ col=mix(col,cloud,cover*.96);
  // क्षितिजावर उभे राहिलेले ढगांचे डोंगर
  vec2 q=vec2(wrap*3.0+time*.0005, d.y*1.1);
  float big=texture2D(noise,vec2(wrap*2.0+time*.0004,.37)).r;
  float billow=dens(q*vec2(1.,1.3));
  float top=0.015+smoothstep(.3,.8,big)*0.19+(billow-.5)*0.16;
- float bank=smoothstep(top,top-.028,d.y)*smoothstep(-.02,.03,d.y)*smoothstep(.16,.5,big);
+ float bank=(1.-smoothstep(top-.028,top,d.y))*smoothstep(-.02,.03,d.y)*smoothstep(.16,.5,big);
  float puff=dens(q*vec2(2.2,4.)+.13);
  float lit=clamp(0.12+(d.y/max(top,.02))*0.8+(puff-.55)*1.5,0.,1.);
- vec3 bc=mix(vec3(.40,.50,.69),vec3(.99,.96,.93),lit);
- col=mix(col,bc,bank*.95);
- col=mix(col,vec3(.47,.62,.82),(1.-smoothstep(.0,.05,d.y))*.75);
+ vec3 bc=mix(cloudBase,litCloud,lit);
+ col=mix(col,bc,bank*.86);
+ col=mix(col,horizon,(1.-smoothstep(.0,.08,d.y))*.95);
+ float disc=1.-smoothstep(.012,.015,length(d-sunDir));
+ col+=disc*mix(vec3(3.,2.,1.),vec3(.68,.76,.9),night)*(1.-cover*.84);
  col+=(texture2D(noise,d.xz*7.).g-.5)*.006;
  gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>

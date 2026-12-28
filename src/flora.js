@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { rnd, between, canvas, cutout, texture } from './util.js';
 import { lakeDepth } from './lake.js';
+import { BEL_TREES, BEL_BRANCHES } from './grounds.js';
 import { roadX } from './landscape.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -196,6 +197,35 @@ function instances(world, geo, mat, list, { cast = false, receive = true, parts 
   }
 }
 
+// बेलाची त्रिदली पाने. शोधायच्या पानांसाठी खाली दोन स्वतंत्र फांद्या.
+function plantBel(world, collide, time, bark, small) {
+  const c = canvas(256), ctx = c.getContext('2d');
+  for (let i = 0; i < 55; i++) {
+    const [x, y, a] = inDisc(83);
+    for (const k of [-1,0,1]) leaf(ctx, x, y, a + k*.99, k ? 27 : 38, 14, hsl(89, 44, between(19,49)));
+  }
+  const canopy = windy(new THREE.MeshStandardMaterial({
+    map: cutout(c), vertexColors: true, alphaTest: .38, roughness: .84, side: THREE.DoubleSide
+  }), time, .06, 4);
+  const geo = tree({ fork: 1.8, r: .22, n: 7, rx: 2.6, ry: 1.8, cy: 3.9, cards: small ? 80 : 150, size: 1.1 });
+  const trees = BEL_TREES.map(([x,z]) => [x,z,1,between(0,6)]);
+  instances(world, geo.wood, bark, trees, {cast:true});
+  instances(world, geo.foliage, canopy, trees, {cast:true});
+  const twigs = [], fruit = [];
+  for (const [x,z] of BEL_TREES) collide(x,z,.48,.48,0,3);
+  for (const b of BEL_BRANCHES) {
+    const tip = V(b.x,b.y+.3,b.z), mid = V((b.x+b.treeX)/2,1.85,b.z-.1);
+    limb(twigs, V(b.treeX,1.24,b.treeZ),mid,.09,.055,9);
+    limb(twigs,mid,tip,.055,.018,8);
+    limb(twigs,mid,mid.clone().add(V(.2,.76,-.18)),.045,.009);
+    fruit.push([mid.x,mid.y-.09,mid.z,1,0]);
+  }
+  const branches = new THREE.Mesh(mergeGeometries(twigs), bark);
+  branches.castShadow = branches.receiveShadow = true;
+  world.add(branches);
+  instances(world, new THREE.SphereGeometry(.105,16,12), new THREE.MeshStandardMaterial({ color:'#b9a046', roughness:.68 }), fruit, {cast:true});
+}
+
 export function plantTrees(world, collide, time, small) {
   const bark = new THREE.MeshStandardMaterial({ map: barkTexture(), roughness: 1 });
   const banyanBark = new THREE.MeshStandardMaterial({ map: bark.map, color: '#cbbfae', roughness: 1 });
@@ -231,7 +261,8 @@ export function plantTrees(world, collide, time, small) {
     instances(world, sp.geo.wood, sp.bark, lists[k], { cast: true, parts: 2 });
     instances(world, sp.geo.foliage, sp.mat, lists[k], { cast: true, receive: false, parts: 2 });
   }
-  return placed;
+  plantBel(world, collide, time, bark, small);
+  return placed.concat(BEL_TREES);
 }
 
 // झुडपे (वाटेलगत रांगा, फुलझाडे, भिंतीलगत), तण आणि गवत

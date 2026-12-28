@@ -46,7 +46,7 @@ function dim(mat, amb, glow = 0) {
 }
 let gmats;
 function makeMats(w) {
-  const stone = (src, color, amb, glow) => dim(new THREE.MeshStandardMaterial({ map: src.map, normalMap: src.normalMap, color, roughness: 0.82 }), amb, glow);
+  const stone = (src, color, amb, glow) => dim(new THREE.MeshStandardMaterial({ map: src.map, normalMap: src.normalMap, aoMap: src.aoMap, roughnessMap: src.roughnessMap, color, roughness: 0.82 }), amb, glow);
   gmats = {
     stone: stone(w.stone, '#9a867a', 0.42), dark: stone(w.dark, '#86756b', 0.38), light: stone(w.light, '#988474', 0.46),
     carved: stone(w.carved, '#a48f7a', 0.46), panel: stone(w.panel, '#ac9582', 0.5), paving: stone(w.paving, '#6c615a', 0.36),

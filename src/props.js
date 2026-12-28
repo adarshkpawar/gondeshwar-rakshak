@@ -64,7 +64,7 @@ const ready = Promise.all([potsGlb, weaponsGlb, wearGlb, pickupsGlb, decorGlb].m
     done();
   }, fail);
 }))).then(() => { loaded = true; });
-const whenReady = (fn) => (loaded ? fn() : ready.then(fn));
+export const whenReady = (fn) => (loaded ? fn() : ready.then(fn));
 
 // एक वस्तू: Group लगेच मिळतो, mesh load झाल्यावर भरतात
 export function prop(name, materials = MAT) {

@@ -2,9 +2,15 @@ import * as THREE from 'three';
 import { buildWorld, groundHeight, colliders, camBlocks, SHRINES, STAIRS } from './world.js';
 import { HEROES, ENEMY, makeHero, animateHero, makeEnemy, makeAaji, animateAaji, makeChiku, mesh } from './chars.js';
 import { animate, tuck, Ragdoll, Knockdown } from './anim.js';
-import { Physics, move, standY, ledge, footSampler, STEP } from './physics.js';
-import { pickup, dressWorld, dressKalash } from './props.js';
-import { initAudio, sfx, setIntensity, toggleMute } from './audio.js';
+import { Physics, move, standY, floorY, ledge, footSampler, STEP } from './physics.js';
+import { setDetail } from './detail.js';
+import { nightPanorama, shafts } from './graphics.js';
+import { weapons } from './weapons.js';
+import { makeMap } from './map.js';
+import { whenReady, pickup, dressWorld, dressKalash } from './props.js';
+import { initAudio, sfx, setIntensity, toggleMute, stopVoice, footfall } from './audio.js';
+import { blob } from './life.js';
+import { soilAt } from './nature.js';
 import { Story } from './story.js';
 import { sanctum } from './sanctum.js';
 
@@ -13,21 +19,26 @@ const store = {   // storage बंद असलेल्या browser मध�
   get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
   set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
 };
+const drawMap = makeMap($('minimap'));
 const touch = matchMedia('(pointer: coarse)').matches;
 document.body.classList.toggle('touch', touch);
 
+const quality = $('quality');
+quality.value = store.get('gr_quality') || (touch ? 'balanced' : 'high');
+const night = $('night');
+night.checked = store.get('gr_night') === 'true';
 const renderer = new THREE.WebGLRenderer({ antialias: !touch, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.5 : 2));
+
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 $('view').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog('#b9cde4', 75, 420);
+scene.fog = new THREE.FogExp2('#b9cde4', 0.0053);
 const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 900);
 const resize = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 1 ? 76 : 62; camera.updateProjectionMatrix(); };
 addEventListener('resize', resize); resize();
 
-const hemi = new THREE.HemisphereLight('#cfe2ff', '#7a6a4a', 1.25); scene.add(hemi);
+const hemi = new THREE.HemisphereLight('#cfe2ff', '#886b56', 1.24); scene.add(hemi);
 { // आकाशाचे प्रतिबिंब (धातू व पॉलिश दगडासाठी)
   const env = new THREE.Scene(), pm = new THREE.PMREMGenerator(renderer);
   env.add(new THREE.Mesh(new THREE.SphereGeometry(10, 16, 12), new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 v;void main(){float y=v.y/10.;gl_FragColor=vec4(y>0.?mix(vec3(.75,.8,.85),vec3(.2,.4,.8),y):mix(vec3(.45,.4,.3),vec3(.12,.1,.07),-y),1.);}' })));
@@ -38,6 +49,36 @@ sun.shadow.mapSize.setScalar(touch ? 1024 : 2048); Object.assign(sun.shadow.came
 scene.add(sun.target);
 scene.add(sun);
 const world = buildWorld(scene);
+const dayEnv = scene.environment, nightEnv = nightPanorama();
+const beams = shafts(sun, world.light);
+scene.add(beams);
+let maxRatio, ratio, accumulated = 0, frames = 0;
+function applyGraphics() {
+  const high = quality.value === 'high', low = quality.value === 'low';
+  maxRatio = Math.min(devicePixelRatio, high ? 2 : low ? .8 : 1.25);
+  frames = accumulated = 0;
+  renderer.setPixelRatio(ratio = maxRatio);
+  const size = high ? 2048 : low ? 512 : 1024;
+  if (sun.shadow.mapSize.x !== size) {
+    sun.shadow.map?.dispose();
+    sun.shadow.map = null;
+    sun.shadow.mapSize.setScalar(size);
+  }
+  beams.visible = high;
+  setDetail(hero,high);
+  setDetail(aaji,high);
+}
+function adaptResolution(dt) {
+  if (dt <= 0 || dt > .4 || state !== 'play') return;
+  accumulated += dt; frames++;
+  if (accumulated < 2) return;
+  const fps = frames/accumulated;
+  const next = THREE.MathUtils.clamp(ratio + (fps < 32 ? -.15 : fps > 55 ? .05 : 0), Math.min(.65,maxRatio), maxRatio);
+  if (Math.abs(next-ratio) > .01) renderer.setPixelRatio(ratio = next);
+  accumulated = frames = 0;
+}
+quality.onchange = () => { store.set('gr_quality',quality.value); applyGraphics(); };
+night.onchange = () => store.set('gr_night',String(night.checked));
 dressWorld(world, scene); dressKalash(world.kalash);
 const phys = new Physics(scene); phys.resetPots();
 let corpses = [];
@@ -55,9 +96,10 @@ const STAGES = [
 // ---------- state ----------
 let heroDef = HEROES[0], hero, state = 'menu', stage = 0, wave = 0, objective = null, score = 0, shake = 0, hitStop = 0;
 let enemies = [], shots = [], drops = [], fx = [], rag = null, deadT = 0;
-const P = { pos: new THREE.Vector3(30, 0, 0), vy: 0, face: -Math.PI / 2, hp: 100, energy: 30, attack: 0, combo: 0, comboT: 0, cool: 0, roll: 0, rollCool: 0, inv: 0, hurtT: 0, air: false, vx: 0, vz: 0, speed: 0, land: 0, accel: 0, step: 0, hitDone: true, rx: 0, rz: -1,
+const P = { pos: new THREE.Vector3(30, 0, 0), vy: 0, face: -Math.PI / 2, hp: 100, energy: 30, attack: 0, combo: 0, comboT: 0, cool: 0, roll: 0, rollCool: 0, inv: 0, hurtT: 0, air: false, vx: 0, vz: 0, speed: 0, land: 0, accel: 0, hitDone: true, rx: 0, rz: -1,
   coyote: 0, buffer: 0, airT: 0, peak: 0, jumping: false, skid: 0, stopped: true, bank: 0, moveAng: 0, stagger: 0, rollV: 9.5, kd: null, flinch: { x: 0, z: 0, a: 0 } };
-let yaw = Math.PI / 2, pitch = 0.3, camDist = 6.2;
+let yaw = Math.PI / 2, pitch = 0.19, camDist = 5.45;
+const contact = blob(.65); contact.material = contact.material.clone(); scene.add(contact);
 const aaji = makeAaji(); aaji.root.position.set(18, groundHeight(18, 5), 5); aaji.root.rotation.y = 1.9; scene.add(aaji.root);
 const chiku = makeChiku(); chiku.position.set(28, 0, 3); scene.add(chiku); let chikuCool = 3;
 
@@ -69,7 +111,7 @@ const story = new Story({ scene, camera, renderer, world, sun, hemi, aaji, chiku
 
 function setHero(def) {
   heroDef = def; if (hero) scene.remove(hero.root);
-  hero = makeHero(def); scene.add(hero.root); hero.root.position.copy(P.pos); hero.root.rotation.y = P.face; rag = null; P.kd = null;
+  hero = makeHero(def); setDetail(hero,quality.value === 'high'); $('weapon').textContent = hero.weapon.name; scene.add(hero.root); hero.root.position.copy(P.pos); hero.root.rotation.y = P.face; rag = null; P.kd = null;
 }
 
 // ---------- UI ----------
@@ -78,7 +120,7 @@ function toast(html, sec = 3.5) { $('toast').innerHTML = html; $('toast').classL
 function portrait(m) {
   if (m === mood) return; mood = m;
   const p = heroDef.portraits, custom = store.get('gr_face');
-  const src = custom && heroDef.custom ? custom : p?.[m];
+  const src = custom && heroDef.custom ? custom : p?.[m] || story.face('h');
   $('pimg').style.display = src ? '' : 'none'; if (src) $('pimg').src = src;
   $('pletter').textContent = src ? '' : heroDef.name[0];
 }
@@ -160,8 +202,8 @@ function clearActors() {
   [...enemies, ...shots, ...drops, ...corpses].forEach((e) => scene.remove(e.root)); enemies = []; shots = []; drops = []; corpses = []; rag = null;
 }
 function resetPlayer() {
-  Object.assign(P, { hp: heroDef.hp, energy: 30, vy: 0, attack: 0, roll: 0, inv: 1.5, hurtT: 0, air: false, kd: null, skid: 0, stagger: 0, buffer: 0, bank: 0 }); P.flinch.a = 0;
-  P.pos.set(27, 0, 0); P.vx = P.vz = P.speed = P.land = 0; rag = null; hero.rig.rotation.set(0, 0, 0); hero.rig.position.set(0, 0, 0); P.face = -Math.PI / 2; yaw = Math.PI / 2; pitch = 0.3;
+  Object.assign(P, { hp: heroDef.hp, energy: 30, vy: 0, attack: 0, roll: 0, inv: 1.5, hurtT: 0, air: false, kd: null, reach: 0, skid: 0, stagger: 0, buffer: 0, bank: 0 }); P.flinch.a = 0;
+  P.pos.set(27, 0, 0); P.vx = P.vz = P.speed = P.land = 0; rag = null; hero.rig.rotation.set(0, 0, 0); hero.rig.position.set(0, 0, 0); P.face = -Math.PI / 2; yaw = Math.PI / 2; pitch = 0.19;
 }
 function newGame() {
   clearActors(); story.reset(); sanctum.reset(); stage = 0; score = 0; world.kalash.visible = false; resetPlayer(); phys.resetPots();
@@ -203,7 +245,7 @@ function hurtPlayer(dmg, from) {
   $('flash').classList.add('on'); setTimeout(() => $('flash').classList.remove('on'), 120);
   const stand = () => { if (!P.kd?.down) { hero.root.position.copy(P.pos); hero.root.rotation.set(0, P.face, 0); } };
   if (P.hp <= 0) {   // वजनाने कोसळणे, मग पडदा
-    state = 'dead'; deadT = 2.2; hud(); hero.root.visible = true;
+    stopVoice(); state = 'dead'; deadT = 2.2; hud(); hero.root.visible = true;
     for (const m of hero.mats) m.emissive?.set('#000000');
     if (P.kd?.down) { rag = P.kd.rag; rag.kick(v3(kx * 3, 2, kz * 3)); }
     else { stand(); rag = new Ragdoll(hero.rigger, v3(kx * 4, 2.5, kz * 4)); }
@@ -238,9 +280,18 @@ function damageEnemy(e, dmg, kx, kz, heavy) {
 }
 function potLoot(list) { for (const p of list) { sfx.hit(); const r = Math.random(); if (r < 0.35) drop(r < 0.18 ? 'modak' : 'diya', p.x, p.z); } }
 const noWeapons = () => sanctum.sacred(P.pos) && (toast('🙏 गाभाऱ्यात शस्त्र उगारू नये', 1.6), true);
+function switchWeapon(index = (weapons.indexOf(hero.weapon) + 1) % weapons.length) {
+  if (state !== 'play' || P.attack > 0 || P.kd || P.roll > 0 || noWeapons()) return;
+  hero.equip(weapons[index].id);
+  P.comboT = 0;
+  $('weapon').textContent = hero.weapon.name;
+  sfx.swing();
+}
+$('weapon').onclick = () => switchWeapon();
+$('gather').onclick = () => story.gather();
 function attack() {
   if (state !== 'play' || P.cool > 0 || P.roll > 0 || P.kd || noWeapons()) return;
-  P.combo = P.comboT > 0 ? (P.combo + 1) % 3 : 0; P.comboT = 1.1; P.attack = 1; P.hitDone = false; P.cool = P.combo === 2 ? 0.62 : 0.4; sfx.swing();
+  P.combo = P.comboT > 0 ? (P.combo + 1) % 3 : 0; P.comboT = 1.1; P.attack = 1; P.hitDone = false; P.cool = (P.combo === 2 ? 0.62 : 0.4) / hero.weapon.speed; sfx.swing();
   // जवळच्या शत्रूकडे आपोआप वळा
   let best = null, bd = 6;
   for (const e of enemies) { const d = Math.hypot(e.pos.x - P.pos.x, e.pos.z - P.pos.z) - e.radius; if (d < bd) { bd = d; best = e; } }
@@ -252,15 +303,15 @@ function doHit() {
   for (const e of enemies) {
     const dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z, d = Math.hypot(dx, dz) || 0.01;
     const dy = e.pos.y - P.pos.y; if (dy > 3.4 || dy < -2.5) continue;
-    if (d > (spin ? 3.0 : 2.6) + e.radius) continue;
-    if (!spin && d > 1.2 + e.radius && (dx * fxv + dz * fz) / d < 0.25) continue;
-    damageEnemy(e, heroDef.power * (spin ? 1.6 : 1) * (0.9 + Math.random() * 0.25), dx / d, dz / d, spin); n++;
+    if (d > hero.weapon.reach + (spin ? .4 : 0) + e.radius) continue;
+    if (!spin && d > 1.2 + e.radius && (dx * fxv + dz * fz) / d < hero.weapon.arc) continue;
+    damageEnemy(e, heroDef.power * hero.weapon.damage * (spin ? 1.6 : 1) * (0.9 + Math.random() * 0.25), dx / d, dz / d, spin); n++;
   }
   potLoot(phys.smash(P.pos.x + (spin ? 0 : fxv * 1.2), P.pos.y, P.pos.z + (spin ? 0 : fz * 1.2), spin ? 2.6 : 1.5, fxv, fz));
   if (phys.strike(P.pos.x + (spin ? 0 : fxv), P.pos.y, P.pos.z + (spin ? 0 : fz), spin ? 2 : 1.1, fxv, fz)) sfx.bell();
-  if (P.combo === 0) phys.puff(P.pos.x + fxv * 1.6, P.pos.y, P.pos.z + fz * 1.6, 4, 0.9);
+  if (P.combo === 0 && hero.weapon.id === 'gada') phys.puff(P.pos.x + fxv * 1.6, P.pos.y, P.pos.z + fz * 1.6, 4, 0.9);
   if (spin) ring(P.pos, '#ffd257', 3.4, 0.3);
-  if (n) { sfx.hit(); hitStop = 0.065; shake = 0.14; P.energy = Math.min(100, P.energy + 6 * n); }
+  if (n) { sfx.hit(); hitStop = 0.065 * hero.weapon.weight; shake = 0.14 * hero.weapon.weight; P.energy = Math.min(100, P.energy + 6 * n); }
 }
 function special() {
   if (state !== 'play' || P.energy < 100 || P.kd || noWeapons()) return;
@@ -281,13 +332,17 @@ function shoot(from, to, speed, dmg, friendly, color, size = 0.28) {
 // ---------- input ----------
 const keys = {}, stick = { x: 0, y: 0 };
 addEventListener('keydown', (e) => {
+  if (e.target.matches('input,select') || $('controls').open) return;
   keys[e.code] = true;
   if (e.code === 'Space') { e.preventDefault(); if (state === 'dialog') { if (!e.repeat) $('dbtn').click(); } else jump(); }
   if (e.code === 'Enter' && state === 'dialog') { e.preventDefault(); $('dbtn').click(); }
   if ((state === 'story' || state === 'cine') && !e.repeat) { if (e.code === 'Escape') story.skip(); else if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); story.advance(); } }
+  if (!e.repeat && e.code === 'KeyE') switchWeapon();
+  if (!e.repeat && /^Digit[123]$/.test(e.code)) switchWeapon(Number(e.code.slice(-1)) - 1);
+  if (!e.repeat && e.code === 'KeyF') story.gather();
   if (e.code === 'KeyJ') attack(); if (e.code === 'ShiftLeft' || e.code === 'KeyK') dodge(); if (e.code === 'KeyL' || e.code === 'KeyQ') special();
-  if (e.code === 'KeyM') toggleMute();
-  if (e.code === 'KeyP' && (state === 'play' || state === 'pause')) { state = state === 'play' ? 'pause' : 'play'; $('pause').classList.toggle('hide', state !== 'pause'); }
+  if (e.code === 'KeyM' && !e.repeat) $('mute').click();
+  if (e.code === 'KeyP' && (state === 'play' || state === 'pause')) { stopVoice(); state = state === 'play' ? 'pause' : 'play'; $('pause').classList.toggle('hide', state !== 'pause'); }
 });
 addEventListener('keyup', (e) => (keys[e.code] = false));
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -327,11 +382,23 @@ for (const [id, fn] of [['bAtk', attack], ['bJump', jump], ['bDodge', dodge], ['
 
 // ---------- update ----------
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+function underfoot() {
+  const { x, z } = P.pos;
+  if ((Math.abs(x) <= 23 && Math.abs(z) <= 18.3) ||
+      (x >= 22.8 && Math.abs(z) <= (x > 54.5 ? 6 : 2.2)) ||
+      (Math.abs(x - 1.5) <= 2.2 && Math.abs(z) <= 42)) return 'stone';
+  return soilAt(x, z) > 0.5 ? 'soil' : 'grass';
+}
+function stepSound(force, dust) {
+  const surface = underfoot();
+  footfall(surface, force);
+  if (surface === 'soil' && dust > 0) phys.puff(P.pos.x, P.pos.y, P.pos.z, dust, force * 0.65);
+}
 function touchDown(gh) {   // उंचीवरून पडणे: धावत असाल तर कोलांटी, नाहीतर दणका; फार उंचावरून इजा
   const fall = P.peak - gh, v = -P.vy;
   P.pos.y = gh; P.air = false; P.vy = 0; P.jumping = false;
   if (fall < 0.45) return;
-  phys.puff(P.pos.x, gh, P.pos.z, Math.min(10, 2 + Math.round(fall * 2)), 1.2); shake = Math.min(0.25, v * 0.012);
+  stepSound(Math.min(2, v * 0.16), Math.min(10, 2 + Math.round(fall * 2))); shake = Math.min(0.25, v * 0.012);
   if (fall > 1.9 && Math.hypot(P.vx, P.vz) > 2.5) { P.roll = 1; P.rollV = 7.5; P.face = Math.atan2(P.vx, P.vz); sfx.dodge(); return; }
   P.land = 1;
   if (fall > 1.9) { P.stagger = 0.28; P.vx *= 0.3; P.vz *= 0.3; }
@@ -360,7 +427,7 @@ function updatePlayer(dt) {
   }
   if (moving) P.stopped = false;
   const skidding = P.skid > 0 && !P.air;
-  if (skidding && P.speed > 2 && Math.random() < dt * 28) phys.puff(P.pos.x + Math.sin(P.face) * 0.35, P.pos.y, P.pos.z + Math.cos(P.face) * 0.35, 1, 0.5);
+  if (skidding && P.speed > 2 && Math.random() < dt * 28 && underfoot() === 'soil') phys.puff(P.pos.x + Math.sin(P.face) * 0.35, P.pos.y, P.pos.z + Math.cos(P.face) * 0.35, 1, 0.5);
   if (moving && P.attack <= 0 && P.roll <= 0 && !skidding) P.face += wrap(Math.atan2(mx, mz) - P.face) * Math.min(1, dt * (P.speed > 4 ? 10 : 14));
   // वेग हळूहळू वाढतो/कमी होतो (जडत्व); हवेत नियंत्रण कमी
   const top = heroDef.speed * (P.attack > 0 ? 0.15 : P.stagger > 0 ? 0.3 : 1), k = 1 - Math.exp(-dt * (P.air ? 2.5 : skidding ? 7.5 : moving ? 9 : 11));
@@ -378,7 +445,7 @@ function updatePlayer(dt) {
   if (P.air) P.coyote -= dt; else P.coyote = 0.12;
   if (!P.air && P.pos.y > gh + STEP) { P.air = true; P.vy = 0; P.peak = P.pos.y; P.jumping = false; }   // कड ओलांडली
   if (P.buffer > 0 && (!P.air || P.coyote > 0) && P.stagger <= 0) {
-    Object.assign(P, { vy: 9, air: true, jumping: true, airT: 0, peak: P.pos.y, buffer: 0, coyote: 0, skid: 0, land: 0 }); sfx.jump(); phys.puff(P.pos.x, P.pos.y, P.pos.z, 2, 0.6);
+    Object.assign(P, { vy: 9, air: true, jumping: true, airT: 0, peak: P.pos.y, buffer: 0, coyote: 0, skid: 0, land: 0 }); stepSound(0.85, 2);
   }
   if (P.air) {
     P.airT += dt;
@@ -389,7 +456,6 @@ function updatePlayer(dt) {
     gh = standY(P.pos.x, P.pos.z, P.pos.y);
     if (P.vy <= 0 && P.pos.y <= gh) touchDown(gh);
   } else { P.pos.y += (gh - P.pos.y) * Math.min(1, dt * 16); P.vy = 0; }
-  if (!P.air && P.speed > 3.5 && (P.step -= dt * P.speed) < 0) { P.step = 1.6; phys.puff(P.pos.x, gh, P.pos.z, 1, 0.5); }
   if (P.roll > 0) potLoot(phys.smash(P.pos.x, P.pos.y, P.pos.z, 0.9, Math.sin(P.face), Math.cos(P.face)));
   // शरीरांची टक्कर: जड शत्रू हलत नाही
   for (const e of enemies) if (e.type !== 'flyer' && !e.kd?.down && Math.abs(e.pos.y - P.pos.y) < 1.5) {
@@ -397,7 +463,7 @@ function updatePlayer(dt) {
     if (sd > 0.01 && sd < min) { const push = min - sd, share = e.mass / (e.mass + 1.2); move(P.pos, (sx / sd) * push * share, (sz / sd) * push * share, 0.35); move(e.pos, -(sx / sd) * push * (1 - share), -(sz / sd) * push * (1 - share), e.radius * 0.6); }
   }
   if (keys.KeyJ) attack();
-  if (P.attack > 0) { P.attack -= dt * (P.combo === 2 ? 1.6 : 2.3); if (!P.hitDone && P.attack < 0.53) { P.hitDone = true; doHit(); } }
+  if (P.attack > 0) { P.attack -= dt * hero.weapon.speed * (P.combo === 2 ? 1.6 : 2.3); if (!P.hitDone && P.attack < 0.53) { P.hitDone = true; doHit(); } }
   sanctum.interact(P, stage, heroDef.hp, toast);
   // आजी: जवळ गेल्यावर आरोग्य
   if (Math.hypot(P.pos.x - aaji.root.position.x, P.pos.z - aaji.root.position.z) < 3 && P.hp < heroDef.hp) {
@@ -413,8 +479,16 @@ function poseHero(dt) {
     hero.rig.rotation.x = a; hero.rig.position.set(0, c - Math.cos(a) * c, -Math.sin(a) * c);
   } else {
     hero.rig.rotation.x = 0; hero.rig.position.set(0, 0, 0);
+    const lastFoot = hero.rigger.phase < 0.5;
     animateHero(hero, { dt, t: performance.now() / 1000, speed: P.speed / hero.root.scale.y, air: P.air, vy: P.vy, land: P.land, accel: P.accel, attack: P.attack, combo: P.combo, hurt: Math.max(0, P.hurtT - 0.8) * 2.5,
       floor: footSampler(hero.root), moveAng: P.moveAng, bank: P.bank, skid: P.air ? 0 : Math.min(1, Math.max(0, P.skid) * 7), flinch: P.flinch });
+    if (!P.air && !P.kd && P.skid <= 0 && P.land < 0.7 && P.speed > 0.6 && lastFoot !== (hero.rigger.phase < 0.5))
+      stepSound(Math.min(1.1, 0.35 + P.speed * 0.11), P.speed > 3.5 ? 1 : 0);
+    if (P.reach > 0) {
+      const a = Math.sin(P.reach / .45 * Math.PI);
+      hero.rigger.arm('L', new THREE.Vector3(.18,-1+a,a).normalize(),new THREE.Vector3(0,-1+a,a).normalize(),null);
+      P.reach -= dt;
+    }
     P.kd?.apply();
   }
 }
@@ -562,7 +636,7 @@ function updateFx(dt) {
   }
   fx = fx.filter((f) => f.life > 0 || (scene.remove(f.o), false));
 }
-let camLift = 0.3, camD = 6.2, camInside = false, dimK = 1;
+let camLift = pitch, camD = camDist, camInside = false, dimK = 1;
 const hemiBase = hemi.intensity;
 const camFocus = new THREE.Vector3(27, 0, 0);
 function clearDist(tx, ty, tz, dir, max) {
@@ -578,7 +652,15 @@ function updateCamera(dt) {
   if (camInside && state !== 'play' && state !== 'dialog') setInside(false);
   dimK += ((camInside ? 0.45 : 1) - dimK) * Math.min(1, dt * 3);   // गाभाऱ्यात डोळे अंधाराला सरावतात
   hemi.intensity = hemiBase * (1 - 0.45 * story.mood) * dimK;          // कथेतील संध्याकाळ/रात्रही धरून
-  if (state === 'menu') { const a = performance.now() / 9000; camera.position.set(Math.cos(a) * 46, 19, Math.sin(a) * 46); camera.lookAt(-2, 8, 0); return; }
+  if (state === 'menu') {
+    const portrait = camera.aspect < 1, a = 1.02 + Math.sin(performance.now() / 18000) * 0.10;
+    const radius = portrait ? 42 : 34;
+    camera.position.set(-7 + Math.cos(a) * radius, 5.8, Math.sin(a) * radius);
+    camera.lookAt(-7, 10, 0);
+    camera.setViewOffset(innerWidth, innerHeight, portrait ? 0 : -innerWidth * .20, portrait ? innerHeight * .235 : 0, innerWidth, innerHeight);
+    return;
+  }
+  if (camera.view?.enabled) camera.clearViewOffset();
   if (state === 'story' || state === 'cine' || state === 'win') { camFocus.copy(story.camera(camera)); world.roof.visible = true; return; }
   const inside = P.pos.x > -3 && P.pos.x < 7.4 && Math.abs(P.pos.z) < 5.4 && P.pos.y > 1.5;
   const fy = camFocus.y; camFocus.lerp(P.pos, Math.min(1, dt * 12)); camFocus.y = fy + (P.pos.y - fy) * Math.min(1, dt * 7);   // पायऱ्यांवर कॅमेरा हलू नये
@@ -638,17 +720,21 @@ function buildMenu() {
   const list = $('heroes'); list.innerHTML = '';
   const all = [...HEROES];
   const custom = JSON.parse(store.get('gr_custom') || 'null');
-  const mine = { id: 'custom', name: custom?.name || 'माझे पात्र', tag: 'तुमचा फोटो, नाव, रंग', skin: '#c48a64', shirt: custom?.shirt || '#6b2fb3', pants: '#22262e', hair: '#141011', style: 'quiff', weapon: 'gada', hp: 120, speed: 7.2, power: 26, custom: true };
+  const mine = { id: 'custom', name: custom?.name || 'माझे पात्र', tag: 'तुमचा फोटो, नाव, रंग', skin: '#c48a64', shirt: custom?.shirt || '#6b2fb3', pants: '#22262e', hair: '#141011', hairStyle: 'quiff', weapon: 'gada', hp: 120, speed: 7.2, power: 26, custom: true };
   const f = store.get('gr_face'); if (f) { mine.face = f; mine.portraits = { ready: f, hurt: f, low: f, lost: f }; }
   all.push(mine);
   for (const h of all) {
     const b = document.createElement('button'); b.className = 'card' + (h.id === heroDef.id ? ' sel' : '');
-    const img = h.portraits?.ready;
-    b.innerHTML = `${img ? `<img src="${img}" alt="">` : `<span class="letter" style="background:${h.shirt}">${h.custom ? '＋' : h.name[0]}</span>`}<b></b><small></small>`;
-    b.querySelector('b').textContent = h.name; b.querySelector('small').textContent = h.tag;
-    b.onclick = () => { setHero(h); buildMenu(); };
+    const img = h.portraits?.ready || (!h.custom && story.face('h', h));
+    b.setAttribute('aria-pressed', String(h.id === heroDef.id));
+    b.title = h.tag;
+    b.innerHTML = img ? '<img alt=""><b></b>' : '<span class="letter">＋</span><b></b>';
+    if (img) b.querySelector('img').src = img;
+    b.querySelector('b').textContent = h.name;
+    b.onclick = () => { setHero(h); buildMenu(); list.querySelector('.sel').focus({ preventScroll: true }); };
     list.appendChild(b);
   }
+  $('traits').textContent = heroDef.tag;
   $('custom').classList.toggle('hide', heroDef.id !== 'custom');
   if (heroDef.id === 'custom') { $('cname').value = custom?.name || ''; $('cshirt').value = mine.shirt; }
 }
@@ -671,6 +757,7 @@ $('cfile').onchange = (e) => {
   };
   img.src = URL.createObjectURL(file);
 };
+$('bHelp').onclick = () => $('controls').showModal();
 $('start').onclick = newGame;
 $('retry').onclick = () => {
   $('end').classList.add('hide');
@@ -679,16 +766,36 @@ $('retry').onclick = () => {
 };
 $('mute').onclick = () => { $('mute').textContent = toggleMute() ? '🔇' : '🔊'; };
 
-P.pos.set(27, 0, 0); setHero(heroDef); buildMenu();
+P.pos.set(27, 0, 0); setHero(heroDef); applyGraphics(); whenReady(buildMenu);
 $('loading').remove();
 window.__gr = { P, phys, corpses: () => corpses, enemies: () => enemies, get state() { return state; }, get stage() { return stage; }, look: (y, p, d) => { yaw = y; pitch = p; camDist = camD = d; }, hurt: hurtPlayer, hit: damageEnemy, hero: () => hero, killAll: () => enemies.forEach((e) => damageEnemy(e, 1e5, 0, 0)), drops: () => drops, step: (s) => { for (let i = 0; i < s * 30; i++) update(1 / 30); }, info: () => renderer.info.render, story };
 
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
-  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  const elapsed = clock.getDelta(), dt = Math.min(elapsed, 0.05), t = clock.elapsedTime;
+  adaptResolution(elapsed);
   update(dt); updateCamera(dt); world.update(t); sanctum.update(t, dt);
-  sun.target.position.set(camFocus.x, 0, camFocus.z); sun.position.set(camFocus.x + 35, 48, camFocus.z + 28);
+
   animateAaji(aaji, t, dt); story.ambient(dt);
+  const k = night.checked ? .85 : state === 'menu' ? .395 : story.mood;
+  world.light.update(k, sun, hemi, scene);
+  scene.environment = k > .62 ? nightEnv : dayEnv;
+  if (scene.environment === nightEnv) scene.environmentIntensity = .95;
+  const moonlight = world.light.uniforms.night.value;
+  hemi.intensity = THREE.MathUtils.lerp(hemi.intensity,1.65*dimK,moonlight);
+  story.lightEntry(k,t);
+  const focus = sun.target.position;
+  // Keep the full temple inside the shadow map while approaching the stairs.
+  const offset = x => Math.sign(x) * Math.max(0, Math.abs(x) - 17);
+  if (state === 'menu') focus.set(0, 5, 0);
+  else focus.set(offset(camFocus.x), 5, offset(camFocus.z));
+  sun.position.copy(focus).addScaledVector(world.light.uniforms.sunDir.value, 72);
   beacon.material.opacity = 0.08 + Math.sin(t * 4) * 0.035;
+  const foot = hero.root.position;
+  const floor = floorY(foot.x,foot.z);
+  contact.position.set(foot.x, floor + (floor ? .012 : .05), foot.z);
+  contact.visible = hero.root.visible && !rag && !P.kd;
+  contact.material.opacity = .9 * Math.max(0,1-(foot.y-floor)*.55);
+  if (state === 'play') drawMap(P, enemies, story, beacon, t);
   renderer.render(scene, camera);
 });

@@ -71,12 +71,17 @@ const ATTACK = [
 ];
 const GUARD = P({ u: [-0.3, -0.95, 0.02], f: [-0.14, -0.82, 0.55], w: [-0.3, -0.45, 0.84], yaw: 0, pitch: 0, drop: 0 });
 const mix = (a, b, t) => ({ u: a.u.clone().lerp(b.u, t), f: a.f.clone().lerp(b.f, t), w: a.w.clone().lerp(b.w, t), yaw: lerp(a.yaw, b.yaw, t), pitch: lerp(a.pitch, b.pitch, t), drop: lerp(a.drop, b.drop, t) });
-function attackPose(p, combo) {   // तयारी → प्रहार → ताण → परत
-  const [wind, hit] = ATTACK[combo];
-  if (p < 0.34) return mix(GUARD, wind, smooth(p / 0.34));
+const SPEAR_GUARD = P({ u: [-.35,-.9,-.08], f: [-.08,-.28,.9], w: [-.15,.48,1], yaw:0,pitch:0,drop:0 });
+const THRUST = [
+  P({ u:[-.4,-.7,-.6], f:[0,.02,1], w:[.2,.08,1], yaw:-.37, pitch:-.05, drop:.08 }),
+  P({ u:[-.1,-.15,1], f:[.1,.06,1], w:[.03,.04,1], yaw:.23, pitch:.24, drop:.1 })
+];
+function attackPose(p, combo, guard) {   // तयारी → प्रहार → ताण → परत
+  const [wind, hit] = guard === SPEAR_GUARD && combo !== 2 ? THRUST : ATTACK[combo];
+  if (p < 0.34) return mix(guard, wind, smooth(p / 0.34));
   if (p < 0.52) return mix(wind, hit, ((p - 0.34) / 0.18) ** 1.6);
   if (p < 0.72) return hit;
-  return mix(hit, GUARD, smooth((p - 0.72) / 0.28));
+  return mix(hit, guard, smooth((p - 0.72) / 0.28));
 }
 
 // s: {dt, t, speed, air, vy, land, attack(1→0), combo, hurt(0..1), windup(0..1), claw, stance,
@@ -87,7 +92,8 @@ export function animate(rig, s) {
   const stride = lerp(1.12, 2.5, run), duty = lerp(0.6, 0.36, run), S = Math.min(stride * duty, rig.legLen * 1.05);
   if (!s.air) rig.phase = (rig.phase + (sp * s.dt) / stride) % 1;
   const ph = rig.phase * Math.PI * 2;
-  const atk = s.attack > 0 ? attackPose(1 - s.attack, s.combo) : null;
+  const guard = rig.h.weapon?.id === 'spear' ? SPEAR_GUARD : GUARD;
+  const atk = s.attack > 0 ? attackPose(1 - s.attack, s.combo, guard) : null;
   const spin = atk && s.combo === 2 ? smooth((1 - s.attack - 0.25) / 0.5) * Math.PI * 2 : 0;
   const land = s.land > 0 ? Math.sin(Math.min(1, s.land) * Math.PI) * 0.17 : 0;
   const hurt = s.hurt || 0, wind = s.windup || 0, skid = s.skid || 0, bank = s.bank || 0, ang = s.moveAng || 0;
@@ -161,7 +167,7 @@ export function animate(rig, s) {
   }
   const bend = 0.15 + run * 0.9, out = skid + hit;
   if (s.armed) {
-    const g = atk || mix(GUARD, P({ u: [-0.25, -0.9, -0.2 + swing], f: [-0.1, -0.45, 0.9], w: [-0.25, 0.1, 0.95], yaw: 0, pitch: 0, drop: 0 }), run * move);
+    const g = atk || mix(guard, P({ u: [-0.25, -0.9, -0.2 + swing], f: [-0.1, -0.45, 0.9], w: [-0.25, 0.1, 0.95], yaw: 0, pitch: 0, drop: 0 }), run * move);
     const u = g.u.clone(), f = g.f.clone(); if (!atk) { u.z += swing * 0.55 - fz * 0.4; u.x -= out * 0.35; f.z += swing * 0.2; f.y += breathe * 0.02; }
     rig.arm('R', u.normalize(), f.normalize(), g.w, 1);
   } else rig.arm('R', V3(-0.16 - out * 0.6, -1 + out * 0.4, swing - fz * 0.5).normalize(), V3(-0.08 - out * 0.3, -1 + bend * 0.7, swing + bend).normalize(), null);

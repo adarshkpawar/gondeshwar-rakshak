@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { makeHuman } from './human.js';
 import { Rig, animate } from './anim.js';
+import { equip } from './weapons.js';
 import { prop } from './props.js';
 import ready from '../assets/characters/adarsh_ready.webp';
 import hurt from '../assets/characters/adarsh_hurt.webp';
@@ -39,14 +40,6 @@ function glasses(h) {
   h.attach('head', g, [0, e[1] - 0.004, e[2] + 0.033]);
 }
 
-function weapon(h, rig, kind) {
-  const g = new THREE.Group(), inner = new THREE.Group(); g.add(inner);
-  inner.add(prop(kind === 'gada' ? 'gada' : 'talwar'));   // मुठीचा मध्य origin वर, टोक +y कडे
-  g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), rig.grip.R);
-  const at = h.rest.hand_R.clone().addScaledVector(rig.dir.hand_R, 0.085).add(new THREE.Vector3(0.022, -0.02, 0));
-  h.attach('hand_R', g, at.toArray());
-}
-
 function finish(h, size, bulk = 1) { h.root.scale.set(size * bulk, size, size * bulk); h.rigger = new Rig(h); return h; }
 
 export function makeHero(def) {
@@ -54,7 +47,7 @@ export function makeHero(def) {
   finish(h, def.size || 1.08, def.bulk);
   const top = h.V.end.head[1], e = h.V.eye_L;
   if (def.glasses) glasses(h);
-  if (def.weapon) weapon(h, h.rigger, def.weapon);
+  if (def.weapon) equip(h, h.rigger, def.weapon);
   if (def.hairStyle === 'braid') {
     const hair = std(def.hair, { roughness: 0.6 });
     for (let i = 0; i < 11; i++) { const b = mesh(sph(0.036 - i * 0.0019, 10, 8), hair, 0, 0, 0); b.scale.set(1, 1.25, 0.8); h.attach(i < 4 ? 'head' : 'chest', b, [Math.sin(i * 2.4) * 0.008, e[1] - 0.03 - i * 0.04, -0.075 - (i > 3 ? 0.04 : 0)]); }
@@ -151,7 +144,7 @@ export const ENEMY = {
 const LOOK = {
   shadow: { variant: 'man', skin: '#3b2f4a', pants: '#3a0d14', pantsBottom: 0.36, dhoti: true, eye: '#ff3df0', size: 1.06, horn: 0.09 },
   brute: { variant: 'strong', skin: '#565a62', pants: '#2b2118', pantsBottom: 0.36, dhoti: true, eye: '#ffb000', size: 1.5, horn: 0.15, roughness: 0.9, mustache: '#111' },
-  boss: { variant: 'strong', skin: '#241736', pants: '#5c0c12', pantsBottom: 0.2, dhoti: true, eye: '#ff2a00', size: 2.5, horn: 0.24, mustache: '#0a0710', hair: '#08050c', hairStyle: 'quiff' },
+  boss: { speaks: true, variant: 'strong', skin: '#241736', pants: '#5c0c12', pantsBottom: 0.2, dhoti: true, eye: '#ff2a00', size: 2.5, horn: 0.24, mustache: '#0a0710', hair: '#08050c', hairStyle: 'quiff' },
 };
 export function makeEnemy(type) {
   if (type === 'flyer') return makeFlyer();

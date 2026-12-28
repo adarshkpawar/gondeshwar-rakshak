@@ -150,14 +150,50 @@ function skinColors(V, skin, painted) {
   return c;
 }
 
-let weave;   // कापडाची वीण (bump)
-function cloth(color, rough = 0.95) {
-  if (!weave) {
-    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
-    for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) { const v = 128 + ((x + y) % 2 ? 40 : -40) + Math.random() * 40; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, y, 1, 1); }
-    weave = new THREE.CanvasTexture(c);
+// Rest-space creases follow the cloth through skinning, including the back of the shirt.
+function cloth(color, roughness = 0.89) {
+  const material = new THREE.MeshStandardMaterial({ color, roughness, side: THREE.DoubleSide });
+  material.onBeforeCompile = (sh) => {
+    sh.vertexShader = 'varying vec3 vCloth;\n' + sh.vertexShader.replace('#include <begin_vertex>', `
+      #include <begin_vertex>
+      vCloth = position;
+      float bias = position.x * position.z * 95.;
+      float folds = sin(78.*position.y + bias + 2.*sin(16.*position.x + position.y*28.));
+      float waist = 1.-smoothstep(.07,.32,abs(position.y-1.04));
+      transformed += normal * (folds * .0035 * waist);
+    `);
+    sh.fragmentShader = 'varying vec3 vCloth;\n' + sh.fragmentShader.replace('#include <color_fragment>', `
+      #include <color_fragment>
+      vec2 weave = vCloth.xy + vec2(vCloth.z*.73, vCloth.x*.12);
+      float thread = sin(weave.x*720.)*sin(weave.y*810.);
+      diffuseColor.rgb *= .97 + .12*thread*(1.-smoothstep(.001,.006,length(fwidth(weave))));
+    `);
+  };
+  return material;
+}
+
+// Relative displacements, shared by all actors with this face shape.
+function expressions(V) {
+  if (V.morphs) return V.morphs;
+  const jaw = new Float32Array(N * 3), blink = new Float32Array(N * 3);
+  const ss = THREE.MathUtils.smoothstep, eye = V.eye_L, mouth = V.mouth;
+  const eyeballs = new Set(EYES);
+  for (let i = 0; i < N; i++) {
+    if (dom[i] !== 'head') continue;
+    const x = Math.abs(V.P[i*3]), y = V.P[i*3+1], z = V.P[i*3+2];
+    const lower = (1 - ss(y, mouth[1] - .012, mouth[1] + .003)) *
+      ss(z, mouth[2] - .086, mouth[2] - .02) * (1 - ss(x, .025, .073));
+    jaw[i*3+1] = -.015 * lower;
+    jaw[i*3+2] = -.004 * lower;
+    const dy = y - eye[1];
+    if (eyeballs.has(i)) blink[i*3+2] = -.018;
+    else {
+      const lid = (1 - ss(Math.abs(x - eye[0]), .011, .023)) *
+        (1 - ss(Math.abs(dy), .005, .019)) * ss(z, eye[2] - .01, eye[2]);
+      blink[i*3+1] = -dy * lid;
+    }
   }
-  return new THREE.MeshStandardMaterial({ color, roughness: rough, side: THREE.DoubleSide });
+  return V.morphs = [jaw, blink].map(a => new THREE.BufferAttribute(a, 3));
 }
 
 export function makeHuman(o) {
@@ -170,7 +206,7 @@ export function makeHuman(o) {
   rig.updateMatrixWorld(true);
   const skeleton = new THREE.Skeleton(B.map((n) => bones[n]));
   const mats = [], covered = new Uint8Array(N);
-  const add = (geo, mat) => { const m = new THREE.SkinnedMesh(geo, mat); m.castShadow = true; m.receiveShadow = false; m.frustumCulled = false; rig.add(m); m.bind(skeleton, new THREE.Matrix4()); mats.push(mat); return m; };
+  const add = (geo, mat) => { const m = new THREE.SkinnedMesh(geo, mat); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; rig.add(m); m.bind(skeleton, new THREE.Matrix4()); mats.push(mat); return m; };
   const cover = (test, opt, mat) => { const p = piece(V, test, opt); for (const i of p.covered) covered[i] = 1; return add(p.geo, mat); };
 
   const hemY = V.pivot.hips[1] + (V.pivot.chest[1] - V.pivot.hips[1]) * 0.45;
@@ -217,9 +253,23 @@ export function makeHuman(o) {
   if (o.face) Object.assign(extra, faceAttributes(V));
   const skinMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: o.roughness ?? 0.62 });
   if (o.face) addFaceShader(skinMat, faceTexture(o.face, o.skin));
-  add(geometry(V.P, index, extra), skinMat);
+  const face = geometry(V.P, index, extra);
+  if (!o.eye || o.speaks) {
+    face.morphTargetsRelative = true;
+    face.morphAttributes.position = expressions(V);
+  }
+  const skin = add(face, skinMat);
+  let nextBlink = 1 + Math.random() * 3;
+  function expression(level, dt) {
+    const weights = skin.morphTargetInfluences;
+    if (!weights) return;
+    weights[0] += (level - weights[0]) * (1 - Math.exp(-dt * 24));
+    nextBlink -= dt;
+    weights[1] = Math.max(0, 1 - Math.abs(nextBlink) / 0.095);
+    if (nextBlink < -0.1) nextBlink = 2.5 + Math.random() * 3;
+  }
 
   // हाडाला कडक वस्तू जोडणे (जागा विश्रांती-स्थितीच्या निर्देशांकात)
   const attach = (bone, obj, at) => { obj.position.set(at[0] - rest[bone].x, at[1] - rest[bone].y, at[2] - rest[bone].z); bones[bone].add(obj); return obj; };
-  return { root, rig, bones, rest, V, attach, mats, height: V.height };
+  return { root, rig, bones, rest, V, attach, mats, expression, height: V.height };
 }
