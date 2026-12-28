@@ -9,10 +9,12 @@ import numpy as np
 import onnxruntime as ort
 
 folder = Path(sys.argv[1])
-out = Path('assets/voice')
+tour = '--tour' in sys.argv
+out = Path('tour/voice' if tour else 'assets/voice')
 out.mkdir(exist_ok=True)
 script = json.loads(subprocess.check_output([
     'node', '--input-type=module', '-e',
+    "import {stops} from './tour/stops.js'; console.log(JSON.stringify(stops.map(s=>({speaker:'i',text:s.body,id:s.id}))))" if tour else
     "import {script} from './src/dialogue.js'; console.log(JSON.stringify(script()))"
 ]))
 # Model, speaking length, pitch ratio. The shadow and Deepak share a voice.
@@ -26,6 +28,8 @@ manifest = {}
 opts = ort.SessionOptions()
 opts.intra_op_num_threads = 2
 for gender in ('male', 'female'):
+    if tour and gender == 'female':
+        continue
     session = ort.InferenceSession(str(folder / (gender+'model.onnx')), opts,
                                    providers=['CPUExecutionProvider'])
     tokens = dict(line.rsplit(' ', 1) for line in (folder / (gender+'tokens.txt')).read_text().splitlines())

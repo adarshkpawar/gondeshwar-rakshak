@@ -226,7 +226,7 @@ function plantBel(world, collide, time, bark, small) {
   instances(world, new THREE.SphereGeometry(.105,16,12), new THREE.MeshStandardMaterial({ color:'#b9a046', roughness:.68 }), fruit, {cast:true});
 }
 
-export function plantTrees(world, collide, time, small) {
+export function plantTrees(world, collide, time, small, withBel = true) {
   const bark = new THREE.MeshStandardMaterial({ map: barkTexture(), roughness: 1 });
   const banyanBark = new THREE.MeshStandardMaterial({ map: bark.map, color: '#cbbfae', roughness: 1 });
   const fol = (tex) => windy(new THREE.MeshLambertMaterial({ map: tex, vertexColors: true, alphaTest: 0.36 }), time, 0.07, 5);
@@ -261,6 +261,7 @@ export function plantTrees(world, collide, time, small) {
     instances(world, sp.geo.wood, sp.bark, lists[k], { cast: true, parts: 2 });
     instances(world, sp.geo.foliage, sp.mat, lists[k], { cast: true, receive: false, parts: 2 });
   }
+  if (!withBel) return placed;
   plantBel(world, collide, time, bark, small);
   return placed.concat(BEL_TREES);
 }

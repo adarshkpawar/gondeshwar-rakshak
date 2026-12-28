@@ -1,0 +1,2 @@
+# The generated page embeds binary assets, vendor shaders and narration.
+index.html -diff linguist-generated=true

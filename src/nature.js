@@ -97,7 +97,7 @@ function ground(world, noise) {
   const mesh = new THREE.Mesh(g, mat); mesh.position.y = -0.02; mesh.receiveShadow = true; world.add(mesh);
 }
 
-export function buildNature(scene, world, collide, blocked) {
+export function buildNature(scene, world, collide, blocked, quiet = false) {
   const time = { value: 0 }, noise = noiseTexture();
   // वाटा, रस्ता, फलक, तलाव यांवर गवत नको
   const paved = (x, z) => blocked(x, z) || (Math.abs(z) < 2.7 && x > 0 && x < 60) || (x > -1.2 && x < 4.3 && z > -43) || (x > 54 && x < 60 && Math.abs(z) < 7) || Math.hypot(x - 25.5, z - 8.5) < 0.9 || lakeDepth(x, z) > -0.4;
@@ -105,15 +105,15 @@ export function buildNature(scene, world, collide, blocked) {
   ground(world, noise);
   const light = daylight();
   buildLake(world, time, noise, light);
-  const trees = plantTrees(world, collide, time, small);
-  const windmills = buildLandscape(world, time, small, trees);
+  const trees = plantTrees(world, collide, time, small, !quiet);
+  const windmills = quiet ? null : buildLandscape(world, time, small, trees);
   plantGround(world, time, small, { blocked: paved, soilAt, noise: fbm });
-  const props = buildSurroundings(world, collide, time, small);
+  const props = buildSurroundings(world, collide, time, small, !quiet);
 
   // आकाश (ढग shader मध्ये); कॅमेराही येथूनच मिळतो
   const sky = buildSky(time, noise, light); scene.add(sky);
   let camera = null; sky.onBeforeRender = (renderer, s, cam) => { camera = cam; };
-  const life = buildLife(world, small);
+  const life = quiet ? null : buildLife(world, small);
 
   // शिखराभोवती घिरट्या घालणारी पाखरे
   const birdMat = new THREE.MeshBasicMaterial({ color: '#20232a', side: THREE.DoubleSide });
@@ -131,7 +131,7 @@ export function buildNature(scene, world, collide, blocked) {
     update(t) {
       const dt = Math.min(0.05, Math.max(0, t - last)); last = t;
       time.value = t;
-      windmills(t); props.update(t); life.update(t, dt, camera);
+      windmills?.(t); props.update(t); life?.update(t, dt, camera);
       for (const q of birds) {
         const a = t * q.s + q.o; q.b.position.set(-5 + Math.cos(a) * q.r, q.h + Math.sin(a * 2.3) * 1.2, Math.sin(a) * q.r); q.b.rotation.y = -a;
         const f = Math.sin(t * 7 + q.o) * 0.6; q.wings[0].rotation.z = -f; q.wings[1].rotation.z = f;

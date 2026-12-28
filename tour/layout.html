@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="mr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>गोंदेश्वर मंदिर · Gondeshwar, Sinnar</title>
+<style>
+:root{color-scheme:dark;--gold:#ffdb99;--paper:#fff8e9;--ink:#242019;--rim:1px solid #fff7dc52;--glass:#191a18aa;--serif:"Noto Serif Devanagari",Georgia,serif;--pad:clamp(20px,3.7vw,65px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#201d19;color:var(--paper);font:16px/1.5 "Noto Sans Devanagari",Arial,sans-serif;overscroll-behavior:none;user-select:none}
+[hidden]{display:none!important}
+#view,.shade,#loading{position:fixed;inset:0;width:100%;height:100%}
+#view{cursor:grab;touch-action:none}#view:active{cursor:grabbing}
+.shade{pointer-events:none;background:linear-gradient(#0f172063,transparent 18%,transparent 58%,#12110f93 90%,#0b0907bc),radial-gradient(ellipse 60% 45% at 0 100%,#0b0c0cd4,transparent)}
+button{color:inherit;font:inherit;border:var(--rim);cursor:pointer;border-radius:40px;padding:0 18px;display:flex;align-items:center;justify-content:center;gap:9px;height:45px;background:var(--glass);backdrop-filter:blur(12px);font-weight:600;touch-action:manipulation;transition:background .16s}
+button:hover,button[aria-pressed=true]{background:#52462eeb;color:var(--gold)}
+button:focus-visible,a:focus-visible{outline:3px solid #efb654;outline-offset:3px}
+button:active{transform:translateY(1px)}button.round{width:45px;padding:0}
+svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+header,footer{position:fixed;left:var(--pad);right:var(--pad);display:flex;align-items:center;justify-content:space-between;gap:14px;pointer-events:none}
+header{top:max(24px,env(safe-area-inset-top))}
+nav,#brand,.row,.copy,#route{display:flex;align-items:center;gap:10px}
+button,input,#route{pointer-events:auto}
+#brand{font:600 13px/1.45 Georgia,serif;letter-spacing:2.3px;text-shadow:0 1px 8px #25170280}
+#brand svg{width:38px;height:48px;color:#fff2cf;stroke-width:1.4}
+#brand small{display:block;font:500 10px/1.7 Arial,sans-serif;letter-spacing:2px}
+#language{font:600 14px Arial,sans-serif}
+footer{bottom:max(34px,env(safe-area-inset-bottom));align-items:end}
+#marker{display:flex;gap:12px;align-items:center;color:var(--gold);font:600 14px/1.5 "Noto Sans Devanagari",Arial,sans-serif;letter-spacing:.45px}
+#progress{width:92px;height:2px;background:#fff5dc52}#progress i{display:block;height:100%;background:var(--gold)}
+h1,h2,h3,p{margin:0}h1,h2{font-family:var(--serif);line-height:1.35}
+h1{margin:11px 0 18px;font-weight:600;font-size:clamp(36px,4.4vw,75px);text-shadow:0 3px 24px #1c110b9c;letter-spacing:-.02em}
+html[lang=en] h1,html[lang=en] h2{font-family:Georgia,serif;font-weight:400}
+#listen{background:#ffdda1;color:#251d13;border-color:transparent;min-width:113px}
+#listen:hover{background:#ffedc8}
+#listen svg{stroke-width:2}#read{background:#221e198c}
+#controls{display:flex;flex-direction:column;gap:17px;align-items:flex-end}
+#hint{font-size:13px;text-shadow:0 1px 5px #000;text-align:right}#route button{width:49px;height:49px}
+#route button:last-child{background:var(--paper);color:#372b17}#route button:last-child:hover{background:var(--gold)}
+#time{font-size:13px;color:var(--paper);font-family:Arial,sans-serif}
+#seek{accent-color:var(--gold);width:min(20vw,185px);cursor:pointer;margin:0}
+#playhead{display:flex;gap:12px;align-items:center;margin-top:10px}
+#joy{position:fixed;right:26px;bottom:133px;width:97px;height:97px;border-radius:50%;border:var(--rim);background:#1618123b;display:grid;place-items:center;touch-action:none}
+#joy i{width:39px;height:39px;background:#fff8e9cb;border-radius:50%}
+@media(pointer:fine){#joy{display:none}}
+dialog{margin:auto 0 auto auto;background:#191a16f5;backdrop-filter:blur(19px);color:var(--paper);border:none;border-left:var(--rim);height:100dvh;max-height:100dvh;width:min(495px,100vw);max-width:100vw;padding:28px clamp(22px,3vw,40px) 42px;scrollbar-width:thin;overscroll-behavior:contain;user-select:text}
+dialog::backdrop{background:#100d0726}
+#paneltop{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:28px}
+#eyebrow{color:var(--gold);font-size:15px}
+dialog h2{font-size:32px;margin:14px 0}
+dialog p{font-size:18px;line-height:1.85;color:#f3eee0;margin:14px 0 24px}
+#note{margin-top:24px;border-top:var(--rim);padding-top:19px;color:#cfc5b1;font-size:14px;line-height:1.65}
+a{color:var(--gold)}
+#plan{width:100%;height:auto;max-height:34vh;margin-bottom:14px;background:#302e25;border-radius:9px;stroke-width:.1}
+#places button{width:100%;justify-content:flex-start;text-align:left;border-radius:0;border:none;border-top:var(--rim);background:transparent;min-height:48px;height:auto;font-size:16px;padding:9px 3px;font-weight:400}
+#places span{color:#ddbd83;font:14px Georgia;margin-right:12px}
+#places button:hover,#places [aria-current=true]{color:var(--gold);background:#fff1b50f}
+#loading{display:grid;place-items:center;z-index:10;background:#26251e;color:#f8d695;font:26px var(--serif)}
+@media(pointer:coarse){#hint{display:none}}
+@media(max-width:800px){
+ :root{--pad:19px}#hint{display:none}nav{gap:6px}
+ #brand{letter-spacing:1.5px}#brand small{letter-spacing:1.1px}#brand svg{width:30px}
+ button.round{width:40px}button{height:40px;font-size:14px;padding:0 14px;gap:7px}
+ #route button{height:41px;width:41px}#route{gap:7px}
+}
+@media(max-width:600px){
+ header{top:max(13px,env(safe-area-inset-top));gap:6px}#brand{gap:6px;font-size:10px}#brand small{font-size:8px}
+ #brand svg{width:26px}#map span{display:none}#map{width:38px;padding:0}
+ nav button.round{width:36px}nav button{height:36px}nav{gap:5px}
+ footer{bottom:max(24px,env(safe-area-inset-bottom));display:block}
+ #controls{position:absolute;bottom:0;right:0}
+ #marker{font-size:13px}h1{font-size:clamp(28px,8.6vw,40px);margin:8px 0 16px}
+ #joy{bottom:198px;width:88px;height:88px;right:19px}
+ #listen{min-width:0}#seek{width:135px}#playhead{margin-top:12px}
+ .row{gap:7px}#audioBtns button{padding:0 12px}
+ #route button{height:38px;width:38px}
+}
+@media(max-width:370px){#brand div{display:none}#route button{width:34px;height:34px}#audioBtns button{font-size:12px;padding:0 9px}}
+@media(max-height:500px){header{top:9px}footer{bottom:12px}h1{font-size:30px;margin:4px 0 8px}#joy{bottom:79px}#hint{display:none}}
+
+#compare{position:fixed;inset:0;pointer-events:none;color:#ffe5b1}
+#compare .measure{position:absolute;border-left:1px solid currentColor;display:grid;align-items:center;filter:drop-shadow(0 1px 2px #000)}
+.measure:before,.measure:after{content:"";position:absolute;width:12px;left:-6px;border-top:1px solid}
+.measure:before{top:0}.measure:after{bottom:0}
+.measure b{position:absolute;left:9px;white-space:nowrap;font:600 14px Arial;background:#191b1bd9;padding:5px 7px;border-radius:5px}
+#summary{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);width:94%;text-align:center;text-wrap:balance}
+#summary strong{display:block;font-size:clamp(17px,2.1vw,26px)}
+#summary small{color:var(--paper)}
+body.comparing :is(footer,#joy,nav button:not(#scale)){display:none}
+body.comparing #view{pointer-events:none}
+body.comparing #scale{width:auto;padding:0 17px}
+body.comparing #scale svg{display:none}
+@media(max-height:500px){#summary small{display:none}}
+@media(max-width:450px){.measure b{font-size:11px}#brand div{display:none}}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="गोंदेश्वर मंदिराचा त्रिमितीय परिसर"></canvas>
+<div class="shade"></div>
+<header>
+<div id="brand"><svg viewBox="0 0 40 50"><path d="M2 46h36M4 42h32M6 39h28M8 39V28h24v11M6 28l2-4h24l2 4M10 24l3-8 4-8h6l4 8 3 8M13 24l4-10m10 10-4-10M18 24l2-15 2 15M16 6h8l-2-3h-4zM20 3V1M12 39v-9m16 9v-9M17 39v-6l3-2 3 2v6M2 39V29l3-6 3 6M38 39V29l-3-6-3 6"/></svg>
+<div>SINNAR<small>MAHARASHTRA</small></div></div>
+<nav><button id="map"><svg viewBox="0 0 24 24"><path d="m3 5 6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15m6-12v15"/></svg><span></span></button>
+<button class="round" id="scale" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m2 16 14-14 6 6-14 14zM6 12l3 3m0-6 2 2m1-5 3 3"/></svg><span hidden></span></button>
+<button class="round" id="person" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="14" cy="4" r="2"/><path d="m6 13 1-4 5-2 3 5 4 1m-7-6-2 8 5 3 1 4m-6-7-2 4-4 2"/></svg></button>
+<button class="round" id="language">EN</button>
+<button class="round" id="help"><svg viewBox="0 0 24 24"><path d="M7 8a5 5 0 1 1 8 4l-3 2v2m0 4v.1"/></svg></button></nav>
+</header>
+<div id="compare" hidden>
+<div id="rise" class="measure"><b></b></div>
+<div id="height" class="measure"><b></b></div>
+<div id="summary"><strong></strong><small></small></div>
+</div>
+<div id="joy"><i></i></div>
+<footer>
+<div><div id="marker"><span id="num"></span><span id="progress"><i></i></span><span id="area"></span></div>
+<h1 id="title" aria-live="polite"></h1>
+<div class="row" id="audioBtns">
+<button id="listen"><svg viewBox="0 0 24 24"><path d="M3 15v-3a9 9 0 0 1 18 0v3M3 13h4v7H5a2 2 0 0 1-2-2zm18 0h-4v7h2a2 2 0 0 0 2-2z"/></svg><span></span></button>
+<button id="read"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><span></span></button>
+</div>
+<div id="playhead" hidden><input id="seek" aria-label="Audio position" type="range" min="0" max="1000" value="0"><span id="time"></span></div></div>
+<div id="controls"><div id="hint"></div><div id="route"><button class="round" id="prev"><svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></button><button class="round" id="next"><svg viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg></button></div></div>
+</footer>
+<dialog id="panel"><div id="paneltop"><b id="eyebrow"></b><button class="round" id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></svg></button></div>
+<section id="article" hidden><h2></h2><p></p><button id="again"></button><div id="note"></div></section>
+<section id="atlas" hidden><svg id="plan" viewBox="-32 -20 64 67"></svg><div id="places"></div></section>
+<section id="manual" hidden></section>
+</dialog>
+<div id="loading">गोंदेश्वर मंदिर · सिन्नर</div>
+<script>/*BUNDLE*/</script>
+</body></html>

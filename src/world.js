@@ -210,6 +210,25 @@ function gajathara(B, plan, x, y, z, h, out) {
     for (let j = 0; j < n; j++) {
       const u = ((j + 0.5) / n) * len, px = x + a[0] + tx * u + nx * (out + 0.1), pz = z + a[1] + tz * u + nz * (out + 0.1);
       if ([-h, 0, h].some((d) => inVoid(px + tx * d - nx * 0.1, y + h * 0.5, pz + tz * d - nz * 0.1))) continue;
+      if(h>.6){
+        // The exposed elephants stand on individual blocks. Worn trunks vary
+        // in length, as in the south and west views of the base.
+        const offset=(dist,side)=>[px+nx*dist+tx*side,pz+nz*dist+tz*side];
+        const at=(m,g,dist,side,up)=>{ const [x,z]=offset(dist,side); B.add(m,g,x,y+up,z,ry) };
+        at('stone',new THREE.BoxGeometry(.48,.081,.49),.03,0,.041);
+        at('dark',new THREE.BoxGeometry(.31,.37,.34),-.03,0,.31);
+        for(const side of [-1,1]){
+          at('light',new THREE.CylinderGeometry(.085,.073,.29,8),.124,side*.14,.21);
+          at('light',new THREE.CylinderGeometry(.076,.091,.058,8),.124,side*.14,.106);
+          at('stone',new THREE.SphereGeometry(1,9,6).scale(.073,.114,.078),.11,side*.194,.49);
+          at('dark',new THREE.SphereGeometry(.021,6,4),.303,side*.11,.491);
+        }
+        at('light',new THREE.SphereGeometry(1,12,8).scale(.21,.186,.185),.147,0,.487);
+        at('band',new THREE.BoxGeometry(.265,.082,.278),.14,0,.645);
+        const len=.29+.078*Math.sin(i*26+j*133);
+        at('light',new THREE.CylinderGeometry(.076,.043,len,9),.32,0,.465-len/2);
+        continue;
+      }
       const head = new THREE.SphereGeometry(h * 0.52, 7, 5); head.scale(0.9, 1, 1); B.add('light', head, px, y + h * 0.56, pz, ry);
       B.add('light', new THREE.CylinderGeometry(h * 0.2, h * 0.09, h * 0.66, 6), px + nx * h * 0.5, y + h * 0.3, pz + nz * h * 0.5, ry, 0, 0.35);
       for (const side of [-1, 1]) {
@@ -257,7 +276,7 @@ function gavaksha(B, x, y, z, nx, nz, R, thick = 0.2) {
 }
 
 // भिंत: तारकाकृती गाभा + आडवे थर + प्रत्येक रथावर कोरीव मूर्ती व अर्धस्तंभ
-function wall(B, x, z, w, y, h, skip) {
+function wall(B, x, z, w, y, h, skip, survey = false) {
   const plan = rathaPlan(w), n = plan.length;
   sweep(B, 'stone', plan, [[0, 0], [0, h]], x, y, z, false);
   for (const [f, t, m, prof, o] of [[0, 0.075, 'stone', 'kumbha', 0.13], [0.075, 0.055, 'band', 'flat', 0.07], [0.13, 0.03, 'light', 'kapota', 0.14],
@@ -272,7 +291,7 @@ function wall(B, x, z, w, y, h, skip) {
     const box = (m, bw, bh, bd, off, yy, out) => B.box(m, nx ? bd : bw, bh, nx ? bw : bd, x + mx + nx * out + (nx ? 0 : off), yy, z + mz + nz * out + (nx ? off : 0));
     const main = (nx ? Math.abs(mz) : Math.abs(mx)) < 0.01 && len > w * 0.15;      // भद्रावरील देवकोष्ठ
     const pw = len * (main ? 0.72 : 0.74), ph = jh * (main ? 0.66 : 0.72);
-    box(main ? 'panel' : 'flower', pw, ph, 0.07, 0, jy + jh * 0.08, 0.035);
+    box(main ? (survey ? 'dark' : 'panel') : 'flower', pw, ph, 0.07, 0, jy + jh * 0.08, 0.035);
     box('light', Math.min(len * 0.98, pw + 0.16), 0.07, 0.17, 0, jy + jh * 0.01, 0.06);
     for (const s of [-1, 1]) box('light', main ? 0.1 : 0.05, ph + jh * 0.04, main ? 0.2 : 0.11, s * (pw / 2 + 0.04), jy + jh * 0.08, main ? 0.09 : 0.05);
     let yy = jy + jh * 0.08 + ph;
@@ -335,8 +354,8 @@ function summit(B, x, y, z, r) {
   B.cyl('light', r * 0.66, r * 0.74, r * 0.14, x, y, z, 24); return y + r * 0.14;
 }
 // भूमिज शिखर: चार सलग लता (बारीक गवाक्ष-जाळीचे निमुळते पट्टे) + चार कोपऱ्यांत कूटस्तंभांच्या उभ्या-आडव्या रांगा
-function shikhara(B, x, z, y, w, h, tiers = 15, rows = 5) {
-  const rad = (t) => (w / 2) * (1 - 0.53 * Math.pow(t, 1.48));
+function shikhara(B, x, z, y, w, h, tiers = 15, rows = 5, survey = false) {
+  const rad = (t) => (w / 2) * (1 - (survey ? .57 : .53) * Math.pow(t, survey ? 1.35 : 1.48));
   const n = Math.round(rows * 1.35), Q = 0.92, total = (1 - Math.pow(Q, n)) / (1 - Q), big = w > 4;
   const FACES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   let yy = y;
@@ -346,9 +365,22 @@ function shikhara(B, x, z, y, w, h, tiers = 15, rows = 5) {
     sweep(B, 'stone', core, PROF.kapota(hk * 0.14, r * 0.07), x, yy + hk * 0.86, z);
     for (const [nx, nz] of FACES) for (const side of [-1, 1]) for (const [u, s] of big ? [[0.36, 0.21], [0.6, 0.22]] : [[0.5, 0.32]]) {
       const d = r * (0.99 - s * 0.55);
-      kutaStambha(B, x + nx * d + nz * side * u * r, yy, z + nz * d - nx * side * u * r, s * r, hk * 1.02, k ? [] : [[nx, nz]]);
+      kutaStambha(B, x + nx * d + nz * side * u * r, yy, z + nz * d - nx * side * u * r, s * r * (survey ? 1.08 : 1), hk * 1.02, k ? [] : [[nx, nz]]);
     }
     for (const a of [-1, 1]) for (const b of [-1, 1]) kutaStambha(B, x + a * r * 0.85, yy, z + b * r * 0.85, r * (big ? 0.24 : 0.29), hk * 1.05, k ? [] : [[a, 0], [0, b]]);
+    if (survey) {
+      for(const [nx,nz] of FACES)for(const side of [-1,1]){
+        for(const u of [.36,.6,.85]){
+          const d=r*(u>.8?.85:.87);
+          const X=x+nx*d+nz*side*u*r,Z=z+nz*d-nx*side*u*r;
+          B.lathe('band',[[.121,0],[.128,.043],[.094,.07],[.1,.13],[.08,.17],[.073,.31],[.1,.348],[.092,.37],[.12,.394]].map(([a,b])=>[a*r,b*hk]),X,yy,Z,12);
+          for(const level of [.57,.68,.79]){
+            const rad=(.16-(level-.57)*.29)*r;
+            B.lathe('band',[[rad*.8,0],[rad,.03],[rad*.96,.066],[rad*.82,.09]],X,yy+hk*level,Z,12);
+          }
+        }
+      }
+    }
     yy += hk;
   }
   // लता
@@ -366,6 +398,10 @@ function shikhara(B, x, z, y, w, h, tiers = 15, rows = 5) {
     rathika(B, x, z, y, nx, nz, rad(0) * 1.02 + (east ? w * 0.035 : 0), w * (east ? 0.34 : 0.2), h * (east ? 0.13 : 0.07));
   }
   rathika(B, x, z, y + h * 0.23, 1, 0, rad(0.24) + w * 0.03, w * 0.26, h * 0.09);
+  if (survey) {
+    B.cyl('dark', rad(1)*.96, rad(1)*1.09,.18,x,y+h-.18,z,24);
+    return y+h;
+  }
   return summit(B, x, y + h, z, rad(1));
 }
 
@@ -445,8 +481,8 @@ function doorway(B, x, z, y, w, h, face, open) {   // अनेक शाखा�
   B.cyl('light', 0.55, 0.62, 0.07, x + face * 0.55, y, z, 24);                       // चंद्रशिळा
 }
 
-function smallShrine(B, sx, sz, face) {   // face: +1 = +x कडे तोंड
-  const y0 = PLAT.h, cx = sx - face * 0.9;
+function smallShrine(B, sx, sz, face, y0 = PLAT.h) {   // face: +1 = +x कडे तोंड
+  const cx = sx - face * 0.9;
   const y = mouldings(B, cx, sz, 2.7, y0, [[0.22, 0.42], [0.1, 0.28, 'light'], [0.3, 0.2, 'band'], [0.14, 0.34, 'dark'], [0.12, 0.14, 'light']]);
   wall(B, cx, sz, 2.7, y, 2.8, face);
   const top = mouldings(B, cx, sz, 2.7, y + 2.8, [[0.16, 0.42, 'light'], [0.14, 0.25, 'dark'], [0.14, 0.38, 'stone']]);
@@ -462,7 +498,7 @@ function smallShrine(B, sx, sz, face) {   // face: +1 = +x कडे तों�
   for (const k of [-1, 1]) collide(sx + face * 0.9, sz + k * 1.15, 0.6, 0.6, y0, y0 + 4);
 }
 
-export function buildWorld(scene) {
+function masonry() {
   const std = (tex, o = {}) => weathered(new THREE.MeshStandardMaterial({ roughness: 0.93, ...tex, ...o }));
   const mats = {   // काळा बेसाल्ट: गडद, थोडा तांबूस-राखाडी
     stone: std(ashlar('#575250', 7)), dark: std(ashlar('#47433f', 9)), light: std(ashlar('#625c58', 5, { lichen: 0.003 })), rubble: std(rough('#4b4744')),
@@ -475,6 +511,15 @@ export function buildWorld(scene) {
     void: new THREE.MeshBasicMaterial({ color: '#0b0705' }),
   };
   mats.path = weathered(new THREE.MeshStandardMaterial({ map: mats.paving.map, normalMap: mats.paving.normalMap, color: new THREE.Color(1.75, 1.55, 1.38), roughness: 1 }), 0.35);
+  return mats;
+}
+
+// Shared stonework for the separate architectural walkthrough.
+export const architecture = { Builder, masonry, collide, pillar, doorway, wall, mouldings,
+  makara, shikhara, tierRoof, smallShrine, gavaksha, bell, gajathara, rectPlan };
+
+export function buildWorld(scene) {
+  const mats = masonry();
   const world = new THREE.Group(); scene.add(world);
   const B = Builder(mats);
 

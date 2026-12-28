@@ -10,7 +10,8 @@ import parvatiGlb from '../assets/models/gabhara_parvati.glb';
 import nandiGlb from '../assets/models/gabhara_nandi.glb';
 import { sfx } from './audio.js';
 
-const Y0 = 2.2;                                   // जगतीची उंची = गाभाऱ्याची फरशी
+let survey = false;
+let Y0 = 2.2;                                   // जगतीची उंची = गाभाऱ्याची फरशी
 const ROOM = { x1: -11.4, x2: -6.4, z: 2.5, h: 4.2 };
 const HALL = { x2: -2.8, z: 1.2, h: 3.1 };        // अंतराळ
 const LINGA = { x: -9.4, z: 0 };
@@ -20,8 +21,8 @@ const BELL = { x: -3.55, z: 0, y: Y0 + 3.1 };
 const voids = [];
 const addVoid = (x1, x2, z1, z2, y1, y2) => voids.push({ x1, x2, z1, z2, y1, y2 });
 let shrines = [];
-function carveInit(list) {
-  shrines = list.map((s) => ({ ...s, face: s.x < 0 ? 1 : -1, fy: Y0 + 0.88 }));
+function carveInit(list, base = Y0) {
+  shrines = list.map((s) => ({ ...s, face: s.x < 0 ? 1 : -1, fy: base + 0.88 }));
   voids.length = 0;
   addVoid(ROOM.x1 - 0.1, ROOM.x2 + 0.1, -ROOM.z - 0.1, ROOM.z + 0.1, Y0, Y0 + ROOM.h + 0.1);
   addVoid(ROOM.x2, -2.5, -HALL.z - 0.1, HALL.z + 0.1, Y0, Y0 + HALL.h + 0.1);
@@ -119,30 +120,32 @@ function interior(G) {
     G.box('stone', 0.12, h, z - HALL.z, x2 + 0.06, Y0, k * (HALL.z + (z - HALL.z) / 2));
   }
   G.box('stone', 0.12, h - HALL.h, HALL.z * 2, x2 + 0.06, Y0 + HALL.h, 0);
-  // थर: पीठ, पट्टे, वरचा कोरीव पट्टा
-  for (const [yy, hh, d, m] of [[0.03, 0.18, 0.16, 'dark'], [0.21, 0.36, 0.09, 'carved'], [0.57, 0.09, 0.15, 'light'], [2.62, 0.1, 0.13, 'light'], [3.2, 0.52, 0.08, 'carved'], [3.72, 0.1, 0.18, 'light'], [3.98, 0.22, 0.28, 'dark']]) {
-    G.box(m, d, hh, z * 2, x1 + d / 2, Y0 + yy, 0);
-    for (const k of [-1, 1]) {
-      G.box(m, w, hh, d, cx, Y0 + yy, k * (z - d / 2));
-      if (yy > HALL.h) G.box(m, d, hh, z * 2, x2 - d / 2, Y0 + yy, 0);
-      else G.box(m, d, hh, z - HALL.z - 0.02, x2 - d / 2, Y0 + yy, k * (HALL.z + (z - HALL.z) / 2));
+  if (!survey) {
+    // थर: पीठ, पट्टे, वरचा कोरीव पट्टा
+    for (const [yy, hh, d, m] of [[0.03, 0.18, 0.16, 'dark'], [0.21, 0.36, 0.09, 'carved'], [0.57, 0.09, 0.15, 'light'], [2.62, 0.1, 0.13, 'light'], [3.2, 0.52, 0.08, 'carved'], [3.72, 0.1, 0.18, 'light'], [3.98, 0.22, 0.28, 'dark']]) {
+      G.box(m, d, hh, z * 2, x1 + d / 2, Y0 + yy, 0);
+      for (const k of [-1, 1]) {
+        G.box(m, w, hh, d, cx, Y0 + yy, k * (z - d / 2));
+        if (yy > HALL.h) G.box(m, d, hh, z * 2, x2 - d / 2, Y0 + yy, 0);
+        else G.box(m, d, hh, z - HALL.z - 0.02, x2 - d / 2, Y0 + yy, k * (HALL.z + (z - HALL.z) / 2));
+      }
     }
+    // अर्धस्तंभ आणि देवकोष्ठ
+    const post = (px, pz) => {
+      G.box('light', 0.36, 0.14, 0.36, px, Y0 + 0.66, pz); G.box('carved', 0.24, 1.75, 0.24, px, Y0 + 0.8, pz);
+      G.box('light', 0.32, 0.12, 0.32, px, Y0 + 2.55, pz); G.box('dark', 0.26, 0.55, 0.26, px, Y0 + 2.72, pz);
+    };
+    for (const k of [-1, 1]) {
+      post(x1 + 0.12, k * (z - 0.12)); post(x2 - 0.12, k * (z - 0.12)); post(x1 + 0.12, k * 1.05); post(cx - 1.05, k * (z - 0.12)); post(cx + 1.05, k * (z - 0.12));
+    }
+    const niche = (nx, nz, ax) => {      // ax: भिंत x अक्षाला लंब
+      const bw = (W, H, D, px, py, pz, m) => G.box(m, ax ? D : W, H, ax ? W : D, px, py, pz);
+      bw(0.78, 1.3, 0.09, nx, Y0 + 1.0, nz, 'panel');
+      for (const k of [-1, 1]) bw(0.12, 1.44, 0.17, nx + (ax ? 0 : k * 0.46), Y0 + 0.94, nz + (ax ? k * 0.46 : 0), 'light');
+      bw(1.2, 0.1, 0.24, nx, Y0 + 2.34, nz, 'light'); bw(0.92, 0.08, 0.2, nx, Y0 + 2.44, nz, 'dark'); bw(0.6, 0.08, 0.17, nx, Y0 + 2.52, nz, 'dark'); bw(1.06, 0.1, 0.22, nx, Y0 + 0.86, nz, 'light');
+    };
+    niche(x1 + 0.05, 0, true); niche(cx, -z + 0.05, false); niche(cx, z - 0.05, false);
   }
-  // अर्धस्तंभ आणि देवकोष्ठ
-  const post = (px, pz) => {
-    G.box('light', 0.36, 0.14, 0.36, px, Y0 + 0.66, pz); G.box('carved', 0.24, 1.75, 0.24, px, Y0 + 0.8, pz);
-    G.box('light', 0.32, 0.12, 0.32, px, Y0 + 2.55, pz); G.box('dark', 0.26, 0.55, 0.26, px, Y0 + 2.72, pz);
-  };
-  for (const k of [-1, 1]) {
-    post(x1 + 0.12, k * (z - 0.12)); post(x2 - 0.12, k * (z - 0.12)); post(x1 + 0.12, k * 1.05); post(cx - 1.05, k * (z - 0.12)); post(cx + 1.05, k * (z - 0.12));
-  }
-  const niche = (nx, nz, ax) => {      // ax: भिंत x अक्षाला लंब
-    const bw = (W, H, D, px, py, pz, m) => G.box(m, ax ? D : W, H, ax ? W : D, px, py, pz);
-    bw(0.78, 1.3, 0.09, nx, Y0 + 1.0, nz, 'panel');
-    for (const k of [-1, 1]) bw(0.12, 1.44, 0.17, nx + (ax ? 0 : k * 0.46), Y0 + 0.94, nz + (ax ? k * 0.46 : 0), 'light');
-    bw(1.2, 0.1, 0.24, nx, Y0 + 2.34, nz, 'light'); bw(0.92, 0.08, 0.2, nx, Y0 + 2.44, nz, 'dark'); bw(0.6, 0.08, 0.17, nx, Y0 + 2.52, nz, 'dark'); bw(1.06, 0.1, 0.22, nx, Y0 + 0.86, nz, 'light');
-  };
-  niche(x1 + 0.05, 0, true); niche(cx, -z + 0.05, false); niche(cx, z - 0.05, false);
   // विताण: वर्तुळे आणि लोंबते पद्म
   G.box('dark', w + 0.24, 0.12, z * 2 + 0.24, cx, Y0 + h, 0);
   for (let i = 0; i < 4; i++) G.add('carved', new THREE.TorusGeometry(2.1 - i * 0.48, 0.11, 6, i % 2 ? 8 : 24), LINGA.x + 0.5, Y0 + h - 0.02 - i * 0.015, 0, 0, Math.PI / 2);
@@ -193,7 +196,7 @@ function makeFx() {
   glow.frustumCulled = false; group.add(glow);
   // दिव्यांचा प्रकाश (सावल्या नाहीत: phone साठी हलके)
   for (const [x, y, z, i, d] of [[-10.4, Y0 + 2.1, 1.1, 12, 5.5], [-8.1, Y0 + 2.45, -0.8, 11, 5.8]]) {
-    const l = new THREE.PointLight('#ff9840', i, d, 1.7); l.position.set(x, y, z); group.add(l); lamps.push({ l, base: i, seed: x });
+    const l = new THREE.PointLight(survey ? '#ffe5c4' : '#ff9840', i, d, 1.7); l.position.set(x, y, z); group.add(l); lamps.push({ l, base: i, seed: x });
   }
   // अभिषेक: कलशातून थेंब, लिंगावर तरंग, प्रणालातून धार
   const water = new THREE.MeshStandardMaterial({ color: '#cfe8ff', roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.8, emissive: '#35506a' });
@@ -221,6 +224,14 @@ function place(models) {
   for (const [x, z] of SAMAI) put(shiva.samai, 0.45, x, Y0 + 0.02, z, E, 1.1);
   bell = put(shiva.ghanta, 0.7, BELL.x, BELL.y, BELL.z, E, 1.0);
   bell.rotation.order = 'ZYX';
+  if (survey) {
+    const basalt = new THREE.MeshStandardMaterial({ color:'#948474',roughness:.94 });
+    for (const [x,z,angle] of [[5.97,0,E],[.5,5.47,0],[.5,-5.47,Math.PI]]) {
+      const relief = put(ganesh.ganesh,.68,x,Y0+2.245,z,angle,.29,true);
+      relief.scale.z *= .55;
+      relief.traverse(m=>{if(m.isMesh)m.material=basalt});
+    }
+  }
   const M = { ganesh: [ganesh.ganesh, 1.14], vishnu: [vishnu.vishnu, 1.0], surya: [surya.surya, 0.98], parvati: [parvati.parvati, 1.03] };
   for (const s of shrines) put(M[s.id][0], 1.0, s.x - s.face * 0.12, s.fy + 0.01, s.z, s.face * E, M[s.id][1], false, s.id === 'ganesh' ? 0.22 : 0.48);
   if (nandiAt) put(nandi.nandi, 0.95, ...nandiAt, -E, 1.16, true);    // पश्चिमेला, शिवलिंगाकडे तोंड
@@ -234,7 +245,18 @@ const free = (x, y, z) => y > Y0 + 0.35 && ZONES.some((q) => x >= q[0] && x <= q
 
 export const sanctum = {
   voids: () => voids,
-  init(list) { carveInit(list); },
+  init(list, surveyBase) {
+    if (surveyBase !== undefined) {
+      survey = true;
+      Y0 = surveyBase + 1.52;
+      BELL.y = Y0 + 3.1;
+      // Plan XLVII. The tour and game run in separate documents.
+      Object.assign(ROOM, { x1:-10.53, x2:-7.45, z:1.48 });
+      LINGA.x = -9.1;
+      SAMAI.length = 0;
+    }
+    carveInit(list, surveyBase);
+  },
   mats: makeMats,
   // world.js मधून: आतील अस्तर, colliders, मॉडेल
   build(G, scene, collide) {
@@ -257,7 +279,7 @@ export const sanctum = {
     }
     makeFx();
     scene.add(group);
-    Promise.all([shivaGlb, ganeshGlb, vishnuGlb, suryaGlb, parvatiGlb, nandiGlb].map(parse)).then(place).catch((e) => console.error('गाभारा मॉडेल:', e));
+    this.ready = Promise.all([shivaGlb, ganeshGlb, vishnuGlb, suryaGlb, parvatiGlb, nandiGlb].map(parse)).then(place).catch((e) => console.error('गाभारा मॉडेल:', e));
   },
   // अंतराळाच्या बाहेरील दर्शनी भिंत (बाहेरच्या दगडात)
   front(B) {

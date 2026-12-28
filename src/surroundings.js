@@ -50,7 +50,7 @@ function weather(g, moss) {
   return g;
 }
 
-export function buildSurroundings(world, collide, time, small) {
+export function buildSurroundings(world, collide, time, small, game = true) {
   const rock = rough('#6b5c50');
   const mats = {
     wall: new THREE.MeshStandardMaterial({ ...rock, vertexColors: true, roughness: 0.96 }),
@@ -129,19 +129,21 @@ export function buildSurroundings(world, collide, time, small) {
   }
 
   // ---------- दक्षिणेचे प्रवेशद्वार ----------
-  const iron = C('#2e332f');
-  for (const x of [-2.5, 5.5]) post(x, 37.2, 3.4);
-  B.box(mats.metal, 8.2, 0.14, 0.14, 1.5, 4.25, 37.2, 0, iron); B.box(mats.metal, 8.2, 0.14, 0.14, 1.5, 5.15, 37.2, 0, iron);
-  for (const x of [-2.5, 5.5]) B.box(mats.metal, 0.12, 1.4, 0.12, x, 3.9, 37.2, 0, iron);
-  for (const [x0, ry] of [[-1.95, 1.15], [4.95, Math.PI - 1.15]]) {   // उघडलेली फाटके (आतल्या बाजूला)
-    const c = Math.cos(ry), s = Math.sin(ry);
-    for (let u = 0.1; u < 2.4; u += 0.24) B.box(mats.metal, 0.05, 2.1, 0.05, x0 + c * u, 0.1, 37.2 - s * u, ry, iron);
-    for (const y of [0.3, 1.9]) B.box(mats.metal, 2.4, 0.07, 0.06, x0 + c * 1.2, y, 37.2 - s * 1.2, ry, iron);
-  }
-  for (const [x1, x2] of [[-20, -3.1], [6.1, 23]]) {
-    for (let x = x1; x < x2; x += 0.3) B.box(mats.metal, 0.045, 1.25, 0.045, x, 0, 37.2, 0, iron);
-    for (const y of [0.28, 1.08]) B.box(mats.metal, x2 - x1, 0.07, 0.07, (x1 + x2) / 2, y, 37.2, 0, iron);
-    collide((x1 + x2) / 2, 37.2, x2 - x1, 0.2, 0, 1.25);
+  if (game) {
+    const iron = C('#2e332f');
+    for (const x of [-2.5, 5.5]) post(x, 37.2, 3.4);
+    B.box(mats.metal, 8.2, 0.14, 0.14, 1.5, 4.25, 37.2, 0, iron); B.box(mats.metal, 8.2, 0.14, 0.14, 1.5, 5.15, 37.2, 0, iron);
+    for (const x of [-2.5, 5.5]) B.box(mats.metal, 0.12, 1.4, 0.12, x, 3.9, 37.2, 0, iron);
+    for (const [x0, ry] of [[-1.95, 1.15], [4.95, Math.PI - 1.15]]) {   // उघडलेली फाटके (आतल्या बाजूला)
+      const c = Math.cos(ry), s = Math.sin(ry);
+      for (let u = 0.1; u < 2.4; u += 0.24) B.box(mats.metal, 0.05, 2.1, 0.05, x0 + c * u, 0.1, 37.2 - s * u, ry, iron);
+      for (const y of [0.3, 1.9]) B.box(mats.metal, 2.4, 0.07, 0.06, x0 + c * 1.2, y, 37.2 - s * 1.2, ry, iron);
+    }
+    for (const [x1, x2] of [[-20, -3.1], [6.1, 23]]) {
+      for (let x = x1; x < x2; x += 0.3) B.box(mats.metal, 0.045, 1.25, 0.045, x, 0, 37.2, 0, iron);
+      for (const y of [0.28, 1.08]) B.box(mats.metal, x2 - x1, 0.07, 0.07, (x1 + x2) / 2, y, 37.2, 0, iron);
+      collide((x1 + x2) / 2, 37.2, x2 - x1, 0.2, 0, 1.25);
+    }
   }
 
   // ---------- पडक्या जुन्या वास्तू (तटबंदीबाहेर) ----------
@@ -170,26 +172,29 @@ export function buildSurroundings(world, collide, time, small) {
   bench(31, 6.6, Math.PI); bench(36.5, -6.6, 0); bench(47, 6.6, Math.PI); bench(8.4, 24, -Math.PI / 2); bench(53, -8.5, Math.PI / 2);
 
   // ---------- फलक ----------
-  const board = (lines, bg, fg, w, h) => {
-    const c = canvas(1024, Math.round((1024 * h) / w)), g = c.getContext('2d');
-    g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height); g.strokeStyle = fg; g.lineWidth = 10; g.strokeRect(20, 20, c.width - 40, c.height - 40);
-    g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
-    const total = lines.reduce((a, [, s]) => a + s * 1.5, 0); let y = (c.height - total) / 2;
-    for (const [text, size] of lines) { g.font = `bold ${size}px "Noto Sans Devanagari","Nirmala UI","Mangal",sans-serif`; g.fillText(text, 512, y + size * 0.75, 940); y += size * 1.5; }
-    return texture(c, false);
-  };
-  const sign = (tex, x, z, ry, w, h, base) => {
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55 }));
-    const c = Math.cos(ry), s = Math.sin(ry); face.position.set(x + s * 0.045, base + h / 2, z + c * 0.045); face.rotation.y = ry; face.receiveShadow = true; world.add(face);
-    B.box(mats.paint, w + 0.1, h + 0.1, 0.06, x, base - 0.05, z, ry, C('#d9d6cd'));
-    for (const k of [-1, 1]) B.cyl(mats.metal, 0.05, 0.05, base + 0.1, x + c * k * w * 0.4, 0, z - s * k * w * 0.4, 8, 0, C('#8b9096'));
-    const flip = Math.abs(s) > 0.7; collide(x, z, flip ? 0.25 : w, flip ? w : 0.25, 0, base + h);
-  };
-  sign(board([['भारतीय पुरातत्त्व सर्वेक्षण', 70], ['संरक्षित स्मारक', 104], ['गोंदेश्वर मंदिर समूह, सिन्नर', 62], ['हे स्मारक राष्ट्रीय महत्त्वाचे म्हणून घोषित आहे.', 40], ['यास हानी पोहोचविणे हा दंडनीय अपराध आहे.', 40], ['कृपया परिसर स्वच्छ ठेवा.', 40]], '#0d3f86', '#ffffff', 2.6, 1.7), -6.4, 27, 0, 2.6, 1.7, 0.95);
-  sign(board([['श्री गोंदेश्वर मंदिर', 96], ['काळ: ११वे–१२वे शतक (यादवकालीन)', 50], ['शैली: भूमिज  •  रचना: शैव पंचायतन', 50], ['मुख्य शिवमंदिर व चार उपमंदिरे:', 46], ['गणेश • विष्णू • सूर्य • पार्वती', 46], ['दगड: काळा बेसाल्ट', 46]], '#efe6d2', '#4a2a12', 2.2, 1.5), 9.4, 27, 0, 2.2, 1.5, 0.75);
-  // प्रवेशद्वारावरील पाटी (बाहेरून आणि आतून)
-  const gate = board([['गोंदेश्वर मंदिर प्रवेशद्वार', 92]], '#e56a12', '#fff7d6', 7.2, 0.82);
-  for (const k of [-1, 1]) { const face = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 0.82), new THREE.MeshStandardMaterial({ map: gate, roughness: 0.6 })); face.position.set(1.5, 4.74, 37.2 + k * 0.09); face.rotation.y = k < 0 ? Math.PI : 0; world.add(face); }
+  if (game) {
+    const board = (lines, bg, fg, w, h) => {
+      const c = canvas(1024, Math.round((1024 * h) / w)), g = c.getContext('2d');
+      g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height); g.strokeStyle = fg; g.lineWidth = 10; g.strokeRect(20, 20, c.width - 40, c.height - 40);
+      g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
+      const total = lines.reduce((a, [, s]) => a + s * 1.5, 0); let y = (c.height - total) / 2;
+      for (const [text, size] of lines) { g.font = `bold ${size}px "Noto Sans Devanagari","Nirmala UI","Mangal",sans-serif`; g.fillText(text, 512, y + size * 0.75, 940); y += size * 1.5; }
+      return texture(c, false);
+    };
+    const sign = (tex, x, z, ry, w, h, base) => {
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55 }));
+      const c = Math.cos(ry), s = Math.sin(ry); face.position.set(x + s * 0.045, base + h / 2, z + c * 0.045); face.rotation.y = ry; face.receiveShadow = true; world.add(face);
+      B.box(mats.paint, w + 0.1, h + 0.1, 0.06, x, base - 0.05, z, ry, C('#d9d6cd'));
+      for (const k of [-1, 1]) B.cyl(mats.metal, 0.05, 0.05, base + 0.1, x + c * k * w * 0.4, 0, z - s * k * w * 0.4, 8, 0, C('#8b9096'));
+      const flip = Math.abs(s) > 0.7; collide(x, z, flip ? 0.25 : w, flip ? w : 0.25, 0, base + h);
+    };
+    sign(board([['भारतीय पुरातत्त्व सर्वेक्षण', 70], ['संरक्षित स्मारक', 104], ['गोंदेश्वर मंदिर समूह, सिन्नर', 62], ['हे स्मारक राष्ट्रीय महत्त्वाचे म्हणून घोषित आहे.', 40], ['यास हानी पोहोचविणे हा दंडनीय अपराध आहे.', 40], ['कृपया परिसर स्वच्छ ठेवा.', 40]], '#0d3f86', '#ffffff', 2.6, 1.7), -6.4, 27, 0, 2.6, 1.7, 0.95);
+    sign(board([['श्री गोंदेश्वर मंदिर', 96], ['काळ: ११वे–१२वे शतक (यादवकालीन)', 50], ['शैली: भूमिज  •  रचना: शैव पंचायतन', 50], ['मुख्य शिवमंदिर व चार उपमंदिरे:', 46], ['गणेश • विष्णू • सूर्य • पार्वती', 46], ['दगड: काळा बेसाल्ट', 46]], '#efe6d2', '#4a2a12', 2.2, 1.5), 9.4, 27, 0, 2.2, 1.5, 0.75);
+    // प्रवेशद्वारावरील पाटी (बाहेरून आणि आतून)
+    const gate = board([['गोंदेश्वर मंदिर प्रवेशद्वार', 92]], '#e56a12', '#fff7d6', 7.2, 0.82);
+    for (const k of [-1, 1]) { const face = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 0.82), new THREE.MeshStandardMaterial({ map: gate, roughness: 0.6 })); face.position.set(1.5, 4.74, 37.2 + k * 0.09); face.rotation.y = k < 0 ? Math.PI : 0; world.add(face); }
+  }
+
   // कचरापेट्या
   for (const [x, z] of [[33, 6.8], [39, -6.8], [53, 7.5], [-3.8, 33]]) { B.cyl(mats.paint, 0.26, 0.21, 0.75, x, 0, z, 10, 0, C('#2f7d4a')); B.cyl(mats.paint, 0.29, 0.29, 0.07, x, 0.75, z, 10, 0, C('#245c38')); collide(x, z, 0.5, 0.5, 0, 0.8); }
 
