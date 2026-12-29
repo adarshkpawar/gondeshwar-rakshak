@@ -2,22 +2,20 @@
 // intentionally distinct. XLVII gives the plan and XLIX the section.
 import * as T from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { architecture as A, colliders } from '../src/world.js';
+import { architecture as A, colliders, SHRINES as shrines, PLAT, bindTerrain } from '../src/world.js';
 import { buildNature } from '../src/nature.js';
 import { makeFlag } from '../src/surroundings.js';
+import { eastGate } from '../src/east-gate.js';
 import { sanctum } from '../src/sanctum.js';
 import pillarFile from './pillar.glb';
 import stoneFile from './materials/rock_face_03_diff_1k.jpg';
 import grainFile from './materials/rock_face_03_nor_gl_1k.jpg';
 
 // Scale from the south elevation, excluding the pole and the detached crown.
-export const base = 1.8, towerRise = 15.1, stature = 1.70;
+export const base = PLAT.h, towerRise = 15.1, stature = 1.70;
 const floor = base+1.52, cx = .5, PI = Math.PI;
 const {collide} = A;
-export const shrines = [
-  {id:'parvati',x:-14.9,z:-11.15}, {id:'ganesh',x:-14.9,z:11.15},
-  {id:'surya',x:14.9,z:-11.15}, {id:'vishnu',x:14.9,z:11.15}
-];
+export {shrines};
 const landings = [], steps = [];
 function block(B,x,z,w,d,y,h,m='stone') {
   B.box(m,w,h,d,x,y,z);
@@ -350,6 +348,12 @@ async function finishStone(mats) {
 }
 
 export async function construct(scene) {
+  const world = makeTemple(scene);
+  await world.ready;
+  return world;
+}
+export function makeTemple(scene,game=false) {
+  bindTerrain(level);
   const mats=A.masonry(), B=A.Builder(mats), group=new T.Group();
   scene.add(group);
   for(const [name,m] of Object.entries(mats))m.name=name;
@@ -361,6 +365,7 @@ export async function construct(scene) {
     stair(B,.5,k*14.48,0,k,4.4,2.48,base,.04,8);
     stair(B,k*19.05,0,k,0,4,2.48,base,.04,8);
   }
+  eastGate(B,A,collide,stair,pad);
   gateway(B);
   const flag=sanctuary(B,mats,group);
   hall(B);nandi(B);
@@ -372,14 +377,28 @@ export async function construct(scene) {
   for(const {x,z} of shrines) {
     const f=-Math.sign(x);
     A.smallShrine(small,x,z,f,base);
+    landings.push({x:x-f*.52,z,w:2.7,d:1.56,top:base+.88});
     pad(small,x+f*1.66,z,1.74,3.12,base,base+.88);
     stair(small,x+f*2.53,z,f,0,1.4,1.42,base+.88,base,5);
   }
   B.finish(group);small.finish(corners);
   const outdoors=new T.Group();
   scene.add(outdoors);
-  const nature=buildNature(scene,outdoors,collide,(x,z)=>Math.abs(x)<23.6 && Math.abs(z)<18.6,true);
-  nature.sky.visible=false;
-  await Promise.all([columns(group,await stone),sanctum.ready]);
-  return {group,nature,update(t,dt,comparing){corners.visible=outdoors.visible=!comparing;nature.update(t);sanctum.update(t,dt);flag.update(t)}};
+  const nature=buildNature(scene,outdoors,collide,(x,z)=>Math.abs(x)<23.6 && Math.abs(z)<18.6,true,game);
+  nature.sky.visible=game;
+  const ready=Promise.all([stone.then(m=>columns(group,m)),sanctum.ready]);
+  const topY=base+towerRise;
+  const kalash=new T.Group(), roof=new T.Group();
+  if(game){
+    group.add(kalash,roof);
+    kalash.position.set(-9,topY-.1,0);
+    kalash.visible=false;
+    flag.mesh.position.y+=1.11;
+    const pole=new T.Mesh(new T.CylinderGeometry(.023,.029,1.32,10),mats.dark);
+    pole.position.set(-9,topY+2.57,0);
+    group.add(pole);
+    const fill=new T.PointLight('#ffd6a2',6,7,1.7);
+    fill.position.set(.5,6.14,0);group.add(fill);
+  }
+  return {group,nature,ready,topY,kalash,roof,light:nature.light,update(t,dt,comparing=false){corners.visible=outdoors.visible=!comparing;nature.update(t);sanctum.update(t,dt);flag.update(t)}};
 }

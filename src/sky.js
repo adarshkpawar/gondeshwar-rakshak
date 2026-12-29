@@ -32,7 +32,7 @@ export function buildSky(time, noise, light) {
     side: THREE.BackSide, depthWrite: false, fog: false,
     uniforms: { time, noise: { value: noise }, ...light.uniforms },
     vertexShader: 'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+position,1.);}',
-    fragmentShader: `uniform float time;${atmosphere}
+    fragmentShader: `uniform float time,storm;${atmosphere}
 uniform sampler2D noise;varying vec3 v;
 float dens(vec2 p){ return texture2D(noise,p).r*0.86+texture2D(noise,p*2.6+vec2(0.31,0.57)+time*0.0011).g*0.14; }
 void main(){
@@ -63,6 +63,15 @@ void main(){
  float disc=1.-smoothstep(.012,.015,length(d-sunDir));
  col+=disc*mix(vec3(3.,2.,1.),vec3(.68,.76,.9),night)*(1.-cover*.84);
  col+=(texture2D(noise,d.xz*7.).g-.5)*.006;
+ if(storm>0.){
+   vec2 w=d.xz/(up+.18)*.16+time*vec2(.005,-.002);
+   float low=dens(w), high=dens(w*.65-vec2(time*.004,0.));
+   float density=.55*low+.38*high+.07*dens(w*4.);
+   float edge=smoothstep(.12,.6,low-dens(w+.041));
+   vec3 scud=mix(vec3(.093,.121,.188),vec3(.008,.009,.021),smoothstep(.29,.72,density));
+   scud+=vec3(.046,.051,.08)*edge;
+   col=mix(col,mix(vec3(.022,.029,.056),scud,smoothstep(-.03,.13,d.y)),storm);
+ }
  gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>
 }`,

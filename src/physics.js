@@ -6,23 +6,16 @@ import { potAssets } from './props.js';
 // ---------- जमीन आणि टक्कर ----------
 export const STEP = 0.45;   // एवढ्या उंचीपर्यंतचा अडथळा पाऊल टाकून चढता येतो
 const clamp = THREE.MathUtils.clamp;
-const EDGE = 0.45;          // जगतीचे थर बाहेर आलेले आहेत; खालून चालताना त्यात शिरू नये
+const EDGE = 0.19;          // जगतीचे थर बाहेर आलेले आहेत; खालून चालताना त्यात शिरू नये
 
 function onStairs(x, z) {
   for (const s of STAIRS) if (x >= s.x1 && x <= s.x2 && z >= s.z1 && z <= s.z2) return s;
   return null;
 }
-// दिसणारी पायरी (पाऊल ठेवण्यासाठी): groundHeight हा सरळ उतार आहे, ही त्याची पायऱ्यांची आवृत्ती
-export function floorY(x, z) {
-  const g = groundHeight(x, z), s = g > 0 && g < PLAT.h && onStairs(x, z);
-  if (!s) return g;
-  const n = s.steps || 10;
-  return (Math.ceil((g / PLAT.h) * n - 1e-4) * PLAT.h) / n;
-}
-// शरीराचा तळ: पायऱ्यांवर गुळगुळीत उतार, आणि लहान अडथळ्यावर (STEP पर्यंत) चढणे
+// The shared temple now supplies the individual step heights.
+export const floorY = (x,z)=>groundHeight(x,z);
 export function standY(x, z, y) {
   let g = groundHeight(x, z);
-  if (g > 0 && g < PLAT.h && onStairs(x, z)) g = Math.min(PLAT.h, g + 0.09);
   for (const c of colliders) if (c.y2 > g && c.y2 <= y + STEP && x > c.x1 && x < c.x2 && z > c.z1 && z < c.z2) g = c.y2;
   return g;
 }
@@ -69,7 +62,8 @@ export function move(pos, dx, dz, r, climb = 0.65) {
       if (!ok()) { pos.x = px; pos.z = tz; if (!ok()) pos.z = pz; }
     }
   }
-  const far = Math.hypot(pos.x, pos.z); if (far > 55) { pos.x *= 55 / far; pos.z *= 55 / far; }
+  const far = Math.hypot(pos.x, pos.z); const limit = pos.x>42 ? Math.min(106,55+(pos.x-42)*4) : pos.z>0 ? 55+27*Math.min(1,pos.z/45) : 55;
+  if (far > limit) { pos.x *= limit/far; pos.z *= limit/far; }
   return Math.hypot(pos.x - ox, pos.z - oz) > 1e-4;
 }
 // पात्राच्या निर्देशांकातील बिंदूखालील पायरी (पायांच्या IK साठी, rig मापात)
@@ -93,7 +87,7 @@ export class Physics {
     const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(210,195,170,.75)'); gr.addColorStop(1, 'rgba(210,195,170,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
     this.dustTex = new THREE.CanvasTexture(c);
     // मुखमंडपांच्या प्रवेशातील पितळी घंटा: [x, z, तुळईची उंची]
-    for (const [x, z] of [[9.3, 0], [2, 7.3], [2, -7.3]]) this.addBell(x, z, PLAT.h + 3.6);
+    for (const [x, z] of [[7.75, 0], [.5, 7.31], [.5, -7.31]]) this.addBell(x,z,6.26,5.34);
   }
   addBell(x, z, top, bottom = PLAT.h + 2.12) {
     const brass = this.brass ||= new THREE.MeshStandardMaterial({ color: '#c7922e', metalness: 0.9, roughness: 0.34, side: THREE.DoubleSide });
@@ -112,7 +106,7 @@ export class Physics {
   resetPots() {
     for (const p of this.pots) this.scene.remove(p.mesh);
     this.pots = [];
-    for (const [x, z] of [[17.6, 8], [17.6, 9], [-17.3, 4], [-17.3, -4], [-16.8, -5], [8, 13], [8.9, 13], [-8, 13], [-8, -13], [9, -13], [17.6, -7], [6.5, 6.4], [-5, -7], [24, 6], [24, -6]]) {
+    for (const [x, z] of [[17.6, 8], [15.5, 8.3], [-17.3, 4], [-17.3, -4], [-16.8, -5], [8, 13], [8.9, 13], [-8, 13], [-8, -13], [9, -13], [17.6, -7], [6.5, 6.4], [-5, -7], [24, 6], [24, -6]]) {
       const m = new THREE.Mesh(this.potGeo, this.clay); m.position.set(x, groundHeight(x, z) + 0.27, z); m.castShadow = true; this.scene.add(m);
       this.pots.push({ mesh: m, x, z, y: groundHeight(x, z), vx: 0, vy: 0, vz: 0, tilt: 0, tv: 0, ax: 1, az: 0, awake: false });
     }

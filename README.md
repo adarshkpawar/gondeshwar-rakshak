@@ -1,7 +1,8 @@
 # 🛕 गोंदेश्वर रक्षक (Gondeshwar Rakshak)
 
-**[गोंदेश्वर मंदिर सफर · Temple walk](tour/README.md)** — [tour/index.html](tour/index.html) डाउनलोड करून ब्राउझरमध्ये उघडा. २० ठिकाणी मराठी ध्वनिमार्गदर्शन, मराठी आणि इंग्रजी मजकूर व माणसाच्या उंचीशी तुलना करणारे दृश्य उपलब्ध आहे.
+**[खेळ सुरू करा](https://adarshkpawar.github.io/gondeshwar-rakshak/)** · **[गोंदेश्वर मंदिर सफर](https://adarshkpawar.github.io/gondeshwar-rakshak/tour/)** · [मंदिराची मापे व संदर्भ](tour/README.md)
 
+The game and guided walk share the same temple model. The east gate uses the supplied photographs as a reference for its open circular roof, recessed stone panels and entrance steps. Its dimensions are estimates. The village, tunnel, climb and battles are fictional. The game includes an original Indian instrumental score and generated thunder, water and weapon effects. Dialogue uses synthesized Marathi voices.
 
 सिन्नर (नाशिक) येथील **गोंदेश्वर मंदिर** परिसरात घडणारा 3D अ‍ॅक्शन गेम. तमासुराच्या सावली सेनेने शिखरावरचा सुवर्ण कलश चार तुकड्यांत तोडला आहे. चार उपमंदिरांतून तुकडे परत आणा, तमासुराला हरवा आणि कलश पुन्हा शिखरावर बसवा. *(कथा पूर्णपणे काल्पनिक आहे.)*
 
@@ -18,7 +19,9 @@
 | कॅमेरा | mouse | स्क्रीन ओढा |
 | वार (३ चा combo) | Click / J | ⚔️ |
 | गदा / तलवार / भाला | 1 / 2 / 3 किंवा E | शस्त्राचे बटण |
-| बेलपत्र तोडणे | F | बेलपत्र घ्या |
+| बेलपत्र, शिडी, भुयार किंवा गुहेतील घंटा | F | दिसणारे बटण दाबा |
+| शिडी चढणे किंवा उतरणे | W / S | joystick वर किंवा खाली |
+| मोठा नकाशा | Tab | नकाशावर टॅप करा |
 | उडी / गुंडाळी | Space / Shift | ⤴ / 🌀 |
 | त्रिशूळ तेज (पिवळी पट्टी भरल्यावर) | Right-click / Q | 🔱 |
 | थांबा / आवाज | P / M | 🔊 |
@@ -27,13 +30,15 @@
 
 नकाशात वरची दिशा उत्तर आहे. निळा बाण तुमची दिशा, पिवळा ठिपका पुढचे उद्दिष्ट, लाल ठिपके शत्रू आणि हिरवे ठिपके बेलाची झाडे दाखवतात.
 
+- पूर्व दरवाजातून बाहेर जा आणि घाटाच्या पायऱ्या उतरा. खोल पाण्यात पात्र आपोआप पोहते. किनाऱ्याकडे वळून परत या.
+- मुख्य मंदिराच्या पश्चिमेला शिखरावर जाण्याची गुप्त वाट आहे. गावच्या गुहेत तीन घंटा शोधा.
 - तिसऱ्या अध्यायात पश्चिमेकडच्या तीन बेलांच्या झाडांजवळ जा. प्रत्येक झाडाच्या दोन्ही बाजूंना एकेक बेलपत्र आहे. पानाजवळ थांबा आणि ते तोडा.
-- चौथ्या अध्यायात आधी दक्षिण दरवाजाजवळून रंग आणा. मग पार्वती मंदिरासमोर रांगोळीचे आठ ठिपके भरा.
+- चौथ्या अध्यायात आधी दक्षिण दरवाजापलीकडच्या गावातील बाजारातून रंग आणा. मग पार्वती मंदिरासमोर रांगोळीचे आठ ठिपके भरा.
 - गदेचा वार जोरदार आहे. तलवारीने भराभर वार करता येतात. भाल्याने दूरच्या शत्रूवर नेम धरता येतो.
 
 ### चित्राची गुणवत्ता
 
-मुख्य पडद्यावर **चांदणी रात्र** निवडल्यास संपूर्ण खेळ रात्री खेळता येतो. इतर वेळी कथेनुसार प्रकाश बदलतो. रात्रीच्या प्रतिबिंबांसाठी बनवलेला HDR नकाशा संगणकावर तयार होतो. मंदिरावरच्या दगडांच्या उठावासाठी आणि खरखरीतपणासाठी स्वतंत्र टेक्स्चर वापरले आहेत.
+मुख्य पडद्यावर **रात्रीची झलक** निवडून रात्रीचे दृश्य पाहा. कळस चोरीला गेल्यावर आकाशात काळे ढग दाटतात. तमासुराला हरवल्यावरच पहाट होते. रात्रीच्या प्रतिबिंबांसाठी बनवलेला HDR नकाशा संगणकावर तयार होतो. मंदिरावरच्या दगडांच्या उठावासाठी आणि खरखरीतपणासाठी स्वतंत्र टेक्स्चर वापरले आहेत.
 
 | ग्राफिक्स | सावल्या | तपशील |
 |---|---|---|
@@ -44,7 +49,7 @@
 खेळताना फ्रेम रेटनुसार चित्राचे रिझोल्यूशन बदलते. चित्र अडखळत असल्यास मुख्य पडद्यावर गुणवत्ता कमी करा.
 
 ## GitHub Pages वर online
-Repository → **Settings → Pages → Deploy from a branch → `main` / `(root)`**.
+GitHub Pages वर `main` मधील `index.html` प्रकाशित होते. बदल केल्यावर `npm run build` आणि `npm run tour` चालवा आणि दोन्ही HTML फाइल commit करा.
 (Free account वर Pages साठी repository **public** असावी लागते; तेव्हा `assets/characters` मधील चित्रेही सर्वांना दिसतील.)
 
 ## स्वतःचे पात्र
@@ -57,7 +62,7 @@ npm run build
 ```
 
 ## रचना
-`src/world.js` मंदिर · `src/sanctum.js` गाभारा व मूर्ती · `src/nature.js`, `src/surroundings.js`, `src/landscape.js`, `src/lake.js` परिसर · `src/human.js`, `src/chars.js` पात्रे व शत्रू · `src/physics.js` हालचाल व टक्कर · `src/props.js` वस्तू · `src/story.js` कथा · `src/game.js` खेळ · `src/audio.js` आवाज · `src/template.html` UI
+`tour/structure.js` व `src/world.js` मंदिर · `src/east-gate.js` पूर्वद्वार · `src/village.js` गाव · `src/passage.js` गुप्त वाट · `src/swim.js` पोहणे · `src/sanctum.js` गाभारा व मूर्ती · `src/nature.js`, `src/surroundings.js`, `src/landscape.js`, `src/lake.js` परिसर · `src/human.js`, `src/chars.js` पात्रे व शत्रू · `src/physics.js` हालचाल व टक्कर · `src/props.js` वस्तू · `src/story.js` कथा · `src/game.js` खेळ · `src/audio.js` आवाज · `src/template.html` UI
 
 `assets/models/` मधील 3D मॉडेल `tools/blender/` मधील scripts ने Blender वापरून बनवली आहेत.
 
@@ -78,4 +83,16 @@ npm run build
 
 ## चाचणी
 
-`npm ci` आणि `npm run build` नंतर Python Playwright आणि Chromium असलेल्या संगणकावर `python3 tools/smoke.py` चालवा. ही चाचणी संवादाचा आवाज, शस्त्रबदल, पाचही अध्यायांतील कामे आणि शेवटचा विजय तपासते. पात्र थेट उद्दिष्टांजवळ नेले जाते आणि लढाया चाचणीसाठी असलेल्या शॉर्टकटने संपवल्या जातात.
+With Chromium on PATH and Python Playwright installed, run the following from the repository root.
+
+```bash
+npm ci
+INSPECT=1 npm run build
+python3 tools/smoke.py
+INSPECT=1 npm run tour
+python3 tools/tour_smoke.py
+npm run build
+npm run tour
+```
+
+The game test walks through all four shrine doors, the southern village route and the eastern gate, swims out and back, and checks the hidden passage. It jumps between mission locations and clears the first four chapters' enemy waves with a test shortcut. The final fight uses ordinary spear attacks. The last two build commands remove inspection controls before publication.

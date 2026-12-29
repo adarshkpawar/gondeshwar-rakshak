@@ -3,36 +3,30 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ashlar, rough, paving, frieze, panel, lozenge, arches, ornament, weathered } from './textures.js';
-import { buildNature } from './nature.js';
-import { makeFlag } from './surroundings.js';
+import { lakeGround } from './lake.js';
 import { sanctum } from './sanctum.js';
 
-export const PLAT = { x: 19, z: 14.5, h: 2.2 };
-export const STAIRS = [
-  { x1: 19, x2: 22.8, z1: -3, z2: 3, axis: 'x', dir: 1, foot: [23.8, 0], top: [17.5, 0] },
-  { x1: -2, x2: 5, z1: 14.5, z2: 18.3, axis: 'z', dir: 1, foot: [1.5, 19.3], top: [1.5, 13] },
-  { x1: -2, x2: 5, z1: -18.3, z2: -14.5, axis: 'z', dir: -1, foot: [1.5, -19.3], top: [1.5, -13] },
-];
-export const colliders = [];            // {x1,x2,z1,z2,y1,y2}
-export const camBlocks = [];            // फक्त कॅमेऱ्यासाठी
+export const PLAT = { x:19.05, z:14.48, h:1.80 };
+export const STAIRS = [-1,1].flatMap(k=>[
+  {x1:k*20.29-1.24,x2:k*20.29+1.24,z1:-2,z2:2,foot:[22.2*k,0],top:[18.1*k,0]},
+  {x1:-1.7,x2:2.7,z1:k*15.72-1.24,z2:k*15.72+1.24,foot:[.5,17.7*k],top:[.5,13.6*k]}
+]);
+export const colliders = [];
+export const camBlocks = [];
 export const SHRINES = [
-  { id: 'ganesh', name: 'गणेश मंदिर', x: 14, z: 10.5 },
-  { id: 'vishnu', name: 'विष्णू मंदिर', x: -14, z: 10.5 },
-  { id: 'surya', name: 'सूर्य मंदिर', x: -14, z: -10.5 },
-  { id: 'parvati', name: 'पार्वती मंदिर', x: 14, z: -10.5 },
+  {id:'ganesh',name:'गणेश मंदिर',x:-14.9,z:11.15},
+  {id:'vishnu',name:'विष्णू मंदिर',x:14.9,z:11.15},
+  {id:'surya',name:'सूर्य मंदिर',x:14.9,z:-11.15},
+  {id:'parvati',name:'पार्वती मंदिर',x:-14.9,z:-11.15}
 ];
-
-export function groundHeight(x, z) {
-  if (Math.abs(x) <= PLAT.x && Math.abs(z) <= PLAT.z) return PLAT.h;
-  for (const s of STAIRS) {
-    if (x < s.x1 || x > s.x2 || z < s.z1 || z > s.z2) continue;
-    let t;
-    if (s.axis === 'x') t = (s.x2 - x) / (s.x2 - s.x1);
-    else t = s.dir > 0 ? (s.z2 - z) / (s.z2 - s.z1) : (z - s.z1) / (s.z2 - s.z1);
-    return PLAT.h * Math.min(1, Math.max(0, t));
-  }
-  return 0;
+export function atShrine(p,porch=false) {
+  return SHRINES.find(s=>{
+    const u=(s.x-p.x)*Math.sign(s.x);
+    return u>=-1.8 && u<(porch?2.55:.56) && Math.abs(s.z-p.z)<(porch?1.54:.73) && p.y>2.36;
+  });
 }
+export let groundHeight=()=>.04;
+export function bindTerrain(fn){groundHeight=(x,z)=>x>57?lakeGround(x,z):fn(x,z)}
 
 function collide(x, z, w, d, y1, y2) { colliders.push({ x1: x - w / 2, x2: x + w / 2, z1: z - d / 2, z2: z + d / 2, y1, y2 }); }
 
@@ -493,7 +487,10 @@ function smallShrine(B, sx, sz, face, y0 = PLAT.h) {   // face: +1 = +x कड�
   sanctum.shrineFront(B, sx, sz, face, y);
   B.box('carved', 1.7, 0.34, 3.3, sx + face * 0.6, y + 2.8, sz);
   tierRoof(B, sx + face * 0.6, sz, y + 3.14, 2.1, 3.1, 4);
-  collide(sx - face * 0.9, sz, 3.4, 3.4, y0, y0 + 9);
+  // Leave a continuous aisle from the steps to the votive pedestal.
+  for(const k of [-1,1])collide(sx-face*.87,sz+k*1.16,3.28,.88,y0,y0+3.8);
+  collide(sx-face*1.72,sz,1.48,1.5,y0,y0+3.8);
+  collide(sx-face*.87,sz,3.28,3.35,y0+3.8,y0+10);
   camBlocks.push({ x1: sx - 2.9, x2: sx + 2.9, z1: sz - 2.2, z2: sz + 2.2, y1: y0, y2: y0 + 10.5 });
   for (const k of [-1, 1]) collide(sx + face * 0.9, sz + k * 1.15, 0.6, 0.6, y0, y0 + 4);
 }
@@ -517,166 +514,3 @@ function masonry() {
 // Shared stonework for the separate architectural walkthrough.
 export const architecture = { Builder, masonry, collide, pillar, doorway, wall, mouldings,
   makara, shikhara, tierRoof, smallShrine, gavaksha, bell, gajathara, rectPlan };
-
-export function buildWorld(scene) {
-  const mats = masonry();
-  const world = new THREE.Group(); scene.add(world);
-  const B = Builder(mats);
-
-  // जगती: कोरीव थरांचा चौथरा — खुर, कपोत, खाच, कुंभ, कपोत, जंघा, दंतपट्टी, कपोत, माथ्याची शिळा
-  B.box('dark', PLAT.x * 2, PLAT.h - 0.12, PLAT.z * 2, 0, 0, 0);
-  const rim = rectPlan(PLAT.x, PLAT.z);
-  for (const [y, h, out, m, prof] of [[0, 0.22, 0.55, 'stone', 'flat'], [0.22, 0.1, 0.26, 'dark', 'flat'], [0.32, 0.24, 0.52, 'light', 'kumbha'], [0.56, 0.14, 0.14, 'dark', 'flat'], [0.7, 0.22, 0.45, 'stone', 'flat'],
-    [0.92, 0.1, 0.18, 'band', 'flat'], [1.02, 0.2, 0.43, 'light', 'kapota'], [1.22, 0.42, 0.12, 'stone', 'flat'], [1.64, 0.12, 0.2, 'dark', 'flat'], [1.76, 0.24, 0.48, 'light', 'kapota'], [2.0, 0.2, 0.36, 'stone', 'flat']])
-    sweep(B, m, rim, PROF[prof](h, out), 0, y, 0, false);
-  for (const [len, other, alongX] of [[PLAT.x, PLAT.z, true], [PLAT.z, PLAT.x, false]]) {
-    const put = (m, bw, bh, bd, v, y, out) => { for (const s of [-1, 1]) B.box(m, alongX ? bw : bd, bh, alongX ? bd : bw, alongX ? v : s * (other + out), y, alongX ? s * (other + out) : v); };
-    for (let v = -len + 0.6; v < len - 0.3; v += 1.2) { put('stone', 0.26, 0.42, 0.1, v, 1.22, 0.15); put('light', 0.36, 0.07, 0.14, v, 1.57, 0.17); }   // अर्धस्तंभ
-    for (let v = -len + 0.3; v < len - 0.1; v += 0.42) put('stone', 0.2, 0.11, 0.2, v, 1.64, 0.25);                                                        // दंतपट्टी
-  }
-  B.box('paving', PLAT.x * 2, 0.12, PLAT.z * 2, 0, PLAT.h - 0.12, 0);
-  let jit = 11; const jr = () => (jit = (jit * 16807) % 2147483647) / 2147483647;
-  for (const s of STAIRS) {
-    const N = 10, ax = s.axis === 'x', len = ax ? s.x2 - s.x1 : s.z2 - s.z1, wide = ax ? s.z2 - s.z1 : s.x2 - s.x1;
-    const mid = ax ? (s.z1 + s.z2) / 2 : (s.x1 + s.x2) / 2, start = ax ? s.x1 : s.dir > 0 ? s.z1 : s.z2, dir = ax ? 1 : s.dir;
-    const put = (m, w, h, d, along, across, y) => (ax ? B.box(m, d, h, w, along, y, across) : B.box(m, w, h, d, across, y, along));
-    for (let i = 0; i < N; i++) {
-      const h = PLAT.h * (N - i) / N, d = len / N, c = start + dir * d * (i + 0.5);
-      put('dark', wide - i * 0.02, h - 0.09, d, c, mid, 0);
-      for (let u = -wide / 2; u < wide / 2 - 0.05;) {   // झिजलेल्या मोठ्या पायरी-शिळा
-        let bw = 0.9 + jr() * 1.1; if (wide / 2 - u - bw < 0.6) bw = wide / 2 - u;
-        put(jr() < 0.5 ? 'stone' : 'light', bw - 0.025, 0.1, d + 0.03 + jr() * 0.04, c + dir * (jr() - 0.3) * 0.03, mid + u + bw / 2, h - 0.1 - jr() * 0.018);
-        u += bw;
-      }
-      // कठडे
-      for (const k of [-1, 1]) { put('stone', 0.34, h + 0.3, d, c, mid + k * (wide / 2 + 0.17), 0); put('light', 0.46, 0.09, d + 0.02, c, mid + k * (wide / 2 + 0.17), h + 0.3); put('dark', 0.38, 0.06, d, c, mid + k * (wide / 2 + 0.17), h + 0.1); }
-    }
-    for (const k of [-1, 1]) {   // पायथ्याचे हत्तीसोंड-दगड
-      const c = start + dir * (len - 0.16), a = mid + k * (wide / 2 + 0.17), end = PLAT.h / N;
-      put('stone', 0.46, end + 0.42, 0.34, c, a, 0);
-      const g = new THREE.CylinderGeometry(0.19, 0.19, 0.46, 12); g.rotateZ(Math.PI / 2); B.add('light', g, ax ? c : a, end + 0.42, ax ? a : c, ax ? Math.PI / 2 : 0);
-    }
-    for (let j = 0; j < 3; j++) for (const k of [-1, 1]) {
-      const c = start + dir * (len * (j + 0.5) / 3), a = mid + k * (wide / 2 + 0.17), t = len / 3;
-      collide(ax ? c : a, ax ? a : c, ax ? t : 0.34, ax ? 0.34 : t, 0, PLAT.h * (1 - j / 3) + 0.35);
-    }
-    // पायथ्याची अर्धवर्तुळाकार शिळा (चंद्रशिळा)
-    const foot = start + dir * len, a0 = ax ? 0 : s.dir > 0 ? -Math.PI / 2 : Math.PI / 2;
-    for (const [r, h, m] of [[wide * 0.34, 0.05, 'light'], [wide * 0.22, 0.1, 'stone']]) B.add(m, new THREE.CylinderGeometry(r, r + 0.03, h, 32, 1, false, a0, Math.PI), ax ? foot : mid, h / 2, ax ? mid : foot);
-  }
-
-  // ----- मुख्य मंदिर: गर्भगृह → अंतराळ → सभामंडप -----
-  const y0 = PLAT.h;
-  sanctum.init(SHRINES);
-  const G = Builder(sanctum.mats(mats));                 // आतील अस्तर (कमी उजेडाचे दगड)
-  const y = mouldings(B, -9, 0, 7, y0, [[0.34, 0.6], [0.14, 0.42, 'light'], [0.35, 0.34, 'dark'], [0.23, 0.34, 'carved'], [0.14, 0.52, 'light'], [0.2, 0.18]]);
-  wall(B, -9, 0, 7, y, 4.5, 1);
-  makara(B, -9, y0 + 1.14, -4.19);
-  const eave = mouldings(B, -9, 0, 7, y + 4.5, [[0.2, 0.55, 'light'], [0.26, 0.3, 'carved'], [0.14, 0.62, 'light'], [0.2, 0.25, 'dark']]);
-  const top = shikhara(B, -9, 0, eave, 7.8, 11.2, 18, 6);
-  camBlocks.push({ x1: -13.3, x2: -4.7, z1: -4.3, z2: 4.3, y1: y0, y2: 30 }, { x1: -5.2, x2: -2.8, z1: -2.5, z2: 2.5, y1: y0, y2: 9 });
-  for (const k of [-1, 1]) B.box('stone', 2.4, 5.4, 1.2, -4, y0, k * 1.9);        // अंतराळ: दोन भिंती आणि वरचा भाग
-  B.box('stone', 2.4, 2.2, 2.6, -4, y0 + 3.2, 0); sanctum.front(B);
-  for (const [h0, h, o, m] of [[0, 0.3, 0.3, 'light'], [0.6, 0.36, 0.1, 'carved'], [4.2, 0.4, 0.12, 'carved'], [5.0, 0.2, 0.35, 'light']]) for (const k of [-1, 1]) B.box(m, 2.4, h, o, -4, y0 + h0, k * (2.5 + o / 2));
-  for (const k of [-1, 1]) B.box('panel', 1.0, 2.2, 0.12, -4, y0 + 1.4, k * 2.56);
-  tierRoof(B, -4, 0, y0 + 5.4, 2.0, 4.6, 3);
-  doorway(B, -2.75, 0, y0, 1.6, 2.6, 1, true);
-  B.cyl('light', 0.55, 0.6, 0.03, -1.2, y0, 0, 32); B.cyl('dark', 0.26, 0.34, 0.07, -1.2, y0, 0, 8);      // कूर्म-शिळा
-  B.cyl('dark', 0.08, 0.1, 0.06, -1.6, y0, 0, 8); for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) B.box('dark', 0.16, 0.05, 0.09, -1.2 + a * 0.26, y0, b * 0.26, a * b * 0.7);
-  sanctum.build(G, world, collide); G.finish(world);
-
-  // सभामंडप (आत चालता येते) — पूर्व, दक्षिण, उत्तर मुखमंडप
-  const R = Builder(mats);   // छत वेगळे: खेळाडू आत असताना लपते
-  const M = { x1: -3, x2: 7, z1: -5, z2: 5 };
-  for (const x of [-2.4, 0.8, 4, 6.4]) for (const z of [-4.4, -1.9, 1.9, 4.4]) {
-    if (x === -2.4 && Math.abs(z) < 3) continue;
-    pillar(B, x, z, y0, 4.4); collide(x, z, 0.75, 0.75, y0, y0 + 4.4);
-  }
-  for (const [wx, wz, w, d] of [[-1.3, 5, 3.2, 0.5], [5.4, 5, 3.0, 0.5], [-1.3, -5, 3.2, 0.5], [5.4, -5, 3.0, 0.5], [7, 3.4, 0.5, 2.8], [7, -3.4, 0.5, 2.8]]) {
-    B.box('stone', w + 0.1, 0.16, d + 0.1, wx, y0, wz); B.box('light', w + 0.22, 0.09, d + 0.22, wx, y0 + 0.16, wz);
-    B.box('band', w, 0.16, d, wx, y0 + 0.25, wz); B.box('dark', w - 0.04, 0.21, d - 0.04, wx, y0 + 0.41, wz);
-    B.box('carved', w + 0.08, 0.48, d + 0.08, wx, y0 + 0.62, wz); B.box('light', w + 0.3, 0.14, d + 0.3, wx, y0 + 1.1, wz); collide(wx, wz, w, d, y0, y0 + 1.3);
-    // कक्षासन: बाहेर कललेली पाठ, वर वामन-स्तंभ
-    const alongX = w > d, out = alongX ? Math.sign(wz) : Math.sign(wx - 2), len = alongX ? w : d;
-    const along = (m, bl, bh, bt, u, y, o) => B.box(m, alongX ? bl : bt, bh, alongX ? bt : bl, wx + (alongX ? u : out * o), y, wz + (alongX ? out * o : u));
-    for (let u = -len / 2 + 0.2; u < len / 2 - 0.1; u += 0.55) along('stone', 0.13, 0.5, 0.1, u, y0 + 0.62, 0.3);
-    B.add('carved', new THREE.BoxGeometry(alongX ? w : 0.12, 0.55, alongX ? 0.12 : d), wx + (alongX ? 0 : out * 0.34), y0 + 1.46, wz + (alongX ? out * 0.34 : 0), 0, alongX ? out * 0.33 : 0, alongX ? 0 : -out * 0.33);
-    along('light', len + 0.06, 0.07, 0.17, 0, y0 + 1.7, 0.43);
-    for (const u of [-len * 0.3, len * 0.3]) {
-      along('stone', 0.3, 0.14, 0.3, u, y0 + 1.24, -0.02); along('panel', 0.24, 0.6, 0.24, u, y0 + 1.38, -0.02); along('light', 0.3, 0.08, 0.3, u, y0 + 1.98, -0.02);
-      B.cyl('stone', 0.105, 0.115, 1.7, wx + (alongX ? u : -out * 0.02), y0 + 2.06, wz + (alongX ? -out * 0.02 : u), 8, Math.PI / 8);
-      B.lathe('light', [[0.11, 0], [0.19, 0.08], [0.13, 0.12], [0.2, 0.2], [0.14, 0.26]], wx + (alongX ? u : -out * 0.02), y0 + 3.76, wz + (alongX ? -out * 0.02 : u), 10);
-      along('light', 0.75, 0.16, 0.3, u, y0 + 4.02, -0.02); along('dark', 0.34, 0.22, 0.34, u, y0 + 4.18, -0.02);
-    }
-  }
-  const cx = (M.x1 + M.x2) / 2;
-  // तुळया व वितान (छताचा आतला भाग): फिरवलेल्या चौरसांनी अष्टकोन, वर लहान होत जाणारी वर्तुळे, मध्ये पद्मशिळा
-  for (const k of [-1, 1]) {
-    R.box('carved', 10.6, 0.4, 0.46, cx, y0 + 4.4, k * 4.4); R.box('carved', 0.46, 0.4, 8.4, cx + k * 5.07, y0 + 4.4, 0);
-    R.box('stone', 10.6, 0.3, 2.3, cx, y0 + 4.82, k * 4.15); R.box('stone', 2.3, 0.3, 6.0, cx + k * 4.15, y0 + 4.82, 0);
-    R.box('band', 6.4, 0.34, 0.3, cx, y0 + 4.42, k * 3.05); R.box('band', 0.3, 0.34, 5.8, cx + k * 3.05, y0 + 4.42, 0);
-    for (const j of [-1, 1]) R.box('dark', 2.0, 0.2, 2.0, cx + k * 2.7, y0 + 4.62, j * 2.7, Math.PI / 4);
-  }
-  R.box('light', 11.1, 0.1, 11.1, cx, y0 + 5.05, 0);
-  for (let i = 0; i < 5; i++) {
-    const r = 2.75 - i * 0.48, yy = y0 + 4.62 + i * 0.09;
-    R.add(i % 2 ? 'stone' : 'light', new THREE.TorusGeometry(r, 0.12, 5, i ? 32 : 8), cx, yy, 0, i ? 0 : Math.PI / 8, Math.PI / 2);
-    const nc = Math.round(r * 7);
-    for (let j = 0; j < nc; j++) { const a = (j / nc) * Math.PI * 2 + i * 0.3; R.lathe('light', [[0, -0.16], [0.07, -0.05], [0.09, 0.02], [0, 0.06]], cx + Math.cos(a) * (r - 0.1), yy - 0.04, Math.sin(a) * (r - 0.1), 6); }
-  }
-  R.lathe('light', [[0, -0.66], [0.12, -0.58], [0.07, -0.5], [0.24, -0.4], [0.18, -0.3], [0.45, -0.18], [0.36, -0.08], [0.6, 0], [0, 0.02]], cx, y0 + 5.04, 0, 16);
-  tierRoof(R, cx, 0, y0 + 5.15, 10.4, 10.4, 10);
-  // मुखमंडप
-  for (const [px, pz, w, d, ax] of [[8.4, 0, 2.6, 4.6, 'x'], [2, 6.4, 4.6, 2.6, 'z'], [2, -6.4, 4.6, 2.6, 'z']]) {
-    for (const k of [-1, 1]) {
-      const qx = ax === 'x' ? px + 0.9 : px + k * 1.85, qz = ax === 'x' ? k * 1.85 : pz + Math.sign(pz) * 0.9;
-      pillar(B, qx, qz, y0, 3.6, 0.27); collide(qx, qz, 0.65, 0.65, y0, y0 + 3.6);
-    }
-    R.box('carved', w + 0.4, 0.45, d + 0.4, px, y0 + 3.6, pz); tierRoof(R, px, pz, y0 + 4.05, w, d, 4);
-    for (let i = 0; i < 3; i++) R.add('light', new THREE.TorusGeometry(0.95 - i * 0.28, 0.08, 5, i % 2 ? 24 : 8), px, y0 + 3.56 - i * 0.04, pz, 0, Math.PI / 2);
-    R.lathe('light', [[0, -0.3], [0.09, -0.22], [0.05, -0.16], [0.22, -0.06], [0.16, 0]], px, y0 + 3.54, pz, 12);
-    const ox = ax === 'x' ? 1 : 0, oz = ax === 'x' ? 0 : Math.sign(pz);      // दर्शनी त्रिकोणी कोष्ठ
-    rathika(R, px, pz, y0 + 4.36, ox, oz, (ox ? w : d) / 2 + 0.3, 1.25, 0.55);
-  }
-
-  // ----- नंदी मंडप -----
-  const ny = mouldings(B, 14, 0, 3.9, y0, [[0.14, 0.3], [0.1, 0.18, 'band'], [0.08, 0.26, 'light']]);
-  for (const a of [-1, 1]) for (const b of [-1, 1]) { pillar(B, 14 + a * 1.9, b * 1.9, ny, 3.3, 0.27); collide(14 + a * 1.9, b * 1.9, 0.7, 0.7, y0, y0 + 5); }
-  R.box('carved', 4.9, 0.42, 4.9, 14, ny + 3.3, 0);
-  for (let i = 0; i < 3; i++) R.add('light', new THREE.TorusGeometry(1.5 - i * 0.42, 0.1, 5, i % 2 ? 24 : 8), 14, ny + 3.26 - i * 0.05, 0, 0, Math.PI / 2);
-  R.lathe('light', [[0, -0.36], [0.11, -0.27], [0.06, -0.2], [0.3, -0.08], [0.22, 0]], 14, ny + 3.3, 0, 12);
-  tierRoof(R, 14, 0, ny + 3.72, 4.6, 4.6, 5);
-  sanctum.nandi(B, 14.15, ny, 0); collide(14.2, 0, 3, 1.8, y0, y0 + 2.6);
-
-  // ----- चार उपमंदिरे -----
-  for (const s of SHRINES) smallShrine(B, s.x, s.z, s.x < 0 ? 1 : -1);
-
-  // ध्वज-स्तंभ
-  B.cyl('dark', 0.05, 0.05, 3.6, -9, top - 0.2, 0, 8);
-  for (const a of [-1, 1]) for (const b of [-1, 1]) B.add('nandi', new THREE.CylinderGeometry(0.025, 0.025, 1.35, 5), -9 + a * 0.22, top + 0.6, b * 0.22, 0, -b * 0.33, a * 0.33);   // लोखंडी चौकट
-  B.box('nandi', 0.04, 0.04, 0.44, -9, top + 3.45, 0); for (const k of [-0.2, 0, 0.2]) B.box('nandi', 0.04, k ? 0.3 : 0.45, 0.04, -9, top + 3.45, k);   // त्रिशूळ
-  // जगतीभोवतीची फरसबंदी (बाकी वाटा, तटबंदी surroundings.js मध्ये)
-  B.box('paving', 46, 0.04, 36, 0, 0, 0);
-  B.finish(world);
-  const roof = R.finish(new THREE.Group()); world.add(roof);
-
-  // भगवा ध्वज
-  const flag = makeFlag(2.2, 1.25);
-  flag.mesh.position.set(-9, top + 2.55, 0); world.add(flag.mesh);
-
-  // सुवर्ण कलश — खेळ जिंकल्यावरच दिसतो
-  const kalash = new THREE.Group();
-  const part = (g, yy) => { const m = new THREE.Mesh(g, mats.gold); m.position.y = yy; kalash.add(m); };
-  part(new THREE.SphereGeometry(0.65, 20, 14), 0.6); part(new THREE.CylinderGeometry(0.25, 0.45, 0.35, 16), 1.3);
-  part(new THREE.SphereGeometry(0.3, 16, 10), 1.65); part(new THREE.ConeGeometry(0.16, 0.7, 12), 2.2);
-  kalash.position.set(-9, top - 0.1, 0); kalash.visible = false; world.add(kalash);
-
-  // ----- निसर्ग -----
-  const nature = buildNature(scene, world, collide, (x, z) => (Math.abs(x) < 23.6 && Math.abs(z) < 18.6) || (Math.abs(z) < 3 && x > 0) || (x > -1.2 && x < 4.2 && Math.abs(z) < 34) || Math.abs(Math.abs(z) - 34) < 0.8 || Math.abs(Math.abs(x) - 40) < 0.8);
-  return {
-    roof, kalash, sky: nature.sky, light: nature.light, mandapa: M, topY: top,
-    update(t) {
-      nature.update(t); flag.update(t);
-    },
-  };
-}

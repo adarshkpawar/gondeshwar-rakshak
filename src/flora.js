@@ -190,8 +190,8 @@ const d = new THREE.Object3D(), tint = new THREE.Color();
 function instances(world, geo, mat, list, { cast = false, receive = true, parts = 1 } = {}) {
   for (const l of sectors(list, parts)) {
     const m = new THREE.InstancedMesh(geo, mat, l.length);
-    l.forEach(([x, z, s, ry, r = 1, g = 1, b = 1, sy = s], i) => {
-      d.position.set(x, 0, z); d.rotation.set(0, ry, 0); d.scale.set(s, sy, s); d.updateMatrix(); m.setMatrixAt(i, d.matrix); m.setColorAt(i, tint.setRGB(r, g, b));
+    l.forEach(([x, z, s, ry, r = 1, g = 1, b = 1, sy = s, elevation = 0], i) => {
+      d.position.set(x, elevation, z); d.rotation.set(0, ry, 0); d.scale.set(s, sy, s); d.updateMatrix(); m.setMatrixAt(i, d.matrix); m.setColorAt(i, tint.setRGB(r, g, b));
     });
     m.castShadow = cast; m.receiveShadow = receive; m.computeBoundingSphere(); world.add(m);
   }
@@ -218,7 +218,7 @@ function plantBel(world, collide, time, bark, small) {
     limb(twigs, V(b.treeX,1.24,b.treeZ),mid,.09,.055,9);
     limb(twigs,mid,tip,.055,.018,8);
     limb(twigs,mid,mid.clone().add(V(.2,.76,-.18)),.045,.009);
-    fruit.push([mid.x,mid.y-.09,mid.z,1,0]);
+    fruit.push([mid.x,mid.z,1,0,1,1,1,1,mid.y-.09]);
   }
   const branches = new THREE.Mesh(mergeGeometries(twigs), bark);
   branches.castShadow = branches.receiveShadow = true;
@@ -249,6 +249,7 @@ export function plantTrees(world, collide, time, small, withBel = true) {
   const want = small ? 74 : 112;
   for (let i = 0; placed.length < want && i < 2000; i++) {
     const a = rnd() * 6.283, r = 45 + Math.pow(rnd(), 0.8) * 68, x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (withBel && z>39 && z<86 && Math.abs(x)<38) continue;
     if (lakeDepth(x, z) > -3) continue;                              // तलाव
     if (x > 20 && x < 60 && Math.abs(z) < 11) continue;              // प्रवेशमार्ग मोकळा
     if (Math.abs(x - roadX(z)) < 7 && z > -52) continue;             // दक्षिण रस्ता, उत्तर वाट

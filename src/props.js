@@ -10,7 +10,26 @@ import wearGlb from '../assets/models/prop_wear.glb';
 import pickupsGlb from '../assets/models/prop_pickups.glb';
 import decorGlb from '../assets/models/prop_decor.glb';
 
-const std = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, ...o });
+const std = (o) => {
+  const mat=new THREE.MeshStandardMaterial({vertexColors:true,...o});
+  mat.onBeforeCompile=s=>{
+    s.vertexShader='varying vec3 vTool;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      vTool=position;
+    `);
+    s.fragmentShader='varying vec3 vTool;\n'+s.fragmentShader.replace('#include <roughnessmap_fragment>',`
+      #include <roughnessmap_fragment>
+      // Irregular turning marks on clay vessels and hand-finished brass.
+      vec2 lathe=vec2(vTool.x+vTool.z, vTool.y);
+      float wear=sin(lathe.x*164.2+sin(lathe.y*128.))*sin(109.*lathe.y)+.42*sin(33.*lathe.x-67.*lathe.y);
+      float scratch=sin(915.*lathe.y+5.*sin(lathe.x*12.));
+      scratch*=1.-smoothstep(.001,.005,fwidth(lathe.y));
+      roughnessFactor=clamp(roughnessFactor+.065*wear+.047*scratch,.14,1.);
+      diffuseColor.rgb*=1.+.09*wear+.038*scratch;
+    `);
+  };
+  return mat;
+};
 const MAT = {   // नावे tools/blender/prop_lib.py मधील MATS प्रमाणे
   clay: std({ roughness: 0.82 }),
   brass: std({ metalness: 0.82, roughness: 0.34 }),
@@ -69,7 +88,7 @@ export const whenReady = (fn) => (loaded ? fn() : ready.then(fn));
 // एक वस्तू: Group लगेच मिळतो, mesh load झाल्यावर भरतात
 export function prop(name, materials = MAT) {
   const g = new THREE.Group(); g.name = name;
-  whenReady(() => { for (const p of parts[name]) { const m = new THREE.Mesh(p.geo, materials[p.mat]); m.castShadow = true; g.add(m); } });
+  whenReady(() => { for (const p of parts[name]) { const m = new THREE.Mesh(p.geo, materials[p.mat]); m.castShadow = m.receiveShadow = p.mat !== 'flame'; g.add(m); } });
   return g;
 }
 
@@ -131,20 +150,20 @@ function place(parent, name, at) {
 const block = (x, z, size, y1, y2) => colliders.push({ x1: x - size / 2, x2: x + size / 2, z1: z - size / 2, z2: z + size / 2, y1, y2 });
 
 export function dressWorld(world, scene) {
-  const y0 = PLAT.h, E = Math.PI / 2;
+  const y0 = PLAT.h, floor=y0+1.52, E = Math.PI / 2;
   // तोरण: गर्भगृह व चारही उपमंदिरांच्या दारांवर
   place(scene, 'toran', [
-    [-2.5, y0 + 2.6, 0, E, 1.45],
-    ...SHRINES.map((s) => { const face = s.x < 0 ? 1 : -1; return [s.x + face * 0.8, y0 + 2.78, s.z, face * E, 0.9]; }),
+    [-2.59, floor+2.37, 0, E, 1.32],
+    ...SHRINES.map((s) => { const face = s.x < 0 ? 1 : -1; return [s.x + face * 0.79, y0 + 2.97, s.z, face * E, 0.9]; }),
   ]);
   // मुखमंडपांच्या तुळयांवर (छताबरोबर लपतात)
   place(world.roof, 'toran', [-1, 1].flatMap((k) => [
-    [9.93, y0 + 3.66, k * 0.9, E, 1.5],
-    [2 + k * 0.9, y0 + 3.66, 7.93, 0, 1.5],
-    [2 + k * 0.9, y0 + 3.66, -7.93, Math.PI, 1.5],
+    [8.13, floor+2.96, k*.74, E, 1.24],
+    [.5+k*.74, floor+2.96, 7.66, 0, 1.24],
+    [.5+k*.74, floor+2.96, -7.66, Math.PI, 1.24],
   ]));
   // पितळी घंटा: नंदी मंडप व पूर्व मुखमंडप
-  for (const [x, y, z, phase] of [[16.1, y0 + 3.66, 0, 0], [9.45, y0 + 3.62, 0, 2]]) {
+  for (const [x, y, z, phase] of [[16.36, y0+3.75, 0, 0], [7.98, floor+2.96, 0, 2]]) {
     const bell = prop('ghanta'); bell.position.set(x, y, z); world.roof.add(bell);
     whenReady(() => { const m = bell.children[0]; m.onBeforeRender = () => { bell.rotation.x = Math.sin(performance.now() / 620 + phase) * 0.045; }; });
   }
@@ -156,5 +175,5 @@ export function dressWorld(world, scene) {
   block(16.6, 5.9, 0.85, y0, y0 + 1.4);
   // पाण्याच्या कळशा-हंडे आणि फुलांच्या टोपल्या
   place(scene, 'pani', [[18.3, y0, 7.0, -0.5], [6.6, y0, 6.0, 0.9], [6.6, y0, -6.0, 2.4]]);
-  place(scene, 'topli', [[17.7, y0, 4.0, 0.3], [25.5, 0, 5.8, 2.1], [25.5, 0, -5.8, 4.0], [-2.1, y0, 1.75, 1.2, 0.85]]);
+  place(scene, 'topli', [[17.7, y0, 4.0, 0.3], [25.5, 0, 5.8, 2.1], [25.5, 0, -5.8, 4.0], [-2.1, floor, 1.75, 1.2, 0.85]]);
 }

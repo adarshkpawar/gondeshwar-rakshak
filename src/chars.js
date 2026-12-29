@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { makeHuman } from './human.js';
 import { Rig, animate } from './anim.js';
+import { dressDemon, dressGuardian } from './armour.js';
 import { equip } from './weapons.js';
 import { prop } from './props.js';
 import ready from '../assets/characters/adarsh_ready.webp';
@@ -47,7 +48,7 @@ export function makeHero(def) {
   finish(h, def.size || 1.08, def.bulk);
   const top = h.V.end.head[1], e = h.V.eye_L;
   if (def.glasses) glasses(h);
-  if (def.weapon) equip(h, h.rigger, def.weapon);
+  if (def.weapon) {equip(h, h.rigger, def.weapon); dressGuardian(h,def.variant==='strong');}
   if (def.hairStyle === 'braid') {
     const hair = std(def.hair, { roughness: 0.6 });
     for (let i = 0; i < 11; i++) { const b = mesh(sph(0.036 - i * 0.0019, 10, 8), hair, 0, 0, 0); b.scale.set(1, 1.25, 0.8); h.attach(i < 4 ? 'head' : 'chest', b, [Math.sin(i * 2.4) * 0.008, e[1] - 0.03 - i * 0.04, -0.075 - (i > 3 ? 0.04 : 0)]); }
@@ -93,6 +94,8 @@ export function makeAaji() {
 export function animateAaji(h, t, dt) {
   animate(h.rigger, { dt, t, speed: 0, still: true });
   for (const [s, k] of [['L', 1], ['R', -1]]) h.rigger.arm(s, new THREE.Vector3(k * 0.14, -1, 0.12).normalize(), new THREE.Vector3(-k * 0.3, 0.05, 1).normalize(), null, 0.2);
+  const speaking=h.root.userData.voiceLevel||0;
+  h.rigger.turn('head',.065*speaking+.017*Math.sin(t*4.2),.054*Math.sin(t*1.3),-.045*speaking);
   h.root.userData.lamp.scale.y = 1 + Math.sin(t * 17) * 0.2;
 }
 
@@ -139,7 +142,7 @@ export const ENEMY = {
   shadow: { hp: 52, speed: 3.9, dmg: 8, range: 1.6, radius: 0.45, mass: 1, score: 100 },
   brute: { hp: 150, speed: 2.5, dmg: 18, range: 2.3, radius: 0.75, mass: 3, score: 300 },
   flyer: { hp: 40, speed: 3.4, dmg: 9, range: 11, radius: 0.6, mass: 0.6, score: 200 },
-  boss: { hp: 1100, speed: 3.0, dmg: 24, range: 3.8, radius: 1.3, mass: 14, score: 3000 },
+  boss: { hp: 520, speed: 2.65, dmg: 16, range: 3.35, radius: 1.3, mass: 14, score: 3000 },
 };
 const LOOK = {
   shadow: { variant: 'man', skin: '#3b2f4a', pants: '#3a0d14', pantsBottom: 0.36, dhoti: true, eye: '#ff3df0', size: 1.06, horn: 0.09 },
@@ -153,6 +156,19 @@ export function makeEnemy(type) {
   for (const k of [-1, 1]) {
     h.attach('head', mesh(sph(0.0095, 8, 6), eye), [k * e[0], e[1], e[2] + 0.013]);
     const horn = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, 0, 0], [k * 0.3, 0.5, 0.05], [k * 0.3, 1, 0.3]].map((p) => new THREE.Vector3(...p).multiplyScalar(L.horn))), 12, L.horn * 0.13, 8), bone);
+    // Thick fluted root narrows continuously to the tip.
+    const p=horn.geometry.attributes.position;
+    for(let i=0;i<p.count;i+=9){
+      const center=new THREE.Vector3();
+      for(let j=0;j<8;j++)center.add(new THREE.Vector3().fromBufferAttribute(p,i+j));
+      center.multiplyScalar(.125);
+      for(let j=0;j<=8;j++){
+        const v=new THREE.Vector3().fromBufferAttribute(p,i+j);
+        v.sub(center).multiplyScalar((1.22-i/108*1.207)*(1+.078*Math.sin(i))).add(center);
+        p.setXYZ(i+j,v.x,v.y,v.z);
+      }
+    }
+    horn.geometry.computeVertexNormals();
     h.attach('head', horn, [k * 0.052, h.V.end.head[1] - 0.055, 0.075]);
     for (const [b, a] of [[`uarm_${k > 0 ? 'L' : 'R'}`, 0.55], [`farm_${k > 0 ? 'L' : 'R'}`, 0.8]]) {   // वाकी, कडे
       const s = b.slice(-1), from = h.rest[b], to = h.rest[(b[0] === 'u' ? 'farm_' : 'hand_') + s], d = to.clone().sub(from);
@@ -161,10 +177,10 @@ export function makeEnemy(type) {
       if (type !== 'shadow' && b[0] === 'u') t.scale.setScalar(1.18);
     }
   }
+  if (type !== 'shadow') dressDemon(h,type==='boss');
   if (type === 'boss') {
     for (let i = 0; i < 9; i++) { const a = (i / 8 - 0.5) * 2.6; const s = mesh(new THREE.ConeGeometry(0.014, 0.13 + (i % 2 ? 0 : 0.05), 6), gold); h.attach('head', s, [Math.sin(a) * 0.1, h.V.end.head[1] - 0.05 + Math.cos(a) * 0.09, -0.015]); s.rotation.z = -a; }
     h.attach('neck', mesh(new THREE.TorusGeometry(0.088, 0.017, 8, 30), gold), [0, h.rest.neck.y - 0.01, 0.01]).rotation.x = 1.9;
-    h.attach('hips', mesh(new THREE.TorusGeometry(0.19, 0.025, 8, 30), gold), [0, h.rest.hips.y + 0.08, 0]).rotation.x = Math.PI / 2;
   }
   return h;
 }

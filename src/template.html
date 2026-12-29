@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="icon" href="data:,">
 <title>गोंदेश्वर रक्षक — 3D अ‍ॅक्शन गेम</title>
-<meta name="claude:search" content="A Marathi 3D third-person action game set around Gondeshwar Temple in Sinnar. Pick a hero, fight waves of shadow creatures and a boss, and restore the golden kalash. Plays with keyboard and mouse or touch controls.">
+<meta name="description" content="A Marathi 3D third-person action game set around Gondeshwar Temple in Sinnar. Pick a hero, fight waves of shadow creatures and a boss, and restore the golden kalash. Plays with keyboard and mouse or touch controls.">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{width:100%;height:100%;overflow:hidden;background:#1b2740;color:#fff;font-family:"Noto Sans Devanagari","Mukta",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
@@ -126,37 +126,61 @@ body.cine::before{top:0}body.cine::after{bottom:0}
 .plain{background:rgba(255,255,255,.14);border-radius:24px;padding:8px 20px}
 #bStory{pointer-events:auto;background:rgba(0,0,0,.4);border-radius:8px;padding:4px 8px;margin-right:6px}
 body.touch #toast{bottom:258px;font-size:13px;padding:7px 11px}
-body.touch #gather{bottom:207px}
+body.touch :is(#gather,#secret){bottom:207px}
 body.touch .bk img{width:36px;height:36px}
 @media(max-width:360px){#joy{width:105px;height:105px;left:12px}#who .bar{width:28vw}}
 #minimap{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:18px;width:clamp(120px,15vw,187px);border-radius:50%;border:2px solid #efc27c;box-shadow:0 3px 16px #0009;opacity:.92}
-#weapon,#gather{position:absolute;pointer-events:auto;background:#1d1611ed;border:1px solid #efc27c;color:#ffe4b2;padding:8px 14px;min-height:40px;border-radius:6px;font-weight:600}
+#weapon,:is(#gather,#secret){position:absolute;pointer-events:auto;background:#1d1611ed;border:1px solid #efc27c;color:#ffe4b2;padding:8px 14px;min-height:40px;border-radius:6px;font-weight:600}
 #weapon{right:96px;bottom:30px}
 #weapon:after{content:" ⇄ E";color:#efc27c}
-#gather{left:50%;bottom:16%;transform:translateX(-50%);background:#ffcd78;color:#2f1c0e}
-body:not(.touch) #gather:before{content:"F  ·  "}
+:is(#gather,#secret){left:50%;bottom:16%;transform:translateX(-50%);background:#ffcd78;color:#2f1c0e}
+body:not(.touch) :is(#gather,#secret):before{content:"F  ·  "}
 body.touch #weapon:after{content:" ⇄"}
 body.touch #weapon{right:15px;bottom:207px}
 body.touch #minimap{bottom:auto;top:92px;width:clamp(78px,21vw,118px);left:10px}
-@media(max-width:600px){body.touch #minimap{top:132px}#goal{top:96px;max-width:94vw;white-space:normal;text-align:center}#boss{top:145px;left:62%}#boss .bar{width:48vw}#dimg{width:60px;height:60px}#gather{bottom:25%}}
+@media(max-width:600px){body.touch #minimap{top:132px}#goal{top:96px;max-width:94vw;white-space:normal;text-align:center}#boss{top:145px;left:62%}#boss .bar{width:48vw}#dimg{width:60px;height:60px}:is(#gather,#secret){bottom:25%}}
 @media(max-height:490px){body.touch #minimap{top:82px;width:74px}body.touch #weapon{right:110px;bottom:194px}
 body.touch #toast{bottom:8px;max-width:calc(100vw - 384px);font-size:12px}
-body.touch #gather{bottom:104px}
+body.touch :is(#gather,#secret){bottom:104px}
 #who .bar{width:17vw}#goal{top:16px;left:55%;max-width:39vw;white-space:normal;font-size:12px}#boss{top:58px}}
 #graphics{position:absolute;top:16px;right:18px;background:#191516bf;border:1px solid #ffd7984a;padding:7px 12px;display:flex;gap:18px;align-items:center;font-size:14px;border-radius:7px}
 #graphics label{display:flex;gap:7px;align-items:center;cursor:pointer}
 #graphics select{font:inherit;background:#30251c;color:#ffdeae;border:1px solid #daad6e80;border-radius:4px;padding:3px}
 #graphics input{accent-color:#eaae4b;width:16px;height:16px}
 @media(max-width:580px){#graphics{top:6px;right:6px;font-size:12px;gap:10px}}
+
+#loading{z-index:100;background:#110f11;color:#ffd894}
+#iris{z-index:16;pointer-events:none;opacity:0;transition:opacity .52s;background:#08070a;color:#ffe4b8;letter-spacing:.05em}
+#iris.on{opacity:1}
+#charm,#climbHint{color:#ffda8a}
+#climbHint{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);padding:6px 14px;border-radius:5px;background:#120f11ce;text-align:center}
+#prologue{position:fixed;inset:0;z-index:25;background:linear-gradient(transparent 62%,#0706069f);border-block:6vh solid #08070a;color:#f9e1b1;text-align:center}
+#prologue div{position:absolute;bottom:12%;width:100%;text-shadow:0 2px 6px #000;letter-spacing:.07em}
+#prologue strong{font:600 clamp(26px,4vw,56px) "Noto Serif Devanagari",serif;display:block;letter-spacing:normal}
+#prologue #listen{right:auto;left:3%}
+#prologue button{position:absolute;bottom:4%;right:3%;padding:8px 15px;background:#0e0c0ad9;border:1px solid #dcb97799;border-radius:4px}
+#minimap{cursor:zoom-in;pointer-events:auto}
+#atlas{margin:auto;text-align:center;color:#ffdea2;border:1px solid #b49054;border-radius:10px;background:#101a19;padding:12px;font-size:14px}
+#atlas::backdrop{background:#080809cc}
+#atlas canvas{width:min(83vw,72vh);aspect-ratio:1}
+#atlas button{margin-top:6px}
+.links{gap:clamp(8px,1.5vw,23px);flex-wrap:wrap}
+.links a{color:#f7deb2;text-decoration:none}
+.links a:hover{text-decoration:underline}
+.links button,.links a{font-size:clamp(12px,1.4vw,15px)}
+@media(max-width:410px){.links svg{display:none}}
 </style>
 </head>
 <body>
 <div id="view"></div>
 <div id="loading">मंदिर उभे राहत आहे…</div>
 
-<div id="menu" class="screen">
+<div id="iris" class="screen">शिखराखालचं भुयार</div>
+<div id="prologue"><div>सिन्नर &nbsp; ◆ &nbsp; नाशिक<strong>गोंदेश्वर मंदिर</strong></div><button id="listen">♫ संगीत सुरू करा</button><button id="enter">पुढे ›</button></div>
+<dialog id="atlas"><b>सिन्नर &nbsp; ◆ &nbsp; गोंदेश्वर</b><canvas id="region"></canvas><form method="dialog"><button class="plain">बंद करा</button></form></dialog>
+<div id="menu" class="screen hide">
  <div id="graphics">
-   <label><input type="checkbox" id="night"> चांदणी रात्र</label>
+   <label><input type="checkbox" id="night"> रात्रीची झलक</label>
    <label>ग्राफिक्स <select id="quality">
     <option value="low">हलके</option><option value="balanced">मध्यम</option><option value="high">उच्च</option>
    </select></label>
@@ -177,6 +201,7 @@ body.touch #gather{bottom:104px}
   </div>
   <button id="start" class="big"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3v18l16-9z"/></svg>खेळ सुरू करा</button>
   <div class="links">
+   <a href="https://adarshkpawar.github.io/gondeshwar-rakshak/tour/" target="_blank" rel="noopener">मंदिर सफर ↗</a>
    <button id="bBook"><svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg>कथा वाचा</button>
    <button id="bHelp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4 3l-1 1v2m0 1v2"/></svg>कसं खेळायचं?</button>
   </div>
@@ -185,8 +210,10 @@ body.touch #gather{bottom:104px}
 <dialog id="controls">
   <h2>कसं खेळायचं?</h2>
   <p>चार उपमंदिरांतून कळसाचे तुकडे परत आणा. गोदा आजी तुम्हाला वाट दाखवतील.</p>
-  <p><b>संगणक</b><br>WASD चालणे · Mouse कॅमेरा · Click/J वार · Space उडी · Shift गुंडाळी · Right-click/Q त्रिशूळ तेज · E किंवा 1/2/3 शस्त्र बदला · F बेलपत्र घ्या · P थांबा · M आवाज · B कथा</p>
+  <p><b>संगणक</b><br>WASD चालणे · Mouse कॅमेरा · Click/J वार · Space उडी · Shift गुंडाळी · Right-click/Q त्रिशूळ तेज · E किंवा 1/2/3 शस्त्र बदला · F वस्तू वापरा · W/S शिडी चढा किंवा उतरा · Tab नकाशा · P थांबा · M आवाज · B कथा</p>
   <p><b>मोबाईल</b><br>डावीकडे joystick · उजवीकडे ⚔️ वार, ⤴ उडी, 🌀 गुंडाळी, 🔱 तेज · शस्त्र बदलण्यासाठी त्याच्या नावावर टॅप करा · स्क्रीन ओढून कॅमेरा फिरवा</p>
+  <p>पूर्वेकडच्या दगडी प्रवेशद्वारातून तलावात उतरा. दक्षिणेला गावचा बाजार आहे. शिखराची गुप्त वाट शोधण्यासाठी मंदिराच्या मागे जा.</p>
+  <p>मोठा नकाशा उघडायला छोट्या नकाशावर टॅप करा. तलावात पुढे गेल्यावर पात्र आपोआप पोहू लागेल.</p>
   <p>नकाशावर तुमची दिशा निळ्या बाणाने, ध्येय पिवळ्या ठिपक्याने आणि शत्रू लाल ठिपक्यांनी दिसतात.</p>
   <form method="dialog"><button class="big">बंद करा</button></form>
 </dialog>
@@ -195,11 +222,13 @@ body.touch #gather{bottom:104px}
   <canvas id="minimap" aria-label="परिसराचा नकाशा"></canvas>
   <button id="weapon" title="शस्त्र बदला (E)"></button>
   <button id="gather" class="hide">बेलपत्र घ्या</button>
+  <button id="secret" class="hide"></button>
+  <div id="climbHint" class="hide">↑ चढा · ↓ उतरा</div>
   <div id="who">
     <div id="portrait"><img id="pimg" alt=""><span id="pletter"></span></div>
     <div><b id="pname"></b><div class="bar"><i id="hp"></i></div><div class="bar e"><i id="en"></i></div></div>
   </div>
-  <div id="top"><div id="score">0</div><div id="pieces"></div><button id="bStory" title="कथा (B)">📖</button><button id="mute">🔊</button></div>
+  <div id="top"><div id="score">0</div><div id="pieces"></div><div id="charm"></div><button id="bStory" title="कथा (B)">📖</button><button id="mute">🔊</button></div>
   <div id="goal"></div>
   <div id="boss" class="hide"><b>तमासुर</b><div class="bar"><i id="bosshp"></i></div></div>
   <div id="toast"></div>

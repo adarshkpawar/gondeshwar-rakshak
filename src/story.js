@@ -32,24 +32,30 @@ const CREDITS = `<h2>गोंदेश्वर रक्षक</h2><p>हर �
 <h3>स्थळ</h3><p>गोंदेश्वर मंदिर, सिन्नर (जि. नाशिक)<br>3D मॉडेल ही कलात्मक पुनर्रचना आहे</p>
 <h3>संदर्भ व्हिडिओ</h3><p>@kiran_harak</p>
 <h3>तंत्र</h3><p>three.js · MakeHuman (CC0)<br>मराठी कृत्रिम आवाज · SYSPIN, IISc Bengaluru</p>
-<h3>टीप</h3><p>तमासुर, दीपक, सुवर्ण कलश आणि ही कथा<br>पूर्णपणे काल्पनिक आहेत.</p>
+<h3>टीप</h3><p>तमासुर, दीपक, सुवर्ण कलश, गुप्त वाट आणि गुहा<br>पूर्णपणे काल्पनिक आहेत.</p>
 <p>खऱ्या गोंदेश्वराला नक्की भेट द्या —<br>स्वच्छ ठेवा, कोरीव काम जपा.</p>
 <h3>— समाप्त —</h3>`;
 
 // ---------- अध्यायातील कामे ----------
-const ring8 = [...Array(8)].map((_, i) => [10.2 + Math.cos((i / 8) * Math.PI * 2) * 1.7, -10.5 + Math.sin((i / 8) * Math.PI * 2) * 1.7]);
+const rangoliX = -8.25, rangoliZ = -10.8;
+const ring8 = Array.from({length:8}, (_, i) =>
+  [rangoliX + Math.cos(i*Math.PI/4)*1.7, rangoliZ + Math.sin(i*Math.PI/4)*1.7]);
 const TASKS = [
-  { type: 'diya', icon: '🪔', goal: 'दिवे लावा', at: [[11.4, 8], [9, 10.6], [11.4, 13], [12.6, 5], [17.5, 6.6]] },
-  { type: 'bell', icon: '🔔', goal: 'घंटेजवळ ⚔️ वार करा', at: [[-10.2, 10.5]], need: 3 },
+  { type: 'diya', icon: '🪔', goal: 'दिवे लावा', at: [[-9.4, 11.1], [-11.6, 8.3], [-14.9, 8], [-17.9, 9], [-16.5, 13.75]] },
+  { type: 'bell', icon: '🔔', goal: 'घंटेजवळ ⚔️ वार करा', at: [[9.9, 11.1]], need: 3 },
   { type: 'leaf', icon: '🌿', goal: 'बेलाच्या झाडांवरून पाने घ्या', at: BEL_BRANCHES.map(b => [b.x,b.z]) },
   { type: 'rangoli', icon: '🌸', goal: 'रांगोळी पूर्ण करा', at: [COLOURS, ...ring8], need: 8 },
-  { type: 'nandi', icon: '🐂', goal: 'नंदीच्या कानात इच्छा सांगा', at: [[11.8, 0.5]] },
+  { type: 'nandi', icon: '🐂', goal: 'नंदीच्या कानात इच्छा सांगा', at: [[12.42, 0.25]] },
 ];
-const MOODS = [0, 0.08, 0.15, 0.24, 0.42];
+const STORM = .82, DAWN = .08;
 
 export class Story {
   // g: game.js कडून { scene, camera, renderer, world, sun, hemi, aaji, chiku, beacon, P, hero(), heroDef(), dialog, toast, state(), setState, burst, resize, hasPortrait }
   constructor(g) {
+    this.storm = false; this.reaction = null;
+    // Fixed light count avoids shader recompilation at each cut.
+    this.key = new THREE.PointLight('#ffcf8b',0,6,1.6);
+    g.scene.add(this.key);
     this.g = g; this.seq = null; this.task = null; this.done = new Set(); this.faces = {}; this.extras = new THREE.Group(); g.scene.add(this.extras);
     this.props = new THREE.Group(); g.scene.add(this.props); this.ownColliders = []; this.fly = []; this.mood = 0; this.moodTo = 0; this.chapT = 0; this.orbit = 0; this.look = V(0, 8, 0);
     try { this.seen = new Set(JSON.parse(localStorage.getItem('gr_story') || '[]')); } catch { this.seen = new Set(); }
@@ -62,7 +68,7 @@ export class Story {
     this.entryLamps = [-3.3,3.3].map(z => {
       const item = { o:new THREE.Group() };
       this.diya(item);
-      item.o.position.set(18.6,2.2,z);
+      item.o.position.set(18.6,groundHeight(18.6,z),z);
       const halo = sprite(this.glowTex,'#ffac43',2.6,.85);
       halo.position.copy(item.flame.position);
       const light = new THREE.PointLight('#ff952f',0,10,1.65);
@@ -102,10 +108,16 @@ export class Story {
   // क्रमाने संवाद; "वगळा" सर्व ओळी सोडून देतो
   talk(id, then) {
     this.mark(id);
-    const lines = TEXT[id], end = () => { stopVoice(); $('skip').classList.add('hide'); this.g.setState('play'); then?.(); };
+    const chapter = Number(id.slice(1))-1;
+    if (/^p[1-4]$/.test(id)) this.stageConversation(chapter);
+    const lines = TEXT[id], end = () => { this.restoreConversation(); stopVoice(); $('skip').classList.add('hide'); this.g.setState('play'); then?.(); };
     const show = (i) => {
       const [w, s] = lines[i], last = i === lines.length - 1;
       this.g.dialog(this.name(w) || 'कथा', w === 'i' ? `<small>ℹ️ ${s}</small>` : this.fmt(s), w === 'i' ? null : this.face(w), last ? 'पुढे ▶' : `पुढे ▶ (${DEV(i + 1)}/${DEV(lines.length)})`, last ? end : () => show(i + 1));
+      if (this.reaction) {
+        const shot = w === 'i' ? this.reaction.insert : this.reaction[w] || this.reaction.two;
+        Object.assign(this.reaction,{shot,w,time:0});
+      }
       this.voice([lines[i]]);
       $('skip').classList.toggle('hide', last);
       $('skip').onclick = () => { $('dialog').classList.add('hide'); end(); };
@@ -113,6 +125,47 @@ export class Story {
     show(0);
   }
 
+  // Stage each conversation on the apron facing the shrine. Gameplay positions
+  // stay untouched while the actors step into their marks for the reverse shots.
+  stageConversation(chapter) {
+    const g = this.g, hero = g.hero(), a = g.aaji.root, s = SHRINES[chapter];
+    const cast = [hero.root, hero.rig, a, g.chiku].map(o=>({
+      o, pos:o.position.clone(), q:o.quaternion.clone(), visible:o.visible,
+    }));
+    const dx = Math.sign(s.x), dz = Math.sign(s.z);
+    const x = dx*8.25, z = dz*10.8, y = groundHeight(x,z);
+    this.place(hero.root,x,z-.82*dz,x,z+.82*dz);
+    this.place(a,x,z+.82*dz,x,z-.82*dz);
+    this.place(g.chiku,x-.94*dx,z+.9*dz,x,z-.5*dz);
+    hero.rig.rotation.set(0,0,0); hero.rig.position.set(0,0,0);
+    a.visible = hero.root.visible = g.chiku.visible = true;
+    const shot = (from, to, target) => ({ cam:[from,to], look:[target,target] });
+    const shoulder = (side,eye) => shot(
+      V(x-1.32*dx,y+1.59,z-side*dz), V(x-1.04*dx,y+1.52,z-.78*side*dz),
+      V(x,y+eye-.21,z+side*.68*dz));
+    const inserts = [
+      [V(-11,3.15,6.8),V(-9.8,2.98,6.2),V(-9,2.65,4.36)],
+      [V(-7.65,3.6,-7.25),V(-8.36,3.58,-6.34),V(-9,3.5,-4.65)],
+      [V(-20,9,11),V(-18,11,8),V(-9,12,0)],
+      [V(2.98,4.9,.22),V(2.68,5,.15),V(.5,6.2,0)]
+    ];
+    this.reaction = { cast, h:shoulder(-1,hero.V.eye_L[1]*hero.root.scale.y),
+      a:shoulder(1,g.aaji.V.eye_L[1]*a.scale.y),
+      c:shot(V(x-2*dx,y+1.15,z-.5*dz),V(x-1.7*dx,y+1,z-.28*dz),V(x-.94*dx,y+.57,z+.92*dz)),
+      two:shot(V(x-3.3*dx,y+1.77,z),V(x-2.98*dx,y+1.5,z),V(x,y+1.27,z)),
+      insert:shot(...inserts[chapter]) };
+    document.body.classList.add('cine');
+    $('dialog').classList.add('sub');
+    $('toast').classList.remove('on');
+  }
+  restoreConversation() {
+    if (!this.reaction) return;
+    for (const {o,pos,q,visible} of this.reaction.cast) {
+      o.position.copy(pos); o.quaternion.copy(q); o.visible=visible;
+    }
+    this.reaction = null; this.key.intensity=0;
+    $('dialog').classList.remove('sub'); document.body.classList.remove('cine');
+  }
   // ----- चेहरे: पात्रांच्या 3D model वरूनच काढलेली चित्रे -----
   face(w, def = this.g.heroDef()) {
     if (w === 'h' && def.portraits?.ready) return def.portraits.ready;
@@ -180,16 +233,17 @@ export class Story {
     }
   }
   applyMood(k) {
-    if (this.night) k = .85;
-    this.stars.material.opacity = THREE.MathUtils.smoothstep(k, 0.53, 0.84);
+    if (this.g.state()==='menu' && this.night) k = .85;
+    this.stars.material.opacity = this.storm ? 0 : THREE.MathUtils.smoothstep(k, 0.53, 0.84);
     this.stars.visible = this.stars.material.opacity > 0;
     setNight(k);
   }
   // दर frame (सर्व अवस्थांत)
   ambient(dt) {
     if (Math.abs(this.moodTo - this.mood) > 0.001) { this.mood += (this.moodTo - this.mood) * Math.min(1, dt * 1.8); this.applyMood(this.mood); }
-    if (this.night !== $('night').checked) {
-      this.night = $('night').checked;
+    const night = this.g.state()==='menu' && $('night').checked;
+    if (this.night !== night) {
+      this.night = night;
       this.applyMood(this.mood);
     }
     const g = this.g;
@@ -204,7 +258,7 @@ export class Story {
 
   // ----- अध्याय व कामे -----
   reset() {
-    this.endSeq(); this.task = null; this.done.clear(); this.fly = []; this.moodTo = 0;
+    this.restoreConversation(); this.storm=false; this.endSeq(); this.task = null; this.done.clear(); this.fly = []; this.moodTo = 0;
     this.props.clear(); this.extras.clear(); this.g.beacon.visible = false; this.bellItem = null; this.dipak = null;
     for (const c of this.ownColliders) { const i = colliders.indexOf(c); if (i >= 0) colliders.splice(i, 1); }
     this.ownColliders = []; this.halfSaid = false; this.introducedBoss = false; this.bossGlow = null; this.tam = null; this.g.chiku.visible = true;
@@ -213,7 +267,7 @@ export class Story {
   }
   ready(stage) { return this.done.has(stage); }
   startStage(stage) {
-    this.moodTo = MOODS[stage] ?? 0; this.halfSaid = false; this.title(...CHAPTERS[stage + 1].slice(0, 2)); this.clearTask();
+    this.storm=true; this.mood=this.moodTo=STORM; this.applyMood(STORM); this.halfSaid = false; this.title(...CHAPTERS[stage + 1].slice(0, 2)); this.clearTask();
     if (this.done.has(stage)) return;
     const t = TASKS[stage], group = new THREE.Group(); this.props.add(group);
     const task = (this.task = { stage, ...t, count: 0, need: t.need || t.at.length, group, items: [], swing: 0, prev: 0, home: this.g.beacon.position.clone() });
@@ -244,7 +298,7 @@ export class Story {
   clearTask() { $('gather').classList.add('hide'); const t = this.task; if (t && !this.done.has(t.stage)) this.props.remove(t.group); this.task = null; this.g.beacon.scale.set(1, 1, 1); }
   goal() {
     const t = this.task; if (!t) return;
-    if (this.needsColours()) { $('goal').textContent = 'दक्षिण दरवाजातून रंग घ्या'; return; }
+    if (this.needsColours()) { $('goal').textContent = 'गावच्या बाजारातून रंग घ्या'; return; }
     $('goal').textContent = `${t.icon} ${t.goal}${t.need > 1 ? ` · ${DEV(t.count)}/${DEV(t.need)}` : ''}`;
   }
   diya(item) {
@@ -288,7 +342,7 @@ export class Story {
     g.fillStyle = '#fff4dc'; for (let i = 0; i < 32; i++) { const a = (i / 32) * Math.PI * 2; g.beginPath(); g.arc(Math.cos(a) * 122, Math.sin(a) * 122, 4, 0, Math.PI * 2); g.fill(); }
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(4.3, 4.3), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 1, depthWrite: false }));
-    m.rotation.x = -Math.PI / 2; m.position.set(10.2, groundHeight(10.2, -10.5) + 0.02, -10.5); m.receiveShadow = true; return m;
+    m.rotation.x = -Math.PI / 2; m.position.set(rangoliX, groundHeight(rangoliX, rangoliZ) + 0.02, rangoliZ); m.receiveShadow = true; return m;
   }
   progress(item) {
     const t = this.task;
@@ -378,11 +432,12 @@ export class Story {
   // ----- कलशाचे तुकडे -----
   pieceMesh(i) { return pickup('kalash', i); }   // props.js मधील Blender ने बनवलेले तुकडे
   flyPieces(back) {   // back=false: शिखरावरून उपमंदिरांकडे तुटून उडणे; true: परत जुळणे
-    const top = this.g.world.topY, ys = [0.1, 0.65, 1.45, 2.2];
+    const start = this.g.world.kalash.position;
     this.fly = SHRINES.map((s, i) => {
       const m = this.pieceMesh(i); this.extras.add(m);
       const gl = sprite(this.glowTex, '#ffc94a', 1.7, 0.8); m.add(gl);
-      const a = V(-9, top - 0.1 + ys[i], 0), b = V(s.x * 0.82, groundHeight(s.x * 0.82, s.z * 0.82) + 0.9, s.z * 0.82);
+      const a = start.clone().add(V(0,.54*i,0));
+      const b = V(s.x, groundHeight(s.x,s.z)+.9, s.z);
       return { m, from: back ? b : a, to: back ? a : b, t: -i * 0.18, back };
     });
   }
@@ -392,18 +447,21 @@ export class Story {
       f.m.position.lerpVectors(f.from, f.to, k); f.m.position.y += Math.sin(Math.PI * k) * 7;
       f.m.rotation.set(f.back ? (1 - k) * 6 : k * 9, k * 7, 0); f.m.scale.setScalar(1 + Math.sin(Math.PI * k) * 1.6);
       if (k > 0 && k < 1 && Math.random() < 0.5) this.g.burst(f.m.position, '#ffd257', 1, 0);
-      if (f.back && k >= 1 && !f.landed) { f.landed = true; f.m.visible = false; this.g.world.kalash.visible = true; this.g.burst(V(-9, this.g.world.topY, 0), '#ffe9a8', 40, 1); sfx.bell(); }
+      if (f.back && k >= 1 && !f.landed) { f.landed = true; f.m.visible = false; this.g.world.kalash.visible = this.fly.every(p=>p.landed); this.g.burst(V(-9, this.g.world.topY, 0), '#ffe9a8', 40, 1); sfx.bell(); }
     }
   }
 
   // ----- दीपोत्सव: जगतीभोवती दिवे -----
   festival() {
     const pts = [];
-    for (let x = -18.6; x <= 18.6; x += 1.55) { if (x < -2.2 || x > 5.2) pts.push([x, 2.2, 14.3], [x, 2.2, -14.3]); }
-    for (let z = -12.8; z <= 12.8; z += 1.55) { pts.push([-18.8, 2.2, z]); if (Math.abs(z) > 3.4) pts.push([18.8, 2.2, z]); }
-    for (let i = 0; i < 10; i++) for (const k of [-1, 1]) { const x = 19.3 + i * 0.38; pts.push([x, groundHeight(x, k * 3.17) + 0.5, k * 3.17]); }
+    for (let x = -18.6; x <= 18.6; x += 1.55) { if (x < -2.2 || x > 5.2) pts.push([x, groundHeight(x,14.3), 14.3], [x, groundHeight(x,-14.3), -14.3]); }
+    for (let z = -12.8; z <= 12.8; z += 1.55) { if (Math.abs(z)>2.5) pts.push([-18.8, groundHeight(-18.8,z), z], [18.8, groundHeight(18.8,z), z]); }
+    for (let i = 0; i < 10; i++) for (const k of [-1, 1]) { const x = 19.3 + i * 0.38; pts.push([x, groundHeight(x, k * 3.17), k * 3.17]); }
     for (let x = 24; x <= 40; x += 2) for (const k of [-1, 1]) pts.push([x, 0.06, k * 2.5]);
-    for (const s of SHRINES) for (let i = 0; i < 8; i++) pts.push([s.x + Math.cos(i * 0.785) * 2.8, 2.22, s.z + Math.sin(i * 0.785) * 2.8]);
+    for (const s of SHRINES) for (let i = 0; i < 8; i++) {
+      const x=s.x+Math.cos(i*Math.PI/4)*2.8, z=s.z+Math.sin(i*Math.PI/4)*2.8;
+      pts.push([x,groundHeight(x,z),z]);
+    }
     const d = new THREE.Object3D();
     const bowls = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.17, 0.09, 0.09, 8), this.clay, pts.length);
     const flames = new THREE.InstancedMesh(new THREE.ConeGeometry(0.06, 0.24, 6), this.flameMat, pts.length);
@@ -449,14 +507,20 @@ export class Story {
   }
   endSeq() {
     stopVoice();
-    this.seq = null; $('chap').classList.remove('on'); this.chapT = 0;
+    this.key.intensity=0; this.seq = null; $('chap').classList.remove('on'); this.chapT = 0;
     document.body.classList.remove('cine'); $('credits').classList.add('hide');
     const box = $('dialog'); box.classList.add('hide'); box.classList.remove('sub', 'bare');
   }
   // 'story'/'cine'/'win' अवस्थेत दर frame
   update(dt) {
     const g = this.g, t = performance.now() / 1000, s = this.seq, hero = g.hero();
-    animateHero(hero, { dt, t, speed: 0 }); this.animateProps(dt); this.updateFly(dt); this.orbit += dt;
+    const shot = s?.shots[s.i], who = this.reaction?.w || shot?.line?.[0];
+    const gesture = shot?.gesture || (who === 'h' ? 'talk' : 'listen');
+    animateHero(hero, { dt, t, speed:0, still:true, gesture });
+    if (this.reaction) this.reaction.time+=dt;
+    if (who === 'c') g.chiku.rotation.z = .085*Math.sin(t*10);
+    else g.chiku.rotation.z = 0;
+    this.animateProps(dt); this.updateFly(dt); this.orbit += dt;
     if (this.tam?.h.root.parent) { animate(this.tam.h.rigger, { dt, t, speed: 0, claw: true, windup: this.tam.wind, hurt: this.tam.hurt, stance: 0.04 }); }
     if (this.dipak?.h.root.parent) { const d = this.dipak; animate(d.h.rigger, { dt, t, speed: 0, still: true }); if (d.rise) { d.h.root.position.y += dt * d.rise; d.rise += dt * 0.5; if (Math.random() < 0.7) g.burst(d.h.root.position, '#ffe9a8', 2, 0.8); if (d.h.root.position.y > 9) this.extras.remove(d.h.root); } }
     if (this.smoke && Math.random() < 0.6) g.burst(V(this.smoke.x + Math.random() * 3 - 1.5, this.smoke.y + Math.random() * 4, this.smoke.z + Math.random() * 3 - 1.5), '#5a1f8a', 1, 0);
@@ -466,15 +530,20 @@ export class Story {
     if (s.t >= sh.d && !speaking()) this.next();
   }
   camera(cam) {
-    const s = this.seq, sh = s?.shots[s.i];
+    const s = this.seq, sh = this.reaction?.shot ?? s?.shots[s.i];
     if (sh?.cam) {
-      const k = smooth(s.t / sh.d);
+      const k = smooth(this.reaction ? this.reaction.time/5.5 : s.t/sh.d);
       cam.position.lerpVectors(sh.cam[0], sh.cam[1], k); this.look.lerpVectors(sh.look[0], sh.look[1], k);
       if (cam.aspect < 1) cam.position.sub(this.look).multiplyScalar(sh.tall ?? 1.3).add(this.look);   // उभ्या स्क्रीनवर थोडे मागे
     } else {   // सावकाश परिक्रमा (विजयानंतर)
       const a = 0.6 + this.orbit * 0.1; cam.position.set(Math.cos(a) * 40, 17 + Math.sin(this.orbit * 0.2) * 3, Math.sin(a) * 40); this.look.set(-3, 8, 0);
     }
     if (sh?.shake) { cam.position.x += (Math.random() - 0.5) * sh.shake; cam.position.y += (Math.random() - 0.5) * sh.shake; }
+    // A warm bounce near the speaker keeps lips and eyes legible in the storm.
+    const speaker=this.reaction?.w ?? sh?.line?.[0];
+    this.key.intensity = ['h','a','d','c','t'].includes(speaker) ? 4.9 : 0;
+    this.key.position.lerpVectors(this.look,cam.position,.53);
+    this.key.position.y += .58;
     cam.lookAt(this.look);
     return this.look;
   }
@@ -483,7 +552,7 @@ export class Story {
   meeting() {
     const g = this.g, a = g.aaji.root, ax = a.position.x, az = a.position.z, hx = ax - 1.7, hz = az + 0.9, hero = g.hero();
     this.aajiRy ??= a.rotation.y;
-    this.place(a, ax, az, hx, hz); this.place(hero.root, hx, hz, ax, az); hero.root.visible = true; hero.rig.rotation.set(0, 0, 0); hero.rig.position.set(0, 0, 0);
+    a.visible = true; this.place(a, ax, az, hx, hz); this.place(hero.root, hx, hz, ax, az); hero.root.visible = true; hero.rig.rotation.set(0, 0, 0); hero.rig.position.set(0, 0, 0);
     this.place(g.chiku, hx - 0.2, hz + 1.3, ax + 0.6, az + 3);
     const y = a.position.y, mid = V((ax + hx) / 2, y + 1.3, (az + hz) / 2), side = V(0.47, 0, 0.88), dir = V(-0.88, 0, 0.47), eye = y + 1.55;
     const near = (p, from, dist, off) => V(p.x, eye + 0.1, p.z).addScaledVector(dir, from * dist).addScaledVector(side, off);
@@ -502,27 +571,51 @@ export class Story {
     this.bossGlow.position.set(x - (lookX - x) * 0.08, y + 2.8, z - (lookZ - z) * 0.08); this.extras.add(this.bossGlow);
     this.smoke = V(x, y, z);
   }
-  hideTamasur() { this.extras.remove(this.tam?.h.root, this.bossGlow); this.smoke = null; }
+  hideTamasur() { this.tam?.h.root.removeFromParent(); this.bossGlow?.removeFromParent(); this.smoke = null; }
 
   // ----- प्रस्तावना -----
   intro(done, replay = false) {
     const g = this.g, top = g.world.topY, L = TEXT.intro;
     this.mark('intro');
+    this.storm = false;
+    const crown = g.world.kalash, rest = V(-9,top-.1,0), stolen = V(-8.42,top+1.19,1.44);
+    crown.position.copy(rest);
+    // Storm state is latched even when the player advances before the lift ends.
+    const darken = () => {
+      if (this.storm) return;
+      this.storm = true; this.moodTo = STORM; this.applyMood(this.mood);
+      cue('dark'); sfx.blast();
+    };
     const kal = V(-9, top + 0.8, 0);
     let M;
     const shots = [
-      { line: L[0], cam: [V(52, 20, 40), V(30, 13, 38)], look: [V(-2, 8, 0), V(-4, 8, 0)], tall: 1.5, on: () => { this.moodTo = 0.05; g.world.kalash.visible = false; g.hero().root.visible = false; g.chiku.visible = false; } },
+      { line: L[0], cam: [V(52, 20, 40), V(30, 13, 38)], look: [V(-2, 8, 0), V(-4, 8, 0)], tall: 1.5, on: () => { this.moodTo = 0.05; crown.visible = true; g.hero().root.visible = false; g.chiku.visible = false; } },
       { line: L[1], cam: [V(17, 45, 30), V(1, 54, 12)], look: [V(0, 2, 0), V(-1, 2, 0)], tall: 1.5 },
       { line: L[2], cam: [V(7, top + 3, 13), V(-1, top + 1.5, 8)], look: [kal, kal], on: () => { g.world.kalash.visible = true; g.world.kalash.position.set(-9, top - 0.1, 0); } },
-      { line: L[3], cam: [V(20, 8, 26), V(14, 12, 22)], look: [V(-9, 12, 0), V(-9, top - 2, 0)], tall: 1.4, on: () => { this.moodTo = 0.85; cue('dark'); } },
-      { line: L[4], cam: [V(3, top + 1.5, 15), V(0, top + 0.6, 11)], look: [V(-9, top - 0.5, 2), V(-9, top, 2)], on: () => { this.moodTo = 0.85; this.tamasur(-9, top - 3.2, 4.6, 3, 15); this.tam.wind = 0.15; } },
-      { line: L[5], d: 5.5, cam: [V(6, top + 3, 19), V(13, top + 5, 26)], look: [V(-9, top - 1, 0), V(-6, top - 7, 0)], tall: 1.4, on: () => { this.tam.wind = 1; g.world.kalash.visible = false; this.flyPieces(false); sfx.blast(); g.burst(kal, '#ffd257', 40, 0); }, tick: (t) => { shots[5].shake = Math.max(0, 0.5 - t * 0.5); } },
-      { line: L[6], on: () => { this.moodTo = 0; this.hideTamasur(); this.clearFly(); g.chiku.visible = true; M = this.meeting(); Object.assign(shots[6], M.aaji); Object.assign(shots[7], M.hero); Object.assign(shots[8], M.two); Object.assign(shots[9], M.hero); Object.assign(shots[10], M.aaji); Object.assign(shots[11], M.chiku); } },
+      { line:L[3], cam:[V(-20,top-4,14),V(-13,top+1,8)], look:[kal,kal], tall:1.4,
+        on:()=>{this.moodTo=.25;this.tamasur(-8.01,top,1.18,-9,0);this.tam.wind=.15;this.tam.hurt=0} },
+      { line:L[4], cam:[V(-14,top+2.37,6),V(-12.8,top+2.6,4.2)],
+        look:[V(-8.6,top+2.26,.3),V(-8.3,top+2.45,.82)],
+        tick:t=>{
+          const lift=smooth((t-2.1)/1.24);
+          this.tam.wind=.12+lift*.88;
+          crown.position.lerpVectors(rest,stolen,lift);
+          crown.position.y+=.31*Math.sin(lift*Math.PI);
+          if(lift>.2) darken();
+        }},
+      { line:L[5], d:5.7, cam:[V(-14,top+3.8,8),V(-29,top+8,29)],
+        look:[V(-8.5,top+1.9,.9),V(-4,top-9,0)], tall:1.22,
+        on:()=>{
+          darken();this.tam.wind=1;crown.position.copy(stolen);
+          crown.visible=false;this.flyPieces(false);sfx.blast();g.burst(stolen,'#ffd257',40,0);
+        },tick:t=>{shots[5].shake=.19*(1-smooth(t/.58))}},
+      { line: L[6], on: () => { this.moodTo = STORM; this.hideTamasur(); this.clearFly(); g.chiku.visible = true; M = this.meeting(); Object.assign(shots[6], M.aaji); Object.assign(shots[7], M.hero); Object.assign(shots[8], M.two); Object.assign(shots[9], M.hero); Object.assign(shots[10], M.aaji); Object.assign(shots[11], M.chiku); } },
       { line: L[7] }, { line: L[8] }, { line: L[9] }, { line: L[10] }, { line: L[11] },
-      { d: 3.4, cam: [V(34, 5, 14), V(40, 9, 18)], look: [V(-6, 8, 0), V(-6, 11, 0)], tall: 1.4, on: () => this.title('काल्पनिक कथा', 'गोंदेश्वर रक्षक', 3.4) },
+      { d: 4.5, cam: [V(7,13,63), V(1.5,10,48)], look: [V(0,1,46), V(-4,8,0)], tall: 1.2, on: () => this.title('काल्पनिक कथा', 'गोंदेश्वर रक्षक', 3.4) },
     ];
     this.run(shots, 'story', () => {
-      this.moodTo = 0; this.hideTamasur(); this.clearFly(); g.world.kalash.visible = false; g.chiku.visible = true; g.hero().root.visible = true;
+      this.storm=!replay; this.mood=this.moodTo=replay?0:STORM; this.applyMood(this.mood);
+      this.hideTamasur(); this.clearFly(); crown.position.copy(rest); crown.visible=replay; g.chiku.visible = true; g.hero().root.visible = true;
       g.aaji.root.rotation.y = this.aajiRy ?? g.aaji.root.rotation.y;
       done();
     }, replay ? '⏭ बंद करा' : '⏭ कथा वगळा');
@@ -539,40 +632,60 @@ export class Story {
   bossIntro(done) {
     if (this.introducedBoss) return done();
     this.introducedBoss = true; this.mark('nandi');
-    const g = this.g, L = TEXT.nandi, p = g.P.pos, hero = g.hero(), back = { x: p.x, z: p.z };
-    const head = V(p.x, p.y + 1.55, p.z);
-    this.place(hero.root, p.x, p.z, 14.2, 0); hero.root.visible = true; hero.rig.rotation.set(0, 0, 0); hero.rig.position.set(0, 0, 0);
+    const g = this.g, L = TEXT.nandi, hero = g.hero(), back = hero.root.position.clone();
+    const chiku = g.chiku.visible;
+    // The local ear tip (.39,1.11,.85) on Nandi rotates west, scale 1.16.
+    const ear = V(13.834,4.368,.452), deck = groundHeight(14,1.1);
+    const actor = hero.root, pose = hero.V.eye_L[1]*actor.scale.y;
+    const face = V(13.93,deck+pose-.14,.99);
+    const frame = ear.clone().lerp(face,.56);
+    frame.y-=.10;
+    this.place(actor,13.98,1.13,ear.x,ear.z);
+    actor.visible=true; hero.rig.rotation.set(0,0,0);hero.rig.position.set(0,0,0);
+    g.chiku.visible=false;
     this.run([
-      { line: L[0], cam: [V(p.x - 3.2, p.y + 2.4, p.z + 2.6), V(p.x - 2.4, p.y + 2.1, p.z + 2)], look: [head, head], on: () => cue('light') },
-      { line: L[1], cam: [V(40, 1.6, 9), V(36, 2.4, 6)], look: [V(27, 2.5, 0), V(27, 3.4, 0)], on: () => { this.moodTo = 0.55; this.tamasur(27, 0, 0, 38, 7); this.tam.wind = 0.8; cue('dark'); sfx.blast(); }, shake: 0.06 },
-    ], 'story', () => { this.hideTamasur(); hero.root.position.set(back.x, groundHeight(back.x, back.z), back.z); this.moodTo = MOODS[4]; done(); }, '⏭ वगळा');
+      { line:L[0], gesture:'pray', cam:[V(11.26,4.03,-.17),V(11.94,4.26,.12)],
+        look:[V(14,3.93,.48),V(13.92,4.05,.57)], tall:1.18, on:()=>cue('light') },
+      { line:L[1], gesture:'whisper', cam:[V(12.45,4.39,.56),V(12.88,4.41,.49)],
+        look:[frame,frame], tall:1.48, on:()=>{actor.position.set(13.90,deck,1.01)} },
+      { line:L[2], gesture:'talk', cam:[V(12.81,4.41,.58),V(11.89,4.16,.14)],
+        look:[frame,V(13.99,4.09,.56)], tall:1.34, on:()=>sfx.bell(),
+        tick:t=>{actor.rotation.y=Math.atan2(ear.x-13.9,ear.z-1.01)+1.36*smooth(t/1.7)} },
+      { line:L[3], cam:[V(22.2,1.23,1.75),V(23.9,2.18,.92)],
+        look:[V(28,1.9,0),V(28,3.37,0)], tall:1.22,
+        on:()=>{this.tamasur(28,groundHeight(28,0),0,22,0);this.tam.wind=.8;cue('dark');sfx.blast()},
+        tick:t=>{this.seq.shots[3].shake=.094*(1-smooth(t/.7))} },
+    ],'story',()=>{
+      this.hideTamasur(); actor.position.copy(back);g.chiku.visible=chiku;
+      this.moodTo=STORM; done();
+    },'⏭ वगळा');
   }
 
   // ----- शेवट -----
   ending(done) {
     const g = this.g, top = g.world.topY, L = TEXT.end, hero = g.hero();
-    this.mark('end'); this.clearTask(); g.beacon.visible = false; this.hideTamasur();
+    this.mark('end'); this.storm=false; this.clearTask(); g.beacon.visible = false; this.hideTamasur();
     hero.rig.rotation.set(0, 0, 0); hero.rig.position.set(0, 0, 0);
     const scene27 = { look: [V(28, 2.3, 0), V(28, 2.2, 0)] };
     let diya, M;
     const shots = [
-      { line: L[0], cam: [V(33, 2.8, 9), V(31.5, 2.6, 8)], ...scene27, on: () => { this.moodTo = 0.55; this.tamasur(27, 0, 0, 31, 2); this.tam.wind = 0; this.tam.hurt = 0.9; this.place(hero.root, 30.3, 0.4, 27, 0); hero.root.visible = true; this.place(g.chiku, 30.8, 1.8, 27, 0); g.chiku.visible = true; } },
-      { line: L[1], cam: [V(31.5, 2.6, 8), V(31, 2.2, 6)], ...scene27, on: () => {
-        diya = { o: new THREE.Group() }; diya.o.position.set(29, 0, 0.3); this.props.add(diya.o); this.diya(diya); },
+      { line: L[0], cam: [V(33, 2.8, 9), V(31.5, 2.6, 8)], ...scene27, on: () => { this.moodTo = .34; this.tamasur(27,groundHeight(27,0),0,31,2); this.tam.wind = 0; this.tam.hurt = 0.9; this.place(hero.root, 30.3, 0.4, 27, 0); hero.root.visible = true; this.place(g.chiku, 30.8, 1.8, 27, 0); g.chiku.visible = true; } },
+      { line: L[1], gesture:'pray', cam: [V(28.84, 1.92, 2.9), V(28.95,1.42,1.9)], look:[V(30.15,1.18,.45),V(29.71,.92,.4)], on: () => {
+        diya = { o: new THREE.Group() }; diya.o.position.set(29,groundHeight(29,.3),.3); this.props.add(diya.o); this.diya(diya); },
         tick: (t) => { if (t > 2 && !diya.flame.visible) { diya.flame.visible = true; const gl = sprite(this.glowTex, '#ffcc55', 2.6, 0.9); gl.position.set(0.16, 0.65, 0); diya.o.add(gl); cue('diya'); g.burst(diya.o.position, '#ffcf5a', 14, 0.7); } } },
       { line: L[2], d: 7, cam: [V(30, 1.8, 3.4), V(30.8, 2.6, 4.8)], look: [V(27.7, 1.05, 0.1), V(27.3, 2.8, 0)], on: () => {
-        this.hideTamasur(); const h = this.makeDipak(); this.dipak = { h, rise: 0 }; this.extras.add(h.root); this.place(h.root, 27.3, 0, 31, 3); this.moodTo = 0.45; cue('light'); g.burst(V(27, 0, 0), '#fff2b8', 70, 2); },
+        this.hideTamasur(); const h = this.makeDipak(); this.dipak = { h, rise: 0 }; this.extras.add(h.root); this.place(h.root, 27.3, 0, 31, 3); this.moodTo = .22; cue('light'); g.burst(V(27, 0, 0), '#fff2b8', 70, 2); },
         tick: (t) => { if (t > 4.2 && !this.dipak.rise) this.dipak.rise = 0.3; } },
-      { line: L[3], d: 7.5, cam: [V(19, top + 5, 24), V(5, top + 2.5, 13)], look: [V(-6, top - 7, 0), V(-9, top + 0.8, 0)], tall: 1.4, on: () => { this.extras.remove(this.dipak.h.root); g.world.kalash.visible = false; g.world.kalash.position.set(-9, top - 0.1, 0); this.flyPieces(true); this.moodTo = 0.7; cue('light'); } },
-      { line: L[4], d: 8.5, cam: [V(46, 16, 24), V(30, 22, 40)], look: [V(-3, 7, 0), V(-3, 6, 0)], tall: 1.5, on: () => { this.clearFly(); g.world.kalash.visible = true; this.moodTo = 0.66; this.festival(); sfx.bell(); sfx.conch(); } },
-      { line: L[5], on: () => { this.moodTo = 0.58; M = this.meeting(); Object.assign(shots[5], M.aaji); Object.assign(shots[6], M.two); Object.assign(shots[7], M.chiku); } },
+      { line: L[3], d: 7.5, cam: [V(19, top + 5, 24), V(5, top + 2.5, 13)], look: [V(-6, top - 7, 0), V(-9, top + 0.8, 0)], tall: 1.4, on: () => { this.extras.remove(this.dipak.h.root); g.world.kalash.visible = false; g.world.kalash.position.set(-9, top - 0.1, 0); this.flyPieces(true); this.moodTo = .16; cue('light'); } },
+      { line: L[4], d: 8.5, cam: [V(7,13,63),V(2,12,27)], look:[V(0,1,46),V(-4,7,0)], tall: 1.5, on: () => { this.clearFly(); g.world.kalash.visible = true; this.moodTo = DAWN; this.festival(); sfx.bell(); sfx.conch(); } },
+      { line: L[5], on: () => { this.moodTo = DAWN; M = this.meeting(); Object.assign(shots[5], M.aaji); Object.assign(shots[6], M.two); Object.assign(shots[7], M.chiku); } },
       { line: L[6] }, { line: L[7] },
-      { d: 30, credits: true, on: () => { this.moodTo = 0.68; this.orbit = 0; sfx.bell(); } },
+      { d: 30, credits: true, on: () => { this.moodTo = DAWN; this.orbit = 0; sfx.bell(); } },
     ];
     this.run(shots, 'cine', () => {
       this.hideTamasur(); this.clearFly(); if (this.dipak) this.extras.remove(this.dipak.h.root);
       if (!this.props.children.some((c) => c.isInstancedMesh)) this.festival();
-      this.moodTo = 0.68; g.world.kalash.visible = true; g.world.kalash.position.set(-9, top - 0.1, 0);
+      this.mood = this.moodTo = DAWN; this.applyMood(DAWN); g.world.kalash.visible = true; g.world.kalash.position.set(-9, top - 0.1, 0);
       g.aaji.root.rotation.y = this.aajiRy ?? g.aaji.root.rotation.y;
       done();
     }, '⏭ वगळा');

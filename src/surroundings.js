@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { rough } from './textures.js';
 import { rnd, between, fbm, canvas, texture, bucket } from './util.js';
-import { lakeDepth, shore, WATER_Y } from './lake.js';
+import { ghatTreads, shore } from './lake.js';
 
 const C = (h) => new THREE.Color(h);
 
@@ -112,10 +112,14 @@ export function buildSurroundings(world, collide, time, small, game = true) {
     for (const [w, ph] of [[1.15, 0.35], [0.95, h * 0.5], [0.86, h * 0.5], [1.12, 0.18], [0.76, 0.26], [0.44, 0.2]]) { rubble(w, ph, w, x, y, z, 0, 0, 0, 0.3); y += ph; }
     collide(x, z, 1, 1, 0, y);
   };
-  for (const k of [-1, 1]) post(40, k * 4.6, 2.2);
+  if(game)for (const k of [-1, 1]) post(40, k * 4.6, 2.2);
 
   // ---------- तलावाचा घाट आणि दगडी बांध ----------
-  for (let i = 0; i < 4; i++) rubble(0.8, 0.34, 11.6, 58.4 + i * 0.62, -0.3 - i * 0.24, 0, 0, 0, 0, 0.25 + i * 0.2);
+  ghatTreads.forEach((top,i)=>{
+    for(let row=0;row<10;row++){
+      rubble(.62,.35,1.155,58.5+i*.6,top-.35,-5.22+row*1.16,0,0,0,.22+.12*i);
+    }
+  });
   for (const z of [-6.3, 6.3]) post(57.6, z, 0.9);
   for (let i = 0; i < shore.length; i++) {   // काठावरचे दगड
     const [ax, az] = shore[i], [bx, bz] = shore[(i + 1) % shore.length], l = Math.hypot(bx - ax, bz - az), ry = Math.atan2(-(bz - az), bx - ax);

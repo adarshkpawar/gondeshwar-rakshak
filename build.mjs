@@ -16,8 +16,8 @@ for (const { id, speaker, text } of script()) {
   }
   clips[key] = readFileSync('assets/voice/' + id + '.mp3', 'base64');
 }
-const out = await build({ entryPoints: ['src/game.js'], define: { __VOICE_PACK__: JSON.stringify(clips) }, plugins: [gzipModels], bundle: true, minify: true, format: 'iife', write: false,
-  loader: { '.webp': 'dataurl', '.png': 'dataurl', '.jpg': 'dataurl', '.glb': 'binary' }, legalComments: 'inline' });
+const out = await build({ entryPoints: ['src/game.js'], define: { __INSPECT__:String(!!process.env.INSPECT), __VOICE_PACK__: JSON.stringify(clips) }, plugins: [gzipModels], bundle: true, minify: true, format: 'iife', write: false,
+  loader: { '.webp': 'dataurl', '.png': 'dataurl', '.jpg': 'dataurl', '.glb': 'binary', '.hdr':'binary', '.mp3':'binary' }, legalComments: 'inline' });
 const js = out.outputFiles[0].text.replace(/<\/script/g, '<\\/script');
 const html = readFileSync('src/template.html', 'utf8').replace('/*__GAME__*/', () => js);
 writeFileSync('index.html', html);

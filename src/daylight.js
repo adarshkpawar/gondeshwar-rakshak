@@ -18,7 +18,7 @@ const frames = [
 
 export function daylight() {
   const uniforms = {
-    sunDir: { value: new THREE.Vector3() }, dusk: { value: 0 }, night: { value: 0 },
+    storm: {value:0}, sunDir: { value: new THREE.Vector3() }, dusk: { value: 0 }, night: { value: 0 },
     horizon: { value: new THREE.Color() }, zenith: { value: new THREE.Color() },
     cloudBase: { value: new THREE.Color() }, sunTint: { value: new THREE.Color() }
   };

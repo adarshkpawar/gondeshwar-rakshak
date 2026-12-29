@@ -76,12 +76,93 @@ const THRUST = [
   P({ u:[-.4,-.7,-.6], f:[0,.02,1], w:[.2,.08,1], yaw:-.37, pitch:-.05, drop:.08 }),
   P({ u:[-.1,-.15,1], f:[.1,.06,1], w:[.03,.04,1], yaw:.23, pitch:.24, drop:.1 })
 ];
-function attackPose(p, combo, guard) {   // तयारी → प्रहार → ताण → परत
-  const [wind, hit] = guard === SPEAR_GUARD && combo !== 2 ? THRUST : ATTACK[combo];
-  if (p < 0.34) return mix(guard, wind, smooth(p / 0.34));
-  if (p < 0.52) return mix(wind, hit, ((p - 0.34) / 0.18) ** 1.6);
-  if (p < 0.72) return hit;
-  return mix(hit, guard, smooth((p - 0.72) / 0.28));
+// Keep the blade moving through contact. The game resolves damage at 47%.
+const SWORD_GUARD = P({u:[-.21,-1,.14], f:[-.3,-.48,.83],w:[-.66,.32,.79],yaw:0,pitch:0,drop:0});
+const CUT = [
+  [P({u:[-.9,.37,-.16],f:[.08,.82,.5],w:[-.64,.75,-.33],yaw:-.46,pitch:-.11,drop:.045}),
+   P({u:[-.27,-.09,1],f:[.22,-.08,1],w:[-.12,-.14,1],yaw:.18,pitch:.12,drop:.095})],
+  [P({u:[.08,-.72,.65],f:[.94,.02,.75],w:[1,-.42,.04],yaw:.34,pitch:.14,drop:.12}),
+   P({u:[-.11,.18,1],f:[-.16,.1,1],w:[-.09,.36,1],yaw:-.03,pitch:.01,drop:.046})],
+];
+const FOLLOW = [
+  P({u:[-.17,-.48,.81],f:[.3,-.76,.72],w:[.42,-.69,.55],yaw:.29,pitch:.32,drop:.16}),
+  P({u:[-.79,.2,.75],f:[-.61,.34,.57],w:[-.92,.34,.03],yaw:-.59,pitch:.03,drop:.03})
+];
+function attackPose(p, combo, guard) {
+  const spear = guard === SPEAR_GUARD && combo !== 2;
+  const sword = guard === SWORD_GUARD && combo !== 2;
+  const [wind, hit] = spear ? THRUST : sword ? CUT[combo] : ATTACK[combo];
+  const carry = sword ? FOLLOW[combo] : spear ? {...hit, drop:.147, pitch:.16} : hit;
+  // Spherical arcs keep the grip on the outside of the swing.
+  const blend = (a,b,t) => {
+    const r=mix(a,b,t);
+    for(const key of ['u','f','w']) {
+      const rotation=Q().setFromUnitVectors(a[key], b[key]);
+      r[key].copy(a[key]).applyQuaternion(Q().slerp(rotation,t));
+    }
+    return r;
+  };
+  const start=sword ? .22 : spear ? .28 : .32;
+  if(p<start)return blend(guard,wind,smooth(p/start));
+  if(p<.47)return blend(wind,hit,((p-start)/(.47-start))**1.45);
+  if(p<.67)return blend(hit,carry,1-((.67-p)/.2)**2);
+  return blend(carry,guard,smooth((p-.67)/.33));
+}
+
+// Shoulder and wrist targets in chest space. Solve the elbow on the outside
+// of the torso, so a prayer or whisper works with different arm lengths.
+function reach(rig,side,target,direction,curl,amount,rest,join=false) {
+  const k=side==='L'?1:-1;
+  const a=rig.len['uarm_'+side], b=rig.len['farm_'+side];
+  const delta=target.sub(rig.h.rest['uarm_'+side]);
+  const d=clamp(delta.length(),Math.abs(a-b)+.002,a+b-.001);
+  const axis=delta.normalize(), pole=V3(k*.62,-1,.08);
+  pole.addScaledVector(axis,-pole.dot(axis)).normalize();
+  const projection=(a*a+d*d-b*b)/(2*d);
+  const elbow=pole.multiplyScalar(Math.sqrt(Math.max(0,a*a-projection*projection))).addScaledVector(axis,projection);
+  const fore=axis.multiplyScalar(d).sub(elbow).normalize();
+  const upper=elbow.normalize();
+  if(rest) {
+    upper.lerp(rest.u,1-amount).normalize();
+    fore.lerp(rest.f,1-amount).normalize();
+  }
+  rig.arm(side,upper,fore,null,lerp(.26,curl,amount));
+  const hand='hand_'+side;
+  const axisHand=fore.lerp(direction.normalize(),amount).normalize().applyQuaternion(rig.W.chest);
+  rig.aim(hand,axisHand);
+  if(join) {
+    // Rotate the wrists until both palm normals face the centre line.
+    const normal=V3().crossVectors(rig.curl[side],rig.dir[hand]).applyQuaternion(rig.W[hand]).normalize();
+    const inward=V3(-k,0,0).applyQuaternion(rig.W.chest);
+    const twist=Math.atan2(axisHand.dot(normal.clone().cross(inward)), normal.dot(inward));
+    rig.set(hand,Q().setFromAxisAngle(axisHand,twist*amount).multiply(rig.W[hand]));
+  }
+}
+function gesture(rig,s,amount) {
+  const h=rig.h, prayer=s.gesture==='pray', whisper=s.gesture==='whisper';
+  const voice=h.root.userData.voiceLevel||0, breath=Math.sin(s.t*2.6);
+  const neck=h.rest.neck, scale=neck.y/1.385;
+  const beat=Math.sin(s.t*3.8+.5*Math.sin(s.t*1.6));
+  const nod=.035*beat+.04*voice;
+  rig.turn('chest',amount*(whisper ? .32 : prayer ? .102 : .025)+.01*breath,whisper?-.057*amount:0,0);
+  rig.turn('neck',amount*(prayer ? .135 : whisper?-.135:.02)+nod, .037*Math.sin(s.t*1.54),whisper ? .054*amount : 0);
+  rig.turn('head',amount*(prayer ? .1 : whisper?-.07:0)+nod*.5, .04*Math.sin(s.t*.96), .023*breath);
+  for(const [side,k] of [['L',1],['R',-1]]) {
+    const rest={u:V3(k*.14,-1,0),f:V3(k*.10,-1,.28)};
+    if(prayer) {
+      const target=V3(k*.025,neck.y-.182*scale,.216*scale);
+      reach(rig,side,target,V3(-k*.052,1,.065),.015,amount,rest,true);
+    } else if(whisper && k===-1) {
+      const lip=V3(...h.V.mouth);
+      const target=lip.add(V3(-.061,-.086,.04));
+      reach(rig,side,target,V3(.21,1,.16),.25,amount,rest);
+    } else if(s.gesture==='talk' && k===1) {
+      const target=V3(.17+.049*beat,neck.y-.263+.04*beat+.036*voice,.316*scale);
+      reach(rig,side,target,V3(-.36,.29+.27*voice,1),.16,amount,rest);
+    } else {
+      rig.arm(side,rest.u.normalize(),V3(k*.09,-1,.25+breath*.05).normalize(),null,.3);
+    }
+  }
 }
 
 // s: {dt, t, speed, air, vy, land, attack(1→0), combo, hurt(0..1), windup(0..1), claw, stance,
@@ -92,7 +173,13 @@ export function animate(rig, s) {
   const stride = lerp(1.12, 2.5, run), duty = lerp(0.6, 0.36, run), S = Math.min(stride * duty, rig.legLen * 1.05);
   if (!s.air) rig.phase = (rig.phase + (sp * s.dt) / stride) % 1;
   const ph = rig.phase * Math.PI * 2;
-  const guard = rig.h.weapon?.id === 'spear' ? SPEAR_GUARD : GUARD;
+  const kind = rig.h.weapon?.id;
+  const guard = kind === 'spear' ? SPEAR_GUARD : kind==='sword' ? SWORD_GUARD : GUARD;
+  const talking=!!s.gesture;
+  rig.gestureWeight=talking?Math.min(1,(rig.gestureWeight||0)+s.dt*3.65):0;
+  if(rig.h.weaponHolder)rig.h.weaponHolder.visible=!talking;
+  const swingTime=clamp(1-(s.attack||0),0,1);
+  const commitment= s.attack>0 ? smooth(swingTime/.46)*(1-smooth((swingTime-.57)/.43)) : 0;
   const atk = s.attack > 0 ? attackPose(1 - s.attack, s.combo, guard) : null;
   const spin = atk && s.combo === 2 ? smooth((1 - s.attack - 0.25) / 0.5) * Math.PI * 2 : 0;
   const land = s.land > 0 ? Math.sin(Math.min(1, s.land) * Math.PI) * 0.17 : 0;
@@ -117,8 +204,12 @@ export function animate(rig, s) {
       }
       x = lerp(k * 0.135, x, move); y = lerp(ankleY, y, move); z *= move; pitch *= move;
       const along = z; x += Math.sin(ang) * along * 0.6; z = Math.cos(ang) * along;   // मागे/बाजूला सरकताना पावले त्याच दिशेने
-    } else z = (side === 'L' ? 0.1 : -0.08) * (s.still ? 0.1 : 1 + (atk ? 1.6 : 0) + wind);
-    if (atk && move < 0.5 && !s.air) z += (side === 'L' ? 0.16 : -0.14) * Math.max(0, 1 - Math.abs(1 - s.attack - 0.55) * 2.2);
+    } else z = (side === 'L' ? 0.1 : -0.08) * (s.still ? 0.1 : 1 + 1.24*commitment + wind);
+    if(atk && move<.5 && !s.air) {
+      z+=(side==='L'?(kind==='spear' ? .208 : .124):-.045)*commitment;
+      x+=k*.041*commitment;
+      y+=Math.abs(Math.sin(commitment*Math.PI))*(side==='L' ? .046 : .012);
+    }
     if (skid && !s.air) { x = lerp(x, k * 0.19, skid); y = lerp(y, ankleY, skid); z = lerp(z, side === 'L' ? 0.4 : -0.16, skid); pitch = lerp(pitch, side === 'L' ? -0.3 : 0.15, skid); }
     const a = V3(x, y, z); if (spin) a.applyQuaternion(root);
     let want = 0;
@@ -132,10 +223,12 @@ export function animate(rig, s) {
   }
 
   const bob = lerp(-Math.cos(ph * 2) * 0.018, Math.abs(Math.sin(ph)) * 0.05 - 0.02, run) * move;
-  const drop = (atk?.drop || 0) + land + 0.015 + run * 0.045 + (s.stance || 0) + skid * 0.1 + hit * 0.035;
+  const slam = smooth(s.strike||0);
+  const drop = .153*slam + (atk?.drop || 0) + land + 0.015 + run * 0.045 + (s.stance || 0) + skid * 0.1 + hit * 0.035;
   const hipYaw = Math.sin(ph) * 0.13 * move + (atk ? atk.yaw * 0.35 : 0) + spin;
+  const drive=commitment*(kind==='spear' ? .143 : .083);
   const lean = (run * 0.17 + move * 0.04) * Math.cos(ang) + (s.accel || 0) - skid * 0.28;
-  rig.hips(V3(shift + Math.sin(ph) * 0.018 * move * (1 - run) + fx * 0.07, H + bob - drop, (atk ? atk.pitch * 0.14 : 0) + fz * 0.08), lean * 0.5 + wind * -0.1 + fz * 0.12, hipYaw, Math.sin(ph) * 0.045 * move * (1 - run) + shift * 0.8 - bank - fx * 0.1);
+  rig.hips(V3(shift + Math.sin(ph) * 0.018 * move * (1 - run) + fx * 0.07, H + bob - drop, drive + fz * 0.08), lean * 0.5 + wind * -0.1 + fz * 0.12, hipYaw, Math.sin(ph) * 0.045 * move * (1 - run) + shift * 0.8 - bank - fx * 0.1);
   if (!s.air) {
     let need = 0;
     for (const [side, a] of feet) {
@@ -146,13 +239,15 @@ export function animate(rig, s) {
     need = Math.min(need, 0.34); rig.h.bones.hips.position.y -= need; rig.hipsPos.y -= need;
   }
   const chYaw = -Math.sin(ph) * (0.16 + 0.1 * run) * move + (atk ? atk.yaw * 0.4 : 0) - wind * 0.25;
-  const chPitch = lean * 0.3 + (atk ? atk.pitch * 0.5 : 0) - hurt * 0.12 + breathe * 0.012 - wind * 0.18 + (s.air ? 0.1 : 0) + fz * 0.55;
-  const roll = -fx * 0.3 - bank * 0.4;
+  const chPitch = .45*slam + lean * 0.3 + (atk ? atk.pitch * 0.5 : 0) - hurt * 0.12 + breathe * 0.012 - wind * 0.18 + (s.air ? 0.1 : 0) + fz * 0.55;
+  const roll = -fx*.34 - bank*.4 + hurt*.12 - slam*.084;
   rig.turn('spine', chPitch * 0.55, chYaw, roll);
   rig.turn('chest', chPitch * 0.45 + breathe * 0.01, chYaw, roll);
   rig.turn('neck', -chPitch * 0.3 - lean * 0.2, -chYaw * 0.8, -roll * 0.6);
   rig.turn('head', -chPitch * 0.3 - lean * 0.2 - hurt * 0.15 - fz * 0.25 + (atk ? 0 : Math.sin(s.t * 0.7) * 0.02), -chYaw * 0.8 + (move ? 0 : Math.sin(s.t * 0.37) * 0.12), fx * 0.25);
   for (const [side, a, pitch] of feet) rig.leg(side, a, pitch, spin);
+
+  if(talking){gesture(rig,s,smooth(rig.gestureWeight));return}
 
   // हात
   const swing = Math.sin(ph) * (0.45 + run * 0.45) * move * (1 - skid);
@@ -175,10 +270,20 @@ export function animate(rig, s) {
   if (atk) { const w = Math.sin(clamp(1 - s.attack, 0, 1) * Math.PI); lu.lerp(V3(0.7, -0.55, s.combo === 0 ? 0.55 : -0.2), w).normalize(); lf.lerp(V3(0.2, -0.2, 0.9), w).normalize(); }
   rig.arm('L', lu, lf, null, 0.45);
 }
-export function tuck(rig) {   // गुंडाळी
+export function tuck(rig,progress=.5) {   // गुंडाळी
   const H = rig.h.rest.hips.y;
-  rig.hips(V3(0, H * 0.72, 0), 0.5, 0, 0); rig.turn('spine', 0.5, 0, 0); rig.turn('chest', 0.45, 0, 0); rig.turn('neck', 0.3, 0, 0); rig.turn('head', 0.25, 0, 0);
-  for (const [s, k] of [['L', 1], ['R', -1]]) { rig.leg(s, V3(k * 0.12, H * 0.38, 0.22), 0.3); rig.arm(s, V3(k * 0.3, -0.5, 0.8).normalize(), V3(-k * 0.2, -0.3, 0.9).normalize(), null, 0.8); }
+  const fold = smooth(progress/.22)*(1-smooth((progress-.76)/.24));
+  const twist = Math.sin(progress*Math.PI*2);
+  if (rig.h.weaponHolder) rig.h.weaponHolder.visible=false;
+  rig.hips(V3(-.044*fold,H*(.91-.19*fold),.03*twist),.21+.29*fold,.14*twist,.09*fold);
+  rig.turn('spine',.14+.36*fold,-.4*twist,.115*fold);
+  rig.turn('chest',.12+.33*fold,0,0);
+  rig.turn('neck',.3*fold,0,.14*fold);
+  rig.turn('head',.26*fold,0,0);
+  for (const [s,k] of [['L',1],['R',-1]]) {
+    rig.leg(s,V3(k*.12,.07+H*.3*fold,.22*fold+k*.19*twist),.39*fold);
+    rig.arm(s,V3(k*.34,-.8+.35*fold,.86).normalize(),V3(-k*.56,.14-.44*fold,.87).normalize(),null,.68);
+  }
 }
 export function sit(rig, t) { animate(rig, { dt: 0, t, speed: 0, stance: 0.02 }); }
 

@@ -1,14 +1,35 @@
 // संवाद व इतर आवाज एकाच WebAudio mixer मधून ऐकू येतात.
 import { voiceLine } from './dialogue.js';
-let ac, master, music, timer, step = 0;
+import score from '../assets/sound/music.mp3';
+import splash from '../assets/sound/splash.mp3';
+import clang from '../assets/sound/clang.mp3';
+import thunder from '../assets/sound/thunder.mp3';
+let ac, master, music;
+const buffers = {};
+function playClip(name, volume, rate = 1, offset = 0) {
+  if (!buffers[name]) return;
+  const source = ac.createBufferSource(), gain = ac.createGain();
+  source.buffer = buffers[name];
+  source.playbackRate.value = rate;
+  source.loop = name === 'score';
+  gain.gain.value = volume;
+  source.connect(gain).connect(source.loop ? music : master);
+  source.start(0, offset);
+}
 export let muted = false;
 export function initAudio() {
   if (ac) { ac.resume(); return; }
   ac = new (window.AudioContext || window.webkitAudioContext)();
   master = ac.createGain(); master.gain.value = muted ? 0 : 0.55; master.connect(ac.destination);
   music = ac.createGain(); music.gain.value = 0.5; music.connect(master);
-  for (const f of [110, 164.8]) { const o = ac.createOscillator(), g = ac.createGain(), lp = ac.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.value = f; lp.frequency.value = 420; g.gain.value = 0.035; o.connect(lp).connect(g).connect(music); o.start(); }
-  timer = setInterval(beat, 210);
+  for (const [name, bytes] of Object.entries({score,splash,clang,thunder})) {
+    if (!bytes) continue;
+    ac.decodeAudioData(bytes.slice().buffer).then(buffer => {
+      buffers[name] = buffer;
+      if (name === 'score') playClip(name, .87);
+    }).catch(err => console.warn('Audio unavailable', name, err));
+  }
+  setInterval(ambience, 250);
 }
 export let intensity = 0;
 export function setIntensity(v) { intensity = v; }
@@ -44,21 +65,12 @@ function ambience() {
   if (night < 0.4) { const f = 2100 + Math.random() * 900; tone(f, 0.09, 'sine', 0.022, 700, music); setTimeout(() => tone(f * 1.1, 0.07, 'sine', 0.018, -500, music), 120); }
   else for (let i = 0; i < 4; i++) setTimeout(() => tone(4300, 0.035, 'sine', 0.012, 0, music), i * 55);
 }
-// ढोल-ताशा ताल; लढाईत दाट होतो
-function beat() {
-  if (!ac || muted) return;
-  const s = step++ % 16;
-  if (intensity > 0) {
-    if ([0, 3, 6, 8, 11].includes(s)) tone(95, 0.18, 'sine', 0.32, -55, music);
-    if (s % 2 === 1 || intensity > 1) noise(0.04, 0.12, 3200);
-  } else if (s % 8 === 0) tone(80, 0.25, 'sine', 0.12, -40, music);
-  const rag = [440, 494, 587, 659, 740, 880];
-  ambience();
-  if (s % 4 === 0 && Math.random() < 0.55) tone(rag[(Math.random() * rag.length) | 0], 0.7, 'triangle', 0.07, 0, music);
-}
 export const sfx = {
   swing: () => noise(0.14, 0.35, 900),
-  hit: () => { tone(160, 0.12, 'square', 0.18, -90); noise(0.08, 0.3, 1800); },
+  hit: () => { playClip('clang', .56, .78 + Math.random()*.34, .18); noise(.11, .4, 240); },
+  thunder: () => playClip('thunder', .88),
+  water: kind => playClip('splash', kind === 'enter' ? .9 : kind === 'step' ? .32 : .24,
+    .87 + Math.random()*.34, kind === 'stroke' ? .17 : .035),
   kill: () => { tone(500, 0.35, 'sawtooth', 0.12, -440); },
   hurt: () => tone(220, 0.25, 'sawtooth', 0.22, -140),
   jump: () => tone(300, 0.14, 'sine', 0.14, 260),

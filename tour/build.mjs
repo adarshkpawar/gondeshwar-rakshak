@@ -3,6 +3,8 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {gzipSync} from 'node:zlib';
 import {stops} from './stops.js';
 const pack = {name:'assets',setup(b){
+  // The tour has its own narration and no battle or score track.
+  b.onLoad({filter:/\.mp3$/},()=>({contents:'export default null'}));
   b.onLoad({filter:/gabhara_.*\.glb$/},({path})=>({contents:gzipSync(readFileSync(path)),loader:'binary'}));
 }};
 const script=JSON.parse(readFileSync('tour/voice/script.json','utf8'));

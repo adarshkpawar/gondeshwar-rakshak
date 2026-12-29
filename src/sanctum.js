@@ -8,6 +8,7 @@ import vishnuGlb from '../assets/models/gabhara_vishnu.glb';
 import suryaGlb from '../assets/models/gabhara_surya.glb';
 import parvatiGlb from '../assets/models/gabhara_parvati.glb';
 import nandiGlb from '../assets/models/gabhara_nandi.glb';
+import { atShrine } from './world.js';
 import { sfx } from './audio.js';
 
 let survey = false;
@@ -27,7 +28,7 @@ function carveInit(list, base = Y0) {
   addVoid(ROOM.x1 - 0.1, ROOM.x2 + 0.1, -ROOM.z - 0.1, ROOM.z + 0.1, Y0, Y0 + ROOM.h + 0.1);
   addVoid(ROOM.x2, -2.5, -HALL.z - 0.1, HALL.z + 0.1, Y0, Y0 + HALL.h + 0.1);
   for (const s of shrines) {
-    const a = s.x - s.face * 0.55, b = s.x + s.face * 0.9;
+    const a = s.x - s.face * 1.87, b = s.x + s.face * 0.9;
     addVoid(Math.min(a, b), Math.max(a, b), s.z - 0.8, s.z + 0.8, s.fy, s.fy + 2.27);
   }
 }
@@ -171,14 +172,14 @@ function interior(G) {
 
 // उपमंदिरातील छोटे गर्भगृह
 function alcove(G, s) {
-  const back = s.x - s.face * 0.55, mid = s.x, fy = s.fy;
+  const back = s.x - s.face * 1.87, mid = s.x - s.face*.66, fy = s.fy;
   G.box('alcove', 0.06, 2.27, 1.6, back + s.face * 0.03, fy, s.z);
   for (const k of [-1, 1]) {
-    G.box('alcove', 1.14, 2.27, 0.05, mid + s.face * 0.02, fy, s.z + k * 0.78);
+    G.box('alcove', 2.46, 2.27, 0.05, mid + s.face * 0.02, fy, s.z + k * 0.78);
     diya(G, s.x + s.face * 0.3, fy + 0.02, s.z + k * 0.62);
   }
-  G.box('alcove', 1.14, 0.05, 1.6, mid + s.face * 0.02, fy + 2.22, s.z);
-  G.box('paving', 1.14, 0.02, 1.56, mid + s.face * 0.02, fy, s.z);
+  G.box('alcove', 2.46, 0.05, 1.6, mid + s.face * 0.02, fy + 2.22, s.z);
+  G.box('paving', 2.46, 0.02, 1.56, mid + s.face * 0.02, fy, s.z);
   for (let i = 0; i < 11; i++) {   // दारावरचे झेंडूचे तोरण
     const t = i / 10 - 0.5;
     G.add('gold', new THREE.SphereGeometry(0.045, 6, 4), s.x + s.face * 0.74, fy + 1.98 - (1 - 4 * t * t) * 0.12, s.z + t * 1.22);
@@ -233,7 +234,7 @@ function place(models) {
     }
   }
   const M = { ganesh: [ganesh.ganesh, 1.14], vishnu: [vishnu.vishnu, 1.0], surya: [surya.surya, 0.98], parvati: [parvati.parvati, 1.03] };
-  for (const s of shrines) put(M[s.id][0], 1.0, s.x - s.face * 0.12, s.fy + 0.01, s.z, s.face * E, M[s.id][1], false, s.id === 'ganesh' ? 0.22 : 0.48);
+  for (const s of shrines) put(M[s.id][0], 1.0, s.x - s.face * 1.41, s.fy + 0.01, s.z, s.face * E, M[s.id][1], false, s.id === 'ganesh' ? 0.22 : 0.48);
   if (nandiAt) put(nandi.nandi, 0.95, ...nandiAt, -E, 1.16, true);    // पश्चिमेला, शिवलिंगाकडे तोंड
 }
 const SAMAI = [[-10.75, 1.62], [-10.75, -1.62], [-7.05, 1.95], [-7.05, -1.95]];
@@ -298,7 +299,7 @@ export const sanctum = {
 
   // ---------- खेळ ----------
   // गाभारा-अंतराळ: पवित्र जागा — येथे शस्त्र नाही, सावल्या येऊ शकत नाहीत
-  sacred: (p) => p.y > 1.5 && p.x > ROOM.x1 - 0.2 && p.x < -3.2 && Math.abs(p.z) < ROOM.z + 0.2,
+  sacred: (p) => !!atShrine(p) || p.y > 1.5 && p.x > ROOM.x1 - 0.2 && p.x < -3.2 && Math.abs(p.z) < ROOM.z + 0.2,
   inTemple: (p) => p.x > -13.4 && p.x < -2.45 && Math.abs(p.z) < 4.4,
   repel(p, r = 0.4) {   // शत्रू दाराबाहेरच थांबतात (सर्वात जवळच्या बाजूने बाहेर ढकलले जातात)
     const west = -13.4 - r * 0.5, east = -2.45 + r * 0.5, side = 4.4 + r * 0.5;

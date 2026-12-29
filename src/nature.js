@@ -97,15 +97,15 @@ function ground(world, noise) {
   const mesh = new THREE.Mesh(g, mat); mesh.position.y = -0.02; mesh.receiveShadow = true; world.add(mesh);
 }
 
-export function buildNature(scene, world, collide, blocked, quiet = false) {
+export function buildNature(scene, world, collide, blocked, quiet = false, game = false) {
   const time = { value: 0 }, noise = noiseTexture();
   // वाटा, रस्ता, फलक, तलाव यांवर गवत नको
-  const paved = (x, z) => blocked(x, z) || (Math.abs(z) < 2.7 && x > 0 && x < 60) || (x > -1.2 && x < 4.3 && z > -43) || (x > 54 && x < 60 && Math.abs(z) < 7) || Math.hypot(x - 25.5, z - 8.5) < 0.9 || lakeDepth(x, z) > -0.4;
+  const paved = (x, z) => blocked(x, z) || (game && z>39 && z<86 && Math.abs(x)<38) || (Math.abs(z) < 2.7 && x > 0 && x < 60) || (x > -1.2 && x < 4.3 && z > -43) || (x > 54 && x < 60 && Math.abs(z) < 7) || Math.hypot(x - 25.5, z - 8.5) < 0.9 || lakeDepth(x, z) > -0.4;
 
   ground(world, noise);
   const light = daylight();
   buildLake(world, time, noise, light);
-  const trees = plantTrees(world, collide, time, small, !quiet);
+  const trees = plantTrees(world, collide, time, small, game || !quiet);
   const windmills = quiet ? null : buildLandscape(world, time, small, trees);
   plantGround(world, time, small, { blocked: paved, soilAt, noise: fbm });
   const props = buildSurroundings(world, collide, time, small, !quiet);
