@@ -649,7 +649,12 @@ function hanuman(shared) {
     if (i % 6 === 0) herbs.push(k.sphere(.009, 6, 5).translate(x, y + .045, z));
     else leaves.push(new THREE.ConeGeometry(.02 + .012 * rnd(), .07 + .06 * rnd(), 6).translate(x, y + .03, z));
   }
-  k.add(mount, mergeGeometries(leaves), celestialFrom(k, '#2f7a3d', .05));
+  for (let i = 0; i < 90; i++) {   // कडेवर आणि समोर लोंबणारी हिरवळ, खालून पाहिल्यावरही दिसावी
+    const a = rnd() * TAU, r = .25 + rnd() * .09;
+    leaves.push(new THREE.ConeGeometry(.024 + .014 * rnd(), .08 + .07 * rnd(), 6).rotateX(Math.cos(a) * 1.1).rotateZ(-Math.sin(a) * 1.1).translate(Math.sin(a) * r * 1.08, .03 + rnd() * .09, Math.cos(a) * r * .9));
+  }
+  mount.rotation.x = .38;
+  k.add(mount, mergeGeometries(leaves), celestialFrom(k, '#3f9d4a', .35));
   k.add(mount, mergeGeometries(herbs), celestialFrom(k, '#9dffb0', 1.6));
   return { h, k, height: 2.15, halo: V(0, 1.5, -.62), haloR: .98, parts: [], animate(t) { mount.rotation.y = Math.sin(t * .12) * .15; } };
 }
