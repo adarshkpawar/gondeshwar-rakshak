@@ -6,8 +6,10 @@ import { architecture, colliders } from '../world.js';
 import { lakeDepth, lakeGround } from '../lake.js';
 import { planted } from '../flora.js';
 import { level } from '../../tour/structure.js';
-import { materials, mesh, box, crag, grove, diya } from './regions.js';
+import { materials, mesh, box, crag, diya } from './regions.js';
+import { grove, scatter, fallenLog } from './foliage.js';
 import { oxBody } from './animals.js';
+import { buildWada } from './wada.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const { clamp, smoothstep } = THREE.MathUtils;
@@ -277,24 +279,8 @@ export function buildOpenWorld(r) {
   }
   // ---------- शापित वाडा ----------
   {
-    const top = hillY(40, -300), g = site(40, -300);
-    for (let i = 0; i < 16; i++) {
-      const a = i / 16 * Math.PI * 2, x = Math.cos(a) * 24, z = Math.sin(a) * 24;
-      if (i !== 4) mesh(box(9.8, 7, 2.2), darkStone, x, 3.5, z, g).rotation.y = -a + Math.PI / 2;
-      mesh(cyl(2.1, 2.6, 9.5, 10), darkStone, Math.cos(a + .196) * 24.4, 4.75, Math.sin(a + .196) * 24.4, g);
-      mesh(new THREE.ConeGeometry(2.4, 2.6, 10), m.dark, Math.cos(a + .196) * 24.4, 10.8, Math.sin(a + .196) * 24.4, g);
-    }
-    mesh(box(20, 11, 14), darkStone, 0, 5.5, -4, g); mesh(new THREE.ConeGeometry(13, 7, 4), m.dark, 0, 14.5, -4, g).rotation.y = Math.PI / 4;
-    for (let x = -7; x <= 7; x += 3.5) { const w = mesh(box(.9, 1.6, .1), new THREE.MeshBasicMaterial({ color: '#8a2bd0', toneMapped: false }), x, 6.5, 3.05, g); w.userData.keep = true; }
-    const veil = mesh(new THREE.CylinderGeometry(28, 28, 22, 48, 1, true), new THREE.MeshBasicMaterial({ color: '#3a1260', transparent: true, opacity: .2, side: THREE.DoubleSide, depthWrite: false }), 0, 9, 0, g);
-    veil.userData.keep = true; veil.castShadow = false;
-    r.updates.push((t) => (veil.material.opacity = .16 + .07 * Math.sin(t * 1.3)));
-    // वाड्यावरचा काळा ढग
-    const c = document.createElement('canvas'); c.width = c.height = 128;
-    const cg = c.getContext('2d'), grad = cg.createRadialGradient(64, 64, 0, 64, 64, 64); grad.addColorStop(0, 'rgba(255,255,255,.9)'); grad.addColorStop(1, 'rgba(255,255,255,0)'); cg.fillStyle = grad; cg.fillRect(0, 0, 128, 128);
-    const tex = new THREE.CanvasTexture(c), clouds = [];
-    for (let i = 0; i < 16; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: i % 4 ? '#1a0e2a' : '#4b1d6e', transparent: true, opacity: .75, depthWrite: false })); s.scale.set(rnd(34, 60), rnd(14, 24), 1); g.add(s); clouds.push([s, rnd(0, 6.28), rnd(5, 34), rnd(24, 40)]); }
-    r.updates.push((t) => { for (const [s, a, rad, y] of clouds) s.position.set(Math.cos(a + t * .05) * rad, y, Math.sin(a + t * .05) * rad); });
+    const top = hillY(40, -300);
+    out.wadaFx = buildWada(r, { x: 40, z: -300, y: top, strike: (d) => out.onThunder?.(d) });
     out.wada = { x: 40, z: -300, r: 30, y: top };
   }
   // ---------- बारा वेशी ----------
@@ -306,11 +292,34 @@ export function buildOpenWorld(r) {
     r.updates.push((t) => (veil.material.opacity = .22 + .1 * Math.sin(t * 1.5 + gate.a * 3)));
   }
 
-  // ---------- झाडे: तुकड्यांत ----------
-  const chunks = new Map(), plant = (x, z, h) => { const k = `${Math.floor(x / 100)},${Math.floor(z / 100)}`; (chunks.get(k) || chunks.set(k, []).get(k)).push([x, hillY(x, z), z, h]); out.trees.push([x, z]); };
-  for (let i = 0, n = 0; n < 850 && i < 9000; i++) { const a = rnd(0, 6.28), d = 118 + Math.sqrt(rnd()) * 270, x = Math.cos(a) * d, z = Math.sin(a) * d; if (clear(x, z) && !(Math.abs(x - 8) < 118 && z > 108 && z < 260) && Math.hypot(x - 40, z + 300) > 70) { plant(x, z, rnd(5, 9.5)); n++; } }
-  for (let i = 0, n = 0; n < 520 && i < 6000; i++) { const a = rnd(0, 6.28), d = Math.sqrt(rnd()) * 82, x = -225 + Math.cos(a) * d, z = 195 + Math.sin(a) * d; if (!nearRoad(x, z, 4.5) && !CAMPS.some((c) => Math.hypot(x - c.x, z - c.z) < 13) && !PLATES.some(([px, pz]) => Math.hypot(x - px, z - pz) < 4)) { plant(x, z, rnd(6, 12)); n++; if (n % 5 === 0) r.solid(x, z, .5, .5, -1, hillY(x, z) + 4); } }
-  for (const list of chunks.values()) grove(G, list);
+  // ---------- झाडे ----------
+  const trees = [], plant = (x, z, h, kind) => { trees.push([x, hillY(x, z), z, h, kind]); out.trees.push([x, z]); };
+  const forest = PLACES.find((p) => p.id === 'forest');
+  const free = (x, z) => !nearRoad(x, z, 4.6) && !CAMPS.some((c) => Math.hypot(x - c.x, z - c.z) < 12) && !PLATES.some(([px, pz]) => Math.hypot(x - px, z - pz) < 4) && Math.hypot(x + 168, z - 150) > 8;
+  for (let i = 0, n = 0; n < 700 && i < 9000; i++) { const a = rnd(0, 6.28), d = 118 + Math.sqrt(rnd()) * 270, x = Math.cos(a) * d, z = Math.sin(a) * d; if (clear(x, z) && !(Math.abs(x - 8) < 118 && z > 108 && z < 260) && Math.hypot(x - 40, z + 300) > 105 && Math.hypot(x - forest.x, z - forest.z) > 88) { const k = rnd(); plant(x, z, rnd(6.5, 11), k < .05 ? 'banyan' : k < .25 ? 'tall' : 'broad'); n++; } }
+  // सावल्यांचं रान: दाट, उंच, पारंब्यांचे वड
+  const placed = [];
+  for (let i = 0, n = 0; n < 640 && i < 12000; i++) {
+    const a = rnd(0, 6.28), d = Math.sqrt(rnd()) * 92, x = forest.x + Math.cos(a) * d, z = forest.z + Math.sin(a) * d;
+    const big = rnd() < .09, gap = big ? 8 : 4.2;
+    if (!free(x, z) || placed.some(([px, pz, pg]) => Math.hypot(x - px, z - pz) < (gap + pg) / 2)) continue;
+    placed.push([x, z, gap]); n++;
+    plant(x, z, big ? rnd(11, 15) : rnd(9, 16), big ? 'banyan' : rnd() < .72 ? 'tall' : 'broad');
+    if (big) r.solid(x, z, 1.9, 1.9, -1, hillY(x, z) + 5); else r.solid(x, z, .7, .7, -1, hillY(x, z) + 5);
+  }
+  // वाड्याभोवती वाळलेली झाडं
+  for (let i = 0, n = 0; n < 130 && i < 2000; i++) { const a = rnd(0, 6.28), d = 36 + rnd() * 75, x = 40 + Math.cos(a) * d, z = -300 + Math.sin(a) * d; if (nearRoad(x, z, 4.5) || Math.hypot(x, z) > EDGE - 8) continue; n++; plant(x, z, rnd(4, 9.5), 'dead'); }
+  // मंदिराभोवतीची जुनी साधी झाडं बदलून त्याच जागी नवी
+  for (const m of planted.meshes || []) m.visible = false;
+  for (const [x, z, , kind, s] of planted) trees.push([x, hillY(x, z), z, ({ neem: 9, peepal: 10.5, banyan: 9.5, young: 4.6 }[kind] || 8) * s, kind === 'banyan' ? 'banyan' : 'broad']);
+  grove(G, trees);
+  const spotsIn = (n, cx, cz, radius, s0, s1) => { const list = []; for (let i = 0; list.length < n && i < n * 3; i++) { const a = rnd(0, 6.28), d = Math.sqrt(rnd()) * radius, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if (!nearRoad(x, z, 2.6) && lakeDepth(x, z) < -2) list.push([x, hillY(x, z), z, rnd(s0, s1)]); } return list; };
+  scatter(G, 'fern', spotsIn(2600, forest.x, forest.z, 92, .55, 1.35));
+  scatter(G, 'bush', spotsIn(650, forest.x, forest.z, 98, .8, 2));
+  scatter(G, 'fern', spotsIn(160, -96, -86, 30, .4, .8));
+  const wild = []; for (let i = 0; wild.length < 1100 && i < 6000; i++) { const a = rnd(0, 6.28), d = 110 + Math.sqrt(rnd()) * 280, x = Math.cos(a) * d, z = Math.sin(a) * d; if (clear(x, z) && !(Math.abs(x - 8) < 118 && z > 108 && z < 260)) wild.push([x, hillY(x, z), z, rnd(.6, 1.7)]); }
+  scatter(G, 'bush', wild);
+  for (let i = 0, n = 0; n < 34 && i < 600; i++) { const a = rnd(0, 6.28), d = Math.sqrt(rnd()) * 80, x = forest.x + Math.cos(a) * d, z = forest.z + Math.sin(a) * d; if (!free(x, z)) continue; n++; const len = rnd(3, 7); fallenLog(G, x, hillY(x, z), z, len, rnd(.28, .55), rnd(0, 3)); r.solid(x, z, len * .5, len * .5, -1, hillY(x, z) + .7); }
   // खडक
   for (let i = 0, n = 0; n < 70 && i < 2000; i++) { const a = rnd(0, 6.28), d = 125 + rnd() * 265, x = Math.cos(a) * d, z = Math.sin(a) * d; if (!clear(x, z)) continue; n++; const y = hillY(x, z), w = rnd(1.2, 4); crag(G, x, x + w, z, z + rnd(1.2, 3.5), y - 1.2, y + rnd(.6, 2.4), rnd(.7, 1)); r.solid(x + w / 2, z + 1.2, w, 2.4, y - 1, y + 1.2); }
 

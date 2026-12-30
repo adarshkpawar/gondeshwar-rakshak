@@ -241,7 +241,7 @@ export function plantTrees(world, collide, time, small, withBel = true) {
   const put = (kind, x, z, s) => {
     const k = between(0.86, 1.12);
     lists[kind].push([x, z, s, rnd() * 6.283, k * between(0.94, 1.08), k, k * between(0.9, 1.05)]);
-    placed.push([x, z]); planted.push([x, z, species[kind].trunk * s * 2]);
+    placed.push([x, z]); planted.push([x, z, species[kind].trunk * s * 2, kind, s]);
     if (Math.hypot(x, z) < 60) { const w = species[kind].trunk * s * 2; collide(x, z, w, w, 0, 4); }
   };
   // ठरलेली मोठी झाडे (कोपरे आणि तलावाचा काठ)
@@ -259,10 +259,12 @@ export function plantTrees(world, collide, time, small, withBel = true) {
     const q = rnd();
     put(q < 0.55 ? 'neem' : q < 0.76 ? 'peepal' : q < 0.82 ? 'banyan' : 'young', x, z, between(0.75, 1.25));
   }
+  const before = world.children.length;
   for (const [k, sp] of Object.entries(species)) {
     instances(world, sp.geo.wood, sp.bark, lists[k], { cast: true, parts: 2 });
     instances(world, sp.geo.foliage, sp.mat, lists[k], { cast: true, receive: false, parts: 2 });
   }
+  planted.meshes = world.children.slice(before);
   if (!withBel) return placed;
   plantBel(world, collide, time, bark, small);
   return placed.concat(BEL_TREES);

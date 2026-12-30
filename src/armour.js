@@ -35,7 +35,7 @@ function ornament(h,bone,origin,axis) {
   return {put,ring,gem,finish};
 }
 
-export function dressGuardian(h,heavy=false){
+export function dressGuardian(h,heavy=false,necklace=true){
   const female=h.V.height<1.56;
   const neck=h.rest.neck.clone();
   const pendant=ornament(h,'neck',neck);
@@ -47,6 +47,7 @@ export function dressGuardian(h,heavy=false){
   }
   pendant.put(bead,new T.TubeGeometry(new T.CatmullRomCurve3(cord,true),56,.003,5,true));
   pendant.finish();
+  if(!necklace)h.bones.neck.remove(h.bones.neck.children.at(-1));
   for(const side of ['L','R']){
     const bone='farm_'+side;
     const d=h.rest[bone].clone().sub(h.rest['hand_'+side]);

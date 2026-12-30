@@ -1,5 +1,6 @@
 // खऱ्या मानवी प्रमाणाचे पात्र: MakeHuman mesh + 23 हाडांचा सांगाडा + mesh वरच शिवलेले कपडे.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import data from '../assets/human/human.json';
 
 const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
@@ -74,6 +75,9 @@ function regions(V, hem) {
     shoes: () => (i) => /^(foot|shin)/.test(dom[i]) && P[i * 3 + 1] < 0.105,
     hair: () => (i) => { const x = Math.abs(P[i * 3]), y = P[i * 3 + 1], z = P[i * 3 + 2]; if (!(headish(i) || dom[i] === 'neck')) return false; if (x > 0.062 && y < eyeY + 0.012 && z > -0.012 && z < 0.045) return false; return y > hairline(z) + Math.min(0.012, x * x * 4); },
     hairEdge: () => (pos, i) => { const x = Math.abs(P[i * 3]), z = P[i * 3 + 2]; const line = hairline(z) + Math.min(0.012, x * x * 4); if (Math.abs(P[i * 3 + 1] - line) < 0.014) pos[i * 3 + 1] += line - P[i * 3 + 1]; },
+    // टाळूवरच्या रंगाचं मऊ मिश्रण (०..१): बाजूंचे आखूड केस पायऱ्यांशिवाय
+    scalp: () => (i) => { if (!(headish(i) || dom[i] === 'neck')) return 0; const x = Math.abs(P[i * 3]), y = P[i * 3 + 1], z = P[i * 3 + 2]; if (x > 0.062 && y < eyeY + 0.012 && z > -0.012 && z < 0.045) return 0; const line = hairline(z) + Math.min(0.012, x * x * 4); return THREE.MathUtils.smoothstep(y, line - 0.034, line + 0.022); },
+    crown: () => { const all = (i) => (headish(i) || dom[i] === 'neck') && P[i * 3 + 1] > eyeY + 0.052 && P[i * 3 + 1] > hairline(P[i * 3 + 2]) + 0.004; return all; },
     beard: () => (i) => { const x = Math.abs(P[i * 3]), y = P[i * 3 + 1], z = P[i * 3 + 2]; return headish(i) && y < V.mouth[1] + 0.022 && y > V.mouth[1] + 0.006 && x < 0.04 && z > V.mouth[2] - 0.035; },
   };
 }
@@ -111,8 +115,8 @@ function faceAttributes(V) {
   for (let i = 0; i < N; i++) {
     const x = V.P[i * 3], y = V.P[i * 3 + 1], z = V.P[i * 3 + 2];
     const u = cu.x * x + cu.y * y + cu.z, v = cv.x * x + cv.y * y + cv.z; uv[i * 2] = u; uv[i * 2 + 1] = v;
-    if (dom[i] !== 'head' || z < V.eye_L[2] - 0.075) continue;
-    w[i] = ss(V.Nr[i * 3 + 2], 0.05, 0.55) * ss(u, 0.02, 0.16) * (1 - ss(u, 0.86, 0.98)) * ss(v, 0.02, 0.14) * (1 - ss(v, 0.84, 0.96));
+    if (dom[i] !== 'head' || z < V.eye_L[2] - 0.085) continue;
+    w[i] = ss(z, V.eye_L[2] - 0.085, V.eye_L[2] - 0.03) * ss(V.Nr[i * 3 + 2], 0.05, 0.7) * ss(u, 0.02, 0.22) * (1 - ss(u, 0.8, 0.98)) * ss(v, 0.02, 0.14) * (1 - ss(v, 0.84, 0.96));
   }
   for (const i of EYES) w[i] = 1;
   return { faceUv: [uv, 2], faceW: [w, 1] };
@@ -234,6 +238,30 @@ function expressions(V) {
   return V.morphs = [jaw, blink, lips, brow].map(a => new THREE.BufferAttribute(a, 3));
 }
 
+// डोक्यावरचे कुरळे केस: वरती दाट आणि उंच, बाजूंना आखूड
+function curls(V, R, color, head, origin) {
+  const isHair = R.hair(), eyeY = V.eye_L[1], ss = THREE.MathUtils.smoothstep, parts = [], up = new THREE.Vector3(0, 1, 0);
+  let seed = 7; const rnd = (a, b) => a + (b - a) * ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const loop = new THREE.TorusGeometry(0.0068, 0.0028, 4, 8, 4.8);
+  for (let i = 0; i < N; i++) {
+    if (!isHair(i)) continue;
+    const x = V.P[i * 3], y = V.P[i * 3 + 1], z = V.P[i * 3 + 2], top = ss(y, eyeY + 0.052, eyeY + 0.092);
+    if (top < 0.08) continue;
+    const front = ss(z, -0.01, 0.075), n = new THREE.Vector3(V.Nr[i * 3], V.Nr[i * 3 + 1], V.Nr[i * 3 + 2]);
+    for (let k = 0; k < 4; k++) {
+      const g = loop.clone(), s = (0.55 + 0.6 * top) * rnd(0.75, 1.3), lift = top * (0.005 + 0.013 * front) * rnd(0.2, 1.1);
+      const at = new THREE.Vector3(x + rnd(-0.007, 0.007), y + rnd(-0.004, 0.006), z + rnd(-0.007, 0.007)).addScaledVector(n, 0.004 + lift * 0.5);
+      at.y += lift * 0.7;
+      const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(rnd(0, 6.3), rnd(0, 6.3), rnd(0, 6.3)));
+      g.applyMatrix4(new THREE.Matrix4().compose(at.sub(origin), q, new THREE.Vector3(s, s, s)));
+      parts.push(g);
+    }
+  }
+  if (!parts.length) return;
+  const mesh = new THREE.Mesh(mergeGeometries(parts), new THREE.MeshStandardMaterial({ color, roughness: 0.82 }));
+  mesh.castShadow = mesh.receiveShadow = true; head.add(mesh);
+}
+
 export function makeHuman(o) {
   const V = variant(o.variant || 'man'), R = regions(V, o.pallu ? V.pivot.hips[1] + 0.082 : undefined);   // साडीचा ब्लाउज कमरेच्या पट्ट्यापर्यंतच
   const root = new THREE.Group(), rig = new THREE.Group(); root.add(rig);
@@ -248,7 +276,7 @@ export function makeHuman(o) {
   const cover = (test, opt, mat) => { const p = piece(V, test, opt); for (const i of p.covered) covered[i] = 1; return add(p.geo, mat); };
 
   const hemY = V.pivot.hips[1] + (V.pivot.chest[1] - V.pivot.hips[1]) * 0.45;
-  if (o.shirt) cover(R.shirt(o.sleeve), { thick: 0.013, smooth: 40, edge: R.shirtEdge(o.sleeve), shape: (i, x, y, z) => { const k = (1 - THREE.MathUtils.smoothstep(y, hemY - 0.02, hemY + 0.07)) * (o.pallu ? 0 : 0.022); return [V.Nr[i * 3] * k, 0, V.Nr[i * 3 + 2] * k]; } }, cloth(o.shirt, !!o.weapon, hemY, V.pivot.neck[1]));
+  if (o.shirt) cover(R.shirt(o.sleeve), { thick: 0.013, smooth: 40, edge: R.shirtEdge(o.sleeve), shape: (i, x, y, z) => { const k = (1 - THREE.MathUtils.smoothstep(y, hemY - 0.02, hemY + 0.07)) * (o.pallu ? 0 : 0.022); return [V.Nr[i * 3] * k, 0, V.Nr[i * 3 + 2] * k]; } }, cloth(o.shirt, !!o.weapon || !!o.sash, hemY, V.pivot.neck[1]));
   const straight = (i, x, y, z) => {   // सरळ कापाची विजार: गुडघ्याखाली पायाभोवती किमान घेर, सुरकुत्या
     const d = dom[i]; if (!/^(shin|thigh)_/.test(d)) return null;
     const s = d.slice(-1), a = V.pivot[(d[0] === 's' ? 'shin_' : 'thigh_') + s], b = V.pivot[(d[0] === 's' ? 'foot_' : 'shin_') + s];
@@ -276,7 +304,7 @@ export function makeHuman(o) {
       const q = o.hairStyle === 'quiff' ? ss(y, eyeY + 0.06, eyeY + 0.125) * (0.012 + 0.014 * ss(z, -0.02, 0.09)) * (1 - ss(Math.abs(x - 0.01), 0.04, 0.085) * 0.6) : 0;
       return [V.Nr[i * 3] * noise, q + noise, V.Nr[i * 3 + 2] * noise + q * 0.25];
     };
-    const p = piece(V, R.hair(), { thick: o.hairStyle === 'short' ? 0.0045 : 0.0075, smooth: 0, shape, edge: R.hairEdge() });
+    const p = o.curls ? piece(V, R.crown(), { thick: 0.0075, smooth: 0, shape }) : piece(V, R.hair(), { thick: o.hairStyle === 'short' ? 0.0045 : 0.0075, smooth: 0, shape, edge: R.hairEdge() });
     const mat=new THREE.MeshStandardMaterial({color:o.hair,roughness:.71,side:THREE.DoubleSide});
     mat.onBeforeCompile=sh=>{
       sh.vertexShader='varying vec3 vLock;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvLock=position;');
@@ -288,6 +316,7 @@ export function makeHuman(o) {
       `);
     };
     add(p.geo,mat);
+    if (o.curls) curls(V, R, o.hair, bones.head, rest.head);
   }
   if (o.mustache) add(piece(V, R.beard(), { thick: 0.006, smooth: 1 }).geo, new THREE.MeshStandardMaterial({ color: o.mustache, roughness: 0.9 }));
 
@@ -296,7 +325,8 @@ export function makeHuman(o) {
   for (let t = 0; t < BODY.length; t += 3) if (!(covered[BODY[t]] && covered[BODY[t + 1]] && covered[BODY[t + 2]])) index.push(BODY[t], BODY[t + 1], BODY[t + 2]);
   index.push(...EYES);
   const skinCol = skinColors(V, o.skin, !o.face);
-  if (o.hair) { const isHair = R.hair(), hc = new THREE.Color(o.hair); for (let i = 0; i < N; i++) if (isHair(i)) hc.toArray(skinCol, i * 3); }
+  if (o.hair && o.curls) { const scalp = R.scalp(), hc = new THREE.Color(o.hair), c = new THREE.Color(); for (let i = 0; i < N; i++) { const w = scalp(i); if (w > 0) c.fromArray(skinCol, i * 3).lerp(hc, w * .92).toArray(skinCol, i * 3); } }
+  else if (o.hair) { const isHair = R.hair(), hc = new THREE.Color(o.hair); for (let i = 0; i < N; i++) if (isHair(i)) hc.toArray(skinCol, i * 3); }
   const extra = { color: [skinCol, 3] };
   if (o.face) Object.assign(extra, faceAttributes(V));
   const skinMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: o.roughness ?? 0.62 });

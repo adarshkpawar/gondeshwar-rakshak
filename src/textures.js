@@ -12,7 +12,7 @@ export function texture(c, srgb = true, repeat = true) {
 }
 
 // height canvas -> { map, normalMap }
-function relief(hc, color, { strength = 2.2, mottle = 0.2, lichen = 0.0015, tint } = {}) {
+export function relief(hc, color, { strength = 2.2, mottle = 0.2, lichen = 0.0015, tint } = {}) {
   const w = hc.width, h = hc.height, H = hc.getContext('2d').getImageData(0, 0, w, h).data;
   const T = tint && tint.getContext('2d').getImageData(0, 0, w, h).data;
   const col = canvas(w, h), nrm = canvas(w, h), cg = col.getContext('2d'), ng = nrm.getContext('2d');

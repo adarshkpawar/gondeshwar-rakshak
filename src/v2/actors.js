@@ -4,6 +4,7 @@ import { HEROES, ENEMY, makeHero, makeEnemy, mesh } from '../chars.js';
 import { makeHuman } from '../human.js';
 import { Rig, animate, tuck, Ragdoll } from '../anim.js';
 import { equip } from '../weapons.js';
+import { dressGuardian } from '../armour.js';
 import { move, footSampler, standY } from '../physics.js';
 import { groundHeight } from '../world.js';
 import { sfx, footfall } from '../audio.js';
@@ -28,15 +29,9 @@ const SWINGS = {
 export class Hero {
   constructor(G) {
     this.G = G;
-    const def = { ...HEROES[0], weapon: null, shirt: '#d9c7a0', sleeve: .75, pants: '#7b3220', pantsBottom: .2, dhoti: true, shoes: '#4a2c1c' };
+    const def = { ...HEROES[0], weapon: null, shirt: '#d9c7a0', sleeve: .75, pants: '#7b3220', pantsBottom: .2, dhoti: true, shoes: '#4a2c1c', sash: true, curls: true, snugGlasses: true };
     const h = this.h = makeHero(def);
-    // कमरेचा शेला आणि खांद्यावरचं उपरणं
-    const sash = std('#e8821a'), c = h.rest.chest;
-    const belt = mesh(new THREE.TorusGeometry(.135, .028, 8, 40), sash); belt.rotation.x = Math.PI / 2; belt.scale.set(1.06, .82, 1);
-    h.attach('hips', belt, [0, h.rest.hips.y + .09, 0]);
-    const knot = mesh(new THREE.BoxGeometry(.09, .3, .02), sash); h.attach('hips', knot, [.07, h.rest.hips.y - .08, .125]); knot.rotation.z = .08;
-    const strap = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[.13, 1.37, .03], [.07, 1.28, .135], [-.03, 1.17, .135], [-.12, 1.02, .11], [-.13, .95, .06]].map(([x, y, z]) => V(x, y, z))), 30, .022, 6), sash);
-    h.attach('chest', strap, [0, 0, 0]);
+    dressGuardian(h, false, false);   // मनगटबंद; शेला आता कापडावरच विणलेला
     equip(h, h.rigger, 'gada');
     this.root = h.root; G.scene.add(h.root);
     this.pos = V(); this.face = 0; this.maxHp = 100; this.hp = 100; this.maxStamina = 100; this.stamina = 100;
@@ -248,7 +243,7 @@ export class Hero {
       return;
     }
     const last = rig.phase < .5;
-    animate(rig, { dt, t, speed: this.speed / this.root.scale.y, air: this.air, vy: this.vy, land: this.land, attack: this.attack, combo: this.swing?.combo ?? 0, hurt: this.hurt, armed: this.armed && !this.G.calm,
+    animate(rig, { dt, t, speed: this.speed / this.root.scale.y, air: this.air, vy: this.vy, land: this.land, attack: this.attack, combo: this.swing?.combo ?? 0, hurt: this.hurt, armed: this.armed && !this.G.calm, trail: !this.guard && !this.G.fighting,
       floor: footSampler(this.root), flinch: this.flinch, stance: this.crouch ? .34 : this.guard ? .07 : this.G.fighting ? .035 : 0, windup: 0, gesture: this.gesture });
     h.weaponHolder.visible = this.armed && !this.G.calm && !this.gesture;   // animate() स्वतः दाखवतो, म्हणून नंतर
     if (this.crouch) { rig.turn('spine', .5, 0, 0); rig.turn('chest', .3, 0, 0); rig.turn('neck', -.35, 0, 0); rig.turn('head', -.3, 0, 0); }

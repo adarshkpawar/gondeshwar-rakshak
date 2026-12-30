@@ -26,7 +26,7 @@ export function mesh(geo, m, x = 0, y = 0, z = 0, parent) {
 }
 const sph = (r, a = 16, b = 12) => new THREE.SphereGeometry(r, a, b);
 
-function glasses(h) {
+function glasses(h, snug) {
   const g = new THREE.Group(), e = h.V.eye_L, frame = std('#111013', { roughness: 0.25, metalness: 0.4 }), green = std('#3f7d2c', { roughness: 0.4 });
   const w = 0.023, ht = 0.0165, rr = 0.007;
   const shape = [[-w + rr, -ht], [w - rr, -ht], [w, -ht + rr], [w, ht - rr], [w - rr, ht], [-w + rr, ht], [-w, ht - rr], [-w, -ht + rr]].map(([x, y]) => new THREE.Vector3(x, y, 0));
@@ -34,7 +34,12 @@ function glasses(h) {
   for (const k of [-1, 1]) {
     mesh(tube, frame, k * 0.0315, 0, 0, g);
     mesh(new THREE.PlaneGeometry(w * 2, ht * 2), new THREE.MeshStandardMaterial({ color: '#cfe6ff', transparent: true, opacity: 0.07, roughness: 0.05, metalness: 0.6, depthWrite: false }), k * 0.0315, 0, 0, g);
-    const t = mesh(new THREE.BoxGeometry(0.0035, 0.005, 0.11), green, k * 0.066, 0.008, -0.054, g); t.rotation.y = k * 0.12;
+    if (snug) {   // काडी कानशिलाला लागून कानामागे वळते
+      const arm = [[0.064, 0.008, -0.002], [0.0675, 0.009, -0.042], [0.0725, 0.01, -0.08], [0.0765, 0.011, -0.106], [0.072, -0.004, -0.122]].map(([x, y, z]) => new THREE.Vector3(k * x, y, z));
+      mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arm), 20, 0.0017, 5), green, 0, 0, 0, g);
+    } else {
+      const t = mesh(new THREE.BoxGeometry(0.0035, 0.005, 0.11), green, k * 0.066, 0.008, -0.054, g); t.rotation.y = k * 0.12;
+    }
     mesh(new THREE.BoxGeometry(0.012, 0.004, 0.003), frame, k * 0.06, 0.008, -0.001, g);
   }
   mesh(new THREE.BoxGeometry(0.017, 0.0028, 0.0028), frame, 0, 0.007, 0.001, g);
@@ -47,7 +52,7 @@ export function makeHero(def) {
   const h = makeHuman({ ...def });
   finish(h, def.size || 1.08, def.bulk);
   const top = h.V.end.head[1], e = h.V.eye_L;
-  if (def.glasses) glasses(h);
+  if (def.glasses) glasses(h, def.snugGlasses);
   if (def.weapon) {equip(h, h.rigger, def.weapon); dressGuardian(h,def.variant==='strong');}
   if (def.hairStyle === 'braid') {
     const hair = std(def.hair, { roughness: 0.6 });

@@ -63,11 +63,22 @@ export function createRoam(G, world) {
   R.bonus = () => ({ hp: 10 * (Math.ceil(data.camps.length / 2) + Math.floor(data.plates.length / 4)), stamina: 10 * Math.floor(data.camps.length / 2) });
 
   // तळांवर काळा धूर, लांबूनही दिसणारा
-  const smokeMat = new THREE.MeshBasicMaterial({ color: '#1b0d2c', transparent: true, opacity: .42, depthWrite: false, side: THREE.DoubleSide });
+  const puff = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,.9)'); r.addColorStop(.6, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
   const smoke = CAMPS.map((c) => {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(2.6, .7, 30, 12, 1, true), smokeMat); m.position.set(c.x, worldHeight(c.x, c.z) + 17, c.z);
+    const m = new THREE.Group(); m.position.set(c.x, worldHeight(c.x, c.z), c.z);
+    for (let i = 0; i < 14; i++) m.add(new THREE.Sprite(new THREE.SpriteMaterial({ map: puff, color: '#1d1226', transparent: true, depthWrite: false })));
     m.visible = !data.camps.includes(c.id); G.hubGroup.add(m); return m;
   });
+  function updateSmoke(clock) {
+    smoke.forEach((m, n) => {
+      if (!m.visible) return;
+      m.children.forEach((s, i) => {
+        const u = (clock * .055 + i / 14 + n * .13) % 1;
+        s.position.set(Math.sin(i * 2.4 + clock * .3) * (.5 + u * 2.5) + u * u * 9, 1.5 + u * 30, Math.cos(i * 1.7 + clock * .25) * (.5 + u * 2.5));
+        s.scale.setScalar(2 + u * 8); s.material.opacity = .6 * Math.min(1, u * 8) * (1 - u); s.material.rotation = i + clock * .1 * (i % 2 ? 1 : -1);
+      });
+    });
+  }
 
   // गावकरी
   const people = WALKS.map(([a, b], i) => {
@@ -231,6 +242,7 @@ export function createRoam(G, world) {
     }
     if (!R.active) return;
     updateCamps();
+    updateSmoke(clock);
     const gate = GATES.find((g) => Math.hypot(hero.pos.x - g.x, hero.pos.z - g.z) < 16);
     if (gate && R.gate !== gate.id) G.toast(G.t(`वेस ${gate.id} — शापित. मुकुट परत येईपर्यंत बंद.`, `Gate ${gate.id} — cursed. Sealed until the crowns return.`), 4);
     R.gate = gate?.id;

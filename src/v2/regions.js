@@ -2,6 +2,7 @@
 // प्रत्येक प्रदेश = group + स्वतःची टक्कर + जमीन + सीमा. एकावेळी एकच सक्रिय.
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { grove, scatter, fallenLog } from './foliage.js';
 import { colliders, camBlocks, bindTerrain, architecture } from '../world.js';
 import { bounds } from '../physics.js';
 import { makeTemple, level } from '../../tour/structure.js';
@@ -108,26 +109,7 @@ export function lampPost(r, x, z, y = 0, light = false) {
 }
 
 // ---------- झाडी ----------
-export function grove(parent, spots) {
-  const m = materials();
-  const trunk = new THREE.CylinderGeometry(.16, .34, 1, 8).translate(0, .5, 0);
-  const card = new THREE.PlaneGeometry(1.7, 1.7);
-  const trunks = new THREE.InstancedMesh(trunk, m.bark, spots.length);
-  const perTree = 30, foliage = new THREE.InstancedMesh(card, m.leaf, spots.length * perTree);
-  const q = new THREE.Quaternion(), e = new THREE.Euler(), mat = new THREE.Matrix4(), col = new THREE.Color();
-  spots.forEach(([x, y, z, h], i) => {
-    mat.compose(V(x, y - .1, z), q.setFromEuler(e.set(rnd(-.06, .06), rnd(0, 6), rnd(-.06, .06))), V(h / 6, h * .75, h / 6));
-    trunks.setMatrixAt(i, mat);
-    for (let j = 0; j < perTree; j++) {
-      const a = rnd(0, 6.28), rr = Math.sqrt(rnd()) * h * .42, s = h / 5.5 * rnd(.75, 1.25);
-      mat.compose(V(x + Math.cos(a) * rr, y + h * rnd(.62, 1.02) - rr * .18, z + Math.sin(a) * rr), q.setFromEuler(e.set(rnd(-1.2, 1.2), rnd(0, 6), rnd(-.6, .6))), V(s, s, s));
-      foliage.setMatrixAt(i * perTree + j, mat);
-      foliage.setColorAt(i * perTree + j, col.setHSL(rnd(.2, .31), rnd(.25, .5), rnd(.45, .75)));
-    }
-  });
-  trunks.castShadow = foliage.castShadow = true; trunks.receiveShadow = true;
-  parent.add(trunks, foliage);
-}
+export { grove };
 function tufts(parent, n, place, color = '#6f8b3c') {
   const blade = new THREE.ConeGeometry(.035, .4, 3).translate(0, .2, 0), geo = mergeGeometries([0, 1, 2, 3, 4].map((i) => blade.clone().rotateZ((i - 2) * .22).rotateY(i * 1.3)));
   const inst = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 1 }), n);
@@ -356,6 +338,7 @@ export const FOREST = {
 };
 function forest(scene) {
   const r = region('forest', scene), m = materials(), G = r.group;
+  r.zone = 'jungle';
   r.day = .3; r.storm = .2; r.fog = .015; r.ambient = 1.55; r.sunBoost = 1.25; r.bounds = rect(-12, 108, -7.5, 7.5);
   r.height = (x, z) => {
     const bump = Math.sin(x * .31) * Math.sin(z * .42) * .1;
@@ -369,16 +352,21 @@ function forest(scene) {
   crag(G, 34, 40, -14, 14, -3, 1.4, .7);
   const path = mesh(box(46, .03, 2.6), m.dirt, 10, .09, 0, G); path.castShadow = false;
   const spots = [];
-  for (let x = -26; x < 126; x += 2.6) for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {
-    const z = s * (8.3 + i * 4.2 + rnd(-1, 1.6)), xx = x + rnd(-1.2, 1.2);
-    spots.push([xx, r.height(xx, z), z, rnd(5, 10)]);
+  for (let x = -28; x < 128; x += 2.9) for (const s of [-1, 1]) for (let i = 0; i < 4; i++) {
+    const z = s * (8.6 + i * 4.4 + rnd(-1.1, 1.8)), xx = x + rnd(-1.3, 1.3), k = rnd();
+    spots.push([xx, r.height(xx, z), z, rnd(9, 14), i && k < .1 ? 'banyan' : k < .68 ? 'tall' : 'broad']);
   }
   grove(G, spots);
+  const under = (n, z0, z1, s0, s1) => [...Array(n)].map(() => { const x = rnd(-26, 124), z = (rnd() < .5 ? -1 : 1) * rnd(z0, z1); return [x, r.height(x, z), z, rnd(s0, s1)]; });
+  scatter(G, 'fern', under(620, 7.6, 15, .6, 1.25));
+  scatter(G, 'fern', under(150, 3.4, 7, .3, .55));
+  scatter(G, 'bush', under(420, 9, 24, .8, 1.9));
+  for (let i = 0; i < 9; i++) { const x = rnd(-20, 118), z = (i % 2 ? 1 : -1) * rnd(10, 14); fallenLog(G, x, r.height(x, z), z, rnd(3.5, 6.5), rnd(.3, .5), rnd(0, 3)); }
   for (const s of [-1, 1]) for (let x = -12; x < 110; x += 6) {
     const xx = x + rnd(-2, 2), z = s * rnd(7.9, 9.2);
     crag(G, xx, xx + rnd(1, 2.4), z - .7, z + .7, r.height(xx, z) - 1, r.height(xx, z) + rnd(.5, 1.6), .55);
   }
-  tufts(G, 2600, () => { const x = rnd(-24, 118), z = rnd(1.6, 12) * (rnd() < .5 ? -1 : 1); return [x, r.height(x, z), z]; }, '#4f6a2e');
+  tufts(G, 2600, () => { const x = rnd(-24, 118), z = rnd(1.6, 12) * (rnd() < .5 ? -1 : 1); return [x, r.height(x, z), z]; }, '#3f5a24');
   // वाकून जाण्यासारखी पडलेली फांदी
   mesh(cyl(.42, .56, 17, 10), m.bark, FOREST.branch, 1.62, 0, G).rotation.x = Math.PI / 2;
   for (let i = 0; i < 9; i++) mesh(cyl(.05, .09, rnd(.8, 1.5), 6), m.bark, FOREST.branch + rnd(-.4, .4), 2.25, rnd(-6, 6), G).rotation.set(rnd(-.7, .7), 0, rnd(-.7, .7));

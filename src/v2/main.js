@@ -15,6 +15,12 @@ import { LINES, WHO } from './text.js';
 import { buildOpenWorld, PLACES, CAMPS } from './openworld.js';
 import { createRoam, seatRider } from './roam.js';
 import { createMinimap } from './minimap.js';
+import { createPost } from './post.js';
+import { createZones, jungleWeight, wadaWeight } from './zones.js';
+import { createMotes } from './motes.js';
+import { createGrass, updateLOD } from './foliage.js';
+import { ROADS, worldHeight, EDGE } from './openworld.js';
+import { lakeDepth, lakeGround } from '../lake.js';
 
 const $ = (id) => document.getElementById(id);
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -45,8 +51,11 @@ const hemi = new THREE.HemisphereLight('#cfe2ff', '#886b56', 1.15); scene.add(he
   scene.environment = pm.fromScene(env).texture; scene.environmentIntensity = .45; pm.dispose();
 }
 const sun = new THREE.DirectionalLight('#ffe6bd', 3.4); sun.castShadow = true;
-Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 140 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .03;
+Object.assign(sun.shadow.camera, { left: -32, right: 32, top: 32, bottom: -32, near: 1, far: 160 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .03;
 scene.add(sun, sun.target);
+const rim = new THREE.DirectionalLight('#9fb8ff', .55); scene.add(rim, rim.target);   // पात्र पार्श्वभूमीतून उठावं
+const post = createPost(renderer), zones = createZones();
+const fill = new THREE.PointLight('#ffe2c0', .8, 6.5, 1.3); scene.add(fill);   // पात्राचा चेहरा अंधारात हरवू नये
 const sky = daylight();
 
 const regions = buildRegions(scene), list = Object.values(regions);
@@ -58,9 +67,31 @@ const cosmos = makeCosmos(); scene.add(cosmos.mesh);
 const deities = {};
 const combatHolder = {};
 
+// पोत दूरवरही स्पष्ट
+scene.traverse((o) => { for (const mat of [].concat(o.material || [])) for (const t of [mat.map, mat.normalMap]) if (t && t.anisotropy < 8) { t.anisotropy = 8; t.needsUpdate = true; } });
+
+// ---------- गवत ----------
+const grass = createGrass(scene, {
+  height: (x, z) => (x > 57 && x < 161 && z > -38 && z < 107 ? lakeGround(x, z) : worldHeight(x, z)),
+  jungle: jungleWeight, dead: (x, z) => Math.max(0, Math.min(1, (130 - Math.hypot(x - 40, z + 300)) / 45)),
+  density(g) {
+    const rect = (x1, z1, x2, z2) => g.fillRect(x1, z1, x2 - x1, z2 - z1);
+    g.fillStyle = '#d8d8d8'; g.beginPath(); g.arc(0, 0, EDGE + 25, 0, 7); g.fill();
+    g.fillStyle = '#8a8a8a'; g.beginPath(); g.arc(0, 0, 70, 0, 7); g.fill();
+    g.strokeStyle = '#000'; g.lineCap = g.lineJoin = 'round'; g.lineWidth = 5.4;
+    for (const road of ROADS) { g.beginPath(); road.forEach(([x, z], i) => (i ? g.lineTo(x, z) : g.moveTo(x, z))); g.stroke(); }
+    g.fillStyle = '#000';
+    rect(-31, -28, 31, 28); rect(-39, 39, 39, 86); rect(-2, -44, 5, 40); rect(0, -3.4, 60, 3.4); rect(-125, 79, -99, 105); rect(-108, -98, -84, -74); rect(25, -325, 55, -268);
+    for (let z = -100; z <= 100; z += 3) for (let x = 56; x <= 162; x += 3) if (lakeDepth(x, z) > -1) rect(x - 1.8, z - 1.8, x + 1.8, z + 1.8);
+    for (const k of regions.hub.colliders) if (k.x2 - k.x1 < 45 && k.z2 - k.z1 < 45 && k.y2 - k.y1 > .5) rect(k.x1 - .2, k.z1 - .2, k.x2 + .2, k.z2 + .2);
+  },
+});
+
 // ---------- कण ----------
 const sparks = [];
 const dot = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, '#fff'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })();
+const motes = createMotes(scene, dot);
+world.onThunder = (d) => { if (d < 150) setTimeout(() => sfx.thunder(), 250 + d * 6); };
 function burst(x, y, z, color, n, speed, size, gravity, life, additive = true) {
   const pos = new Float32Array(n * 3), vel = [];
   for (let i = 0; i < n; i++) { pos.set([x, y, z], i * 3); const a = Math.random() * 6.28, b = Math.random() * 2 - .6, s = speed * (.3 + Math.random()); vel.push(V(Math.cos(a) * s, b * s + 1, Math.sin(a) * s)); }
@@ -116,6 +147,7 @@ G.go = (id, o = {}) => {
   G.day = o.day ?? r.day; G.stormNow = G.stormGoal = o.storm ?? r.storm;
   yaw = (o.face ?? 0) + Math.PI; pitch = .18; focus.copy(hero.pos);
   regions.hub.world.nature.sky.visible = !r.indoor;
+  camera.position.set(hero.pos.x + Math.sin(yaw) * 2.4, hero.pos.y + 2, hero.pos.z + Math.cos(yaw) * 2.4); camera.lookAt(hero.pos.x, hero.pos.y + 1.4, hero.pos.z);
   if (G.pet) { G.pet.root.visible = o.chiku !== false; G.pet.root.position.set(hero.pos.x - 1, hero.pos.y, hero.pos.z + .8); G.pet.mode = 'follow'; }
   else if (G.save.chiku && o.chiku !== false) G.companion(hero.pos.x - 1, hero.pos.z + .8);
   return r;
@@ -184,7 +216,7 @@ G.cine = async (shots) => {
     const line = s.line ?? s.text;
     subtitle(line);
     const dur = line ? Math.max(s.d, lineOf(line)[1].length * .055 + 1.2) : s.d;
-    let tt = 0; advance = false;
+    let tt = 0; advance = false; camera.position.copy(s.cam[0]); camera.lookAt(s.look[0]);
     await G.until((dt) => {
       tt += dt; const k = skipping || advance ? 1 : Math.min(1, tt / dur), e = smooth(k);
       camera.position.lerpVectors(s.cam[0], s.cam[1], e);
@@ -199,6 +231,7 @@ G.cine = async (shots) => {
 };
 G.talk = async (lines, shot) => {
   R?.dismount(); const before = G.mode; G.mode = 'talk'; frame(true); shotCam = shot || null;
+  if (shot && camera.position.distanceTo(shot.cam) > 8) camera.position.copy(shot.cam);
   for (const l of lines) {
     subtitle(l); advance = false;
     let tt = 0; const auto = lineOf(l)[1].length * .09 + 4;
@@ -697,7 +730,8 @@ let ratio = 1, maxRatio = 1, acc = 0, frames = 0;
 function applyQuality() {
   const q = prefs.quality;
   maxRatio = Math.min(devicePixelRatio, q === 'high' ? 1.6 : q === 'low' ? .8 : 1.1); renderer.setPixelRatio(ratio = maxRatio);
-  const size = q === 'high' ? 2048 : q === 'low' ? 512 : 1024;
+  const size = q === 'high' ? 3072 : q === 'low' ? 512 : 1536;
+  post.setQuality(q); grass.build(q);
   renderer.shadowMap.enabled = true;
   if (sun.shadow.mapSize.x !== size) { sun.shadow.map?.dispose(); sun.shadow.map = null; sun.shadow.mapSize.setScalar(size); }
 }
@@ -745,6 +779,9 @@ function hud(dt) {
 
 // ---------- loop ----------
 let clock = 0;
+let rays = 0, slow = 0;
+const zoneAt = V();
+const draw = () => post.render(scene, camera, sky.uniforms.sunDir.value, rays, clock);
 function update(dt) {
   if (G.mode === 'pause' || G.mode === 'journal' || G.mode === 'choose' || G.mode === 'map') return;
   if (G.stop > 0) { G.stop -= dt; return; }
@@ -782,14 +819,24 @@ function update(dt) {
     phys.updatePots(dt, G.mode === 'play' ? [{ pos: hero.pos, r: .36, vx: hero.vx, vz: hero.vz }] : [], []); phys.update(dt);
   }
   // प्रकाश
-  sky.uniforms.storm.value = G.stormNow;
-  sky.update(G.day, sun, hemi, scene);
+  const inPlay = G.mode !== 'menu' && G.mode !== 'darshan';
+  zones.sense(r, inPlay ? hero.pos : V(26, 0, 3), real, !inPlay || hero.pos.distanceToSquared(zoneAt) > 900); zoneAt.copy(hero.pos);
+  const storm = Math.max(G.stormNow, zones.z.wada * .9);
+  sky.uniforms.storm.value = storm;
+  sky.update(THREE.MathUtils.lerp(G.day, .6, zones.z.wada), sun, hemi, scene);
   for (const key in hubLight.uniforms) { const u = hubLight.uniforms[key].value, v = sky.uniforms[key].value; if (u?.copy) u.copy(v); else hubLight.uniforms[key].value = v; }
-  const dim = 1 - .45 * G.stormNow;
-  sun.intensity *= (r.indoor ? .12 : 1) * dim; hemi.intensity = (r.indoor ? .35 : 1.2 - .35 * sky.uniforms.night.value) * (1 - .2 * G.stormNow);
+  const dim = 1 - .45 * storm;
+  sun.intensity *= (r.indoor ? .12 : 1) * dim; hemi.intensity = (r.indoor ? .35 : 1.2 - .35 * sky.uniforms.night.value) * (1 - .2 * storm);
   scene.fog.density = r.fog * (1 - .5 * cosmos.value);
   sun.intensity *= r.sunBoost || 1; hemi.intensity *= r.ambient || 1;
+  rays = zones.apply({ sun, hemi, rim, fill, scene, renderer, look: post.look, indoor: r.indoor, stormNow: storm, flash: r === regions.hub ? world.wadaFx.flash : 0 });
   sun.position.copy(hero.pos).addScaledVector(sky.uniforms.sunDir.value, 60); sun.target.position.copy(hero.pos);
+  fill.position.set(THREE.MathUtils.lerp(hero.pos.x, camera.position.x, .45) + .7, hero.pos.y + 2.3, THREE.MathUtils.lerp(hero.pos.z, camera.position.z, .45));
+  rim.position.set(2 * hero.pos.x - camera.position.x, hero.pos.y + 3.5, 2 * hero.pos.z - camera.position.z); rim.target.position.copy(hero.pos);
+  if (r === regions.hub) world.wadaFx.update(clock, dt, Math.hypot(hero.pos.x - 40, hero.pos.z + 300));
+  motes(clock, hero.pos, zones.z.jungle);
+  grass.update(clock, camera, hero.root.visible ? hero.pos : V(0, -99, 0), r === regions.hub);
+  updateLOD(camera, post.quality === 'high' ? 80 : post.quality === 'medium' ? 55 : 38, post.quality !== 'low');
   cosmos.update(real);
   if (G.mode === 'menu' || G.mode === 'darshan') menuCamera();
   else if (G.mode === 'play' || G.mode === 'choose') playCamera(real);
@@ -804,10 +851,16 @@ let last = performance.now();
 function loop(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   update(dt);
-  renderer.render(scene, camera);
+  draw();
   if (G.mode === 'play' && dt > 0) {
     acc += dt; frames++;
-    if (acc > 2) { const fps = frames / acc, next = clamp(ratio + (fps < 30 ? -.15 : fps > 52 ? .05 : 0), .55, maxRatio); if (Math.abs(next - ratio) > .01) renderer.setPixelRatio(ratio = next); acc = frames = 0; }
+    if (acc > 2) {   // आधी परिणाम कमी करायचे; चित्र धूसर होऊ द्यायचं नाही
+      const fps = frames / acc, next = clamp(ratio + (fps < 26 ? -.1 : fps > 52 ? .05 : 0), Math.min(.8, maxRatio), maxRatio);
+      if (Math.abs(next - ratio) > .01) renderer.setPixelRatio(ratio = next);
+      slow = fps < 24 ? slow + 1 : 0;
+      if (slow >= 3 && post.quality === 'high') { post.setQuality('medium'); grass.build('medium'); slow = 0; }
+      acc = frames = 0;
+    }
   }
   requestAnimationFrame(loop);
 }
@@ -819,7 +872,7 @@ requestAnimationFrame(loop);
 if (__INSPECT__) window.__gr = {
   G, hero, combat, regions, camera, renderer, play: (m, s) => start(m, s), action, keys,
   R, world, roam: () => startRoam(), map: () => toggleMap(), travel, way: (p) => (waypoint = p),
-  step: (sec, h = 1 / 30) => { for (let i = 0; i < sec / h; i++) update(h); }, render: () => renderer.render(scene, camera),
+  step: (sec, h = 1 / 30) => { for (let i = 0; i < sec / h; i++) update(h); }, render: () => draw(),
   skip: () => (skipping = true), tap: () => (advance = true), look: (y, p) => { yaw = y; pitch = p; },
   get mode() { return G.mode; }, get current() { return current; }, get ride() { return ride; }, get balance() { return balance; }, get beat() { return beat; },
 };
