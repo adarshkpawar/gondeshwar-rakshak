@@ -226,6 +226,7 @@ function plantBel(world, collide, time, bark, small) {
   instances(world, new THREE.SphereGeometry(.105,16,12), new THREE.MeshStandardMaterial({ color:'#b9a046', roughness:.68 }), fruit, {cast:true});
 }
 
+export const planted = [];   // [x, z, खोडाची रुंदी] — दूरच्या झाडांनाही टक्कर देण्यासाठी
 export function plantTrees(world, collide, time, small, withBel = true) {
   const bark = new THREE.MeshStandardMaterial({ map: barkTexture(), roughness: 1 });
   const banyanBark = new THREE.MeshStandardMaterial({ map: bark.map, color: '#cbbfae', roughness: 1 });
@@ -240,7 +241,7 @@ export function plantTrees(world, collide, time, small, withBel = true) {
   const put = (kind, x, z, s) => {
     const k = between(0.86, 1.12);
     lists[kind].push([x, z, s, rnd() * 6.283, k * between(0.94, 1.08), k, k * between(0.9, 1.05)]);
-    placed.push([x, z]);
+    placed.push([x, z]); planted.push([x, z, species[kind].trunk * s * 2]);
     if (Math.hypot(x, z) < 60) { const w = species[kind].trunk * s * 2; collide(x, z, w, w, 0, 4); }
   };
   // ठरलेली मोठी झाडे (कोपरे आणि तलावाचा काठ)

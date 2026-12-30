@@ -12,6 +12,9 @@ import { Hero, Combat, wrap } from './actors.js';
 import { makeDeity, makeCosmos, DEITIES } from './gods.js';
 import { MISSIONS, STATE_AT, npc } from './campaign.js';
 import { LINES, WHO } from './text.js';
+import { buildOpenWorld, PLACES, CAMPS } from './openworld.js';
+import { createRoam, seatRider } from './roam.js';
+import { createMinimap } from './minimap.js';
 
 const $ = (id) => document.getElementById(id);
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -47,6 +50,7 @@ scene.add(sun, sun.target);
 const sky = daylight();
 
 const regions = buildRegions(scene), list = Object.values(regions);
+const world = buildOpenWorld(regions.hub);
 activate(regions.hub, list);
 // हब चे आकाश हेच सर्वांचे; त्याचे प्रकाश-मूल्य आपण चालवतो
 const hubLight = regions.hub.world.light, phys = new Physics(regions.hub.group); phys.resetPots();
@@ -104,6 +108,7 @@ G.kalash = (parent) => { const g = new THREE.Group(); parent.add(g); dressKalash
 
 G.go = (id, o = {}) => {
   const r = regions[id];
+  R?.dismount();
   activate(r, list); G.region = r;
   hero.hp = hero.maxHp; hero.stamina = hero.maxStamina; hero.gesture = null; hero.carry = false;
   hero.place(o.x ?? 0, o.z ?? 0, o.face ?? 0);
@@ -143,6 +148,7 @@ const persist = () => store.set('gr2_save', G.save);
 G.boss = (foe, name) => { G.bossFoe = foe; $('boss').classList.toggle('hide', !foe); if (foe) $('bname').textContent = name; };
 const beacon = new THREE.Mesh(new THREE.CylinderGeometry(.55, .55, 24, 20, 1, true), new THREE.MeshBasicMaterial({ color: '#ffc04a', transparent: true, opacity: .17, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
 beacon.visible = false; scene.add(beacon); G.beacon = beacon;
+const wayBeam = new THREE.Mesh(new THREE.CylinderGeometry(.9, .9, 60, 16, 1, true), beacon.material); wayBeam.visible = false; scene.add(wayBeam);
 
 G.walkTo = async (x, z, label, radius = 2) => {
   G.goal(label); beacon.position.set(x, groundHeight(x, z) + 12, z); beacon.visible = true;
@@ -172,7 +178,7 @@ function subtitle(l) {
 }
 function frame(on) { document.body.classList.toggle('cine', on); }
 G.cine = async (shots) => {
-  G.mode = 'cine'; frame(true); skipping = false; $('skip').classList.remove('hide');
+  R?.dismount(); G.mode = 'cine'; frame(true); skipping = false; $('skip').classList.remove('hide');
   for (const s of shots) {
     s.on?.();
     const line = s.line ?? s.text;
@@ -192,7 +198,7 @@ G.cine = async (shots) => {
   G.mode = 'play'; focus.copy(hero.pos);
 };
 G.talk = async (lines, shot) => {
-  const before = G.mode; G.mode = 'talk'; frame(true); shotCam = shot || null;
+  R?.dismount(); const before = G.mode; G.mode = 'talk'; frame(true); shotCam = shot || null;
   for (const l of lines) {
     subtitle(l); advance = false;
     let tt = 0; const auto = lineOf(l)[1].length * .09 + 4;
@@ -274,6 +280,7 @@ function updatePet(dt) {
 // ---------- स्वारी, तोल, ताल ----------
 let ride = null;
 G.ride = async (vehicle, o) => {
+  R?.dismount();
   const a = V(o.from[0], 0, o.from[1]), b = V(o.to[0], 0, o.to[1]), dir = b.clone().sub(a), len = dir.length(); dir.normalize();
   hero.place(a.x, a.z, Math.atan2(dir.x, dir.z)); hero.script({ type: 'walk' });
   ride = { vehicle, o, a, dir, side: V(dir.z, 0, -dir.x), len, d: 0, off: 0, face: Math.atan2(dir.x, dir.z), speed: 0 };
@@ -292,17 +299,7 @@ function updateRide(dt, input) {
   hero.pos.copy(p).addScaledVector(r.dir, o.ahead || 0);
   hero.face = r.face;
 }
-function seatPose() {
-  const h = hero.h, rig = h.rigger, o = ride.o, hip = h.rest.hips.y * hero.root.scale.y;
-  hero.root.position.set(hero.pos.x, ride.vehicle.position.y + o.seat - hip, hero.pos.z); hero.root.rotation.set(0, ride.face, 0);
-  animate(rig, { dt: 0, t: clock, speed: 0, armed: false });
-  h.weaponHolder.visible = false;
-  for (const [s, k] of [['L', 1], ['R', -1]]) {
-    if (o.horse) { rig.aim('thigh_' + s, V(k * .62, -.55, .56).normalize()); rig.aim('shin_' + s, V(-k * .08, -1, -.18).normalize()); }
-    else { rig.aim('thigh_' + s, V(k * .2, -.1, 1).normalize()); rig.aim('shin_' + s, V(0, -1, .1).normalize()); }
-    rig.arm(s, V(k * .18, -.75, .64).normalize(), V(-k * .16, -.12, 1).normalize(), null, .8);
-  }
-}
+const seatPose = () => seatRider(hero, ride.vehicle, ride.face, ride.o.seat, ride.o.horse, clock);
 let balance = null, beat = null;
 G.balance = async ({ from, to, z, sack }) => {
   hero.place(from, z, Math.PI / 2); hero.script({ type: 'walk' }); G.view(-Math.PI / 2);
@@ -368,8 +365,93 @@ async function finisher(foe) {
   G.slow = 1; frame(false); hero.attack = 0; hero.mode = 'free'; hero.task = null; G.mode = 'play'; focus.copy(hero.pos);
 }
 
+// ---------- खुलं जग ----------
+G.hubGroup = regions.hub.group; G.worldSave = store.get('gr2_world'); G.saveWorld = (d) => store.set('gr2_world', d); G.camYaw = () => yaw;
+G.applyBonus = (heal) => {
+  const b = R.bonus(); hero.maxHp = (G.skill === 'guard' ? 130 : 100) + b.hp; hero.maxStamina = 100 + b.stamina;
+  if (heal) { hero.hp = hero.maxHp; hero.stamina = hero.maxStamina; }
+};
+const R = createRoam(G, world);
+let waypoint = null;
+function startRoam() {
+  initAudio(); cleanup(); current = null;
+  $('menu').classList.add('hide'); $('darshan').classList.add('hide'); $('hud').classList.remove('hide'); resize();
+  G.dropPet(); hero.root.visible = true; G.skill = G.save.skill || null; hero.arm('gada');
+  const at = world.lamps[R.data.last] || world.lamps.temple;
+  G.mode = 'play'; G.go('hub', { x: at.x + 1.6, z: at.z + 1.6, face: -Math.PI / 2, day: .3, storm: .08, chiku: !!G.save.chiku });
+  R.active = true; G.applyBonus(true); fadeIn();
+  G.hint(t('M — नकाशा · H — घोडा बोलवा · Shift धरा — धावा · दीप लावा, तळ मोकळे करा, ताम्रपट शोधा', 'M map · H call horse · hold Shift to sprint · light lamps, clear camps, find copper plates'), 9);
+}
+function travel(lamp) {
+  R.dismount(); if (R.horse) R.horse.visible = false;
+  hero.place(lamp.x + 1.6, lamp.z + 1.6, hero.face); focus.copy(hero.pos); waypoint = null; fadeIn(); sfx.conch?.();
+  if (G.pet) G.pet.root.position.set(hero.pos.x, hero.pos.y, hero.pos.z + .8);
+}
+
+// ---------- नकाशा ----------
+const maps = createMinimap($('mini'), $('bigmap'));
+function goal() {
+  if (beacon.visible) return beacon.position;
+  if (G.spots.length) return G.spots[0];
+  if (waypoint) return waypoint;
+  return null;
+}
+function mapState() {
+  return { region: G.region, x: hero.pos.x, z: hero.pos.z, face: hero.face, yaw, lang: prefs.lang, goal: goal(), trees: world.trees,
+    foes: combat.alive().map((f) => f.pos), horse: R.horse?.visible && !R.mount && G.region === regions.hub ? R.horse.position : null,
+    pet: G.pet?.root.visible ? G.pet.root.position : null, found: R.data.found, seen: R.data.seen,
+    lamps: Object.entries(world.lamps).map(([id, l]) => ({ x: l.x, z: l.z, lit: R.data.lamps.includes(id) })),
+    camps: R.active ? CAMPS.filter((c) => !R.data.camps.includes(c.id)) : [],
+    range: G.region !== regions.hub ? 20 : R.mount ? 105 : 62 };
+}
+function toggleMap() {
+  if (G.mode === 'map') { G.mode = 'play'; $('map').classList.add('hide'); return; }
+  if (G.mode !== 'play') return;
+  G.mode = 'map'; document.exitPointerLock?.(); $('map').classList.remove('hide');
+  const d = R.data;
+  $('mapinfo').textContent = t(`ठिकाणं ${d.found.length}/${PLACES.length} · दीप ${d.lamps.length}/${Object.keys(world.lamps).length} · तळ ${d.camps.length}/${CAMPS.length} · ताम्रपट ${d.plates.length}/12`,
+    `Places ${d.found.length}/${PLACES.length} · Lamps ${d.lamps.length}/${Object.keys(world.lamps).length} · Camps ${d.camps.length}/${CAMPS.length} · Plates ${d.plates.length}/12`);
+  $('maphelp').textContent = G.region !== regions.hub ? '' : R.active ? t('क्लिक करा: खूण ठेवा · लावलेल्या दीपावर क्लिक: तिथे जा', 'Click to set a marker · click a lit lamp to travel') : t('क्लिक करा: खूण ठेवा', 'Click to set a marker');
+  maps.drawBig(mapState());
+}
+$('bigmap').onclick = (e) => {
+  const p = maps.pick(e); if (!p || G.region !== regions.hub) return;
+  const lamp = R.active && !R.camp && Object.entries(world.lamps).find(([id, l]) => R.data.lamps.includes(id) && Math.hypot(l.x - p.x, l.z - p.z) < 22);
+  if (lamp) { toggleMap(); travel(lamp[1]); return; }
+  waypoint = p; maps.drawBig(mapState());
+};
+$('mapclose').onclick = toggleMap;
+$('mbtn').onclick = toggleMap;
+$('mini').onclick = toggleMap;
+
+// शत्रूंच्या आरोग्यपट्ट्या आणि पडद्याबाहेरच्या धोक्याचे बाण
+const fx = $('fx'), proj = V();
+function drawFx() {
+  const g = fx.getContext('2d');
+  if (fx.width !== innerWidth || fx.height !== innerHeight) { fx.width = innerWidth; fx.height = innerHeight; }
+  g.clearRect(0, 0, fx.width, fx.height);
+  if (G.mode !== 'play') return;
+  for (const f of combat.alive()) {
+    const d = Math.hypot(f.pos.x - hero.pos.x, f.pos.z - hero.pos.z);
+    proj.set(f.pos.x, f.pos.y + (f.kind === 'brute' ? 3 : 2.2), f.pos.z).project(camera);
+    const on = proj.z < 1 && Math.abs(proj.x) < .96 && Math.abs(proj.y) < .96;
+    const x = (proj.x + 1) / 2 * fx.width, y = (1 - proj.y) / 2 * fx.height;
+    if (on) {
+      if (f === G.bossFoe || d > 22) continue;
+      g.fillStyle = '#000a'; g.fillRect(x - 27, y - 1, 54, 7); g.fillStyle = f.open ? '#ffd34a' : '#e0453a'; g.fillRect(x - 26, y, 52 * f.hp / f.maxHp, 5);
+      if (f === G.lock) { g.strokeStyle = '#ffd34a'; g.lineWidth = 2; g.strokeRect(x - 29, y - 3, 58, 11); }
+    } else if (d < 16) {
+      const a = Math.atan2(f.pos.x - hero.pos.x, f.pos.z - hero.pos.z) - yaw - Math.PI, sx = -Math.sin(a), sy = -Math.cos(a);
+      const r = Math.min(fx.width, fx.height) * .36, px = fx.width / 2 + sx * r, py = fx.height / 2 + sy * r, ang = Math.atan2(sy, sx);
+      g.save(); g.translate(px, py); g.rotate(ang); g.beginPath(); g.moveTo(16, 0); g.lineTo(-8, -11); g.lineTo(-8, 11); g.closePath();
+      g.fillStyle = f.state === 'wind' || f.state === 'strike' ? '#ff2a1a' : '#ff8a5a88'; g.fill(); g.restore();
+    }
+  }
+}
+
 // ---------- प्रसंग चालवणे ----------
 function cleanup() {
+  R?.stop(); waypoint = null; $('map').classList.add('hide');
   G.gen++; G.waiters = []; G.clearSpots(); G.actors = []; for (const g of G.temps) g.removeFromParent(); G.temps = []; combat.clear(); G.boss(null); G.goal(''); beacon.visible = false;
   for (const k of ['calm', 'meditate', 'slide', 'fighting']) G[k] = false;
   G.spar = null; G.lock = null; ride = balance = beat = null; G.slow = 1; G.stop = 0; setIntensity(0);
@@ -399,8 +481,10 @@ async function play(m, s = 0) {
     }
   }
   cleanup(); G.save.done = true; persist();
-  await G.title(t('पहिला भाग पूर्ण', 'End of this slice'), t('पुढचा प्रसंग (M05 — हरवलेली वही) अजून बनवलेला नाही.', 'The next mission (M05 — the stolen ledger) is not built yet.'));
-  openMenu();
+  const end = G.gen;
+  await G.title(t('पहिला भाग पूर्ण', 'End of this slice'), t('पुढचा प्रसंग (M05) अजून बनवलेला नाही. आता सिन्नर परिसरात मोकळेपणाने फिरा.', 'The next mission (M05) is not built yet. The land of Sinnar is yours to explore.'));
+  if (end !== G.gen) return;
+  startRoam();
 }
 const fadeIn = () => $('fade').animate([{ opacity: 1 }, { opacity: 0 }], 900);
 
@@ -409,7 +493,7 @@ G.onDeath = () => {
   document.exitPointerLock?.();
   setTimeout(() => $('dead').classList.remove('hide'), 900);
 };
-$('retry').onclick = () => { const c = current; current = null; hero.hp = hero.maxHp; play(c.m, c.s); };
+$('retry').onclick = () => { const c = current; if (!c) return startRoam(); current = null; hero.hp = hero.maxHp; play(c.m, c.s); };
 
 // ---------- पडणे: डोंगरावरून / ओढ्यात ----------
 function checkFall() {
@@ -425,15 +509,19 @@ function checkFall() {
 G.rope = (a) => (regions.hill.rope.rotation.z = a);
 
 // ---------- नियंत्रण ----------
-const keys = {}, stick = { x: 0, y: 0 }, held = { guard: false, crouch: false };
+const keys = {}, stick = { x: 0, y: 0 }, held = { guard: false, crouch: false, sprint: false };
+let shiftT = 0, hurtAt = 0;
 const playing = () => G.mode === 'play';
 function action() {
   if (G.mode === 'talk' || G.mode === 'card' || G.mode === 'cine') { advance = true; return; }
   if (!playing()) return;
   if (beat) return rhythmPress();
-  const foe = openFoe(); if (foe && !hero.busy) return finisher(foe);
-  const s = nearSpot();
-  if (s) { G.spots.splice(G.spots.indexOf(s), 1); scene.remove(s.mark); hero.reach = .45; sfx.pickup(); s.done(); }
+  if (!R.mount) {
+    const foe = openFoe(); if (foe && !hero.busy) return finisher(foe);
+    const s = nearSpot();
+    if (s) { G.spots.splice(G.spots.indexOf(s), 1); scene.remove(s.mark); hero.reach = .45; sfx.pickup(); s.done(); return; }
+  }
+  if (G.region === regions.hub) R.near()?.run();
 }
 function lockOn() {
   if (G.lock) { G.lock = null; return; }
@@ -443,9 +531,11 @@ addEventListener('keydown', (e) => {
   if (['Space', 'Tab', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault();
   if (e.repeat) return;
   keys[e.code] = true;
+  if (e.code === 'Escape' && G.mode === 'map') return toggleMap();
   if (e.code === 'Escape' || e.code === 'KeyP') return togglePause();
-  if (e.code === 'Tab') return toggleJournal();
-  if (e.code === 'KeyM') { toggleMute(); return; }
+  if (e.code === 'Tab' || e.code === 'KeyM') return toggleMap();
+  if (e.code === 'KeyB') return toggleJournal();
+  if (e.code === 'KeyN') { toggleMute(); return; }
   if ((e.code === 'Enter' || e.code === 'Space') && ['talk', 'card', 'cine'].includes(G.mode)) { advance = true; return; }
   if (e.code === 'KeyE' || e.code === 'Enter') return action();
   if (!playing()) return;
@@ -454,6 +544,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Space') hero.jumpInput();
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') hero.dodgeInput();
   if (e.code === 'KeyF') orderPet();
+  if (e.code === 'KeyH') R.callHorse();
   if (e.code === 'KeyR') lockOn();
 });
 addEventListener('keyup', (e) => (keys[e.code] = false));
@@ -492,7 +583,8 @@ for (const b of document.querySelectorAll('[data-a]')) {
     const a = b.dataset.a;
     if (a === 'use') return action();
     if (a === 'guard') { held.guard = true; return; }
-    if (a === 'crouch') { held.crouch = !held.crouch; b.classList.toggle('on', held.crouch); return; }
+    if (a === 'crouch' || a === 'sprint') { held[a] = !held[a]; b.classList.toggle('on', held[a]); return; }
+    if (a === 'horse') return R.callHorse();
     if (!playing()) return;
     if (a === 'light' || a === 'heavy') hero.attackInput(a);
     if (a === 'jump') hero.jumpInput();
@@ -507,7 +599,7 @@ function readInput() {
   const forward = clamp((keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - stick.y, -1, 1);
   const side = clamp((keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stick.x, -1, 1);
   const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
-  return { forward, side, x: fx * forward + rx * side, z: fz * forward + rz * side, guard: !!(keys.KeyQ || keys.KeyL || held.guard), crouch: !!(keys.KeyC || keys.ControlLeft || held.crouch), walk: !!keys.AltLeft };
+  return { forward, side, x: fx * forward + rx * side, z: fz * forward + rz * side, guard: !!(keys.KeyQ || keys.KeyL || held.guard), crouch: !!(keys.KeyC || keys.ControlLeft || held.crouch), walk: !!keys.AltLeft, sprint: shiftT > .2 || held.sprint };
 }
 
 // ---------- कॅमेरा ----------
@@ -524,7 +616,7 @@ function playCamera(dt) {
   const lock = G.lock;
   if (lock && (lock.state === 'dead' || Math.hypot(lock.pos.x - hero.pos.x, lock.pos.z - hero.pos.z) > 20)) G.lock = null;
   if (G.lock) { const want = Math.atan2(hero.pos.x - G.lock.pos.x, hero.pos.z - G.lock.pos.z); yaw += wrap(want - yaw) * Math.min(1, dt * 6); pitch += (.24 - pitch) * Math.min(1, dt * 3); }
-  const riding = !!ride, far = riding ? 7.2 : G.fighting || combat.alive().length ? 4.7 : 4.1;
+  const riding = !!ride || !!R.mount, far = riding ? 7.2 : G.fighting || combat.alive().length ? 4.7 : 4.1;
   camDist += (far - camDist) * Math.min(1, dt * 2.5);
   const fy = focus.y; focus.lerp(hero.pos, Math.min(1, dt * 13)); focus.y = fy + (hero.pos.y - fy) * Math.min(1, dt * 8);
   if (focus.distanceTo(hero.pos) > 5) focus.copy(hero.pos);
@@ -532,7 +624,7 @@ function playCamera(dt) {
   const shoulder = riding || balance || beat ? 0 : .5, rx = Math.cos(yaw), rz = -Math.sin(yaw);
   const tx = focus.x + rx * shoulder, ty = focus.y + (hero.crouch ? 1.15 : riding ? 2.2 : 1.62), tz = focus.z + rz * shoulder;
   const dir = V(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
-  const free = riding ? camDist : clearDist(tx, ty, tz, dir, camDist);
+  const free = ride ? camDist : clearDist(tx, ty, tz, dir, camDist);
   camD += (free - camD) * Math.min(1, dt * (free < camD ? 20 : 4));
   camera.position.set(tx + dir.x * camD, ty + dir.y * camD, tz + dir.z * camD);
   camera.lookAt(tx, ty - .12, tz);
@@ -583,7 +675,7 @@ function start(m, s) {
   initAudio(); cleanup();
   $('menu').classList.add('hide'); $('darshan').classList.add('hide'); $('hud').classList.remove('hide'); resize();
   G.dropPet(); hero.root.visible = true;
-  G.skill = G.save.skill || null; hero.maxHp = G.skill === 'guard' ? 130 : 100; hero.arm(m >= 3 ? 'gada' : 'none');
+  G.skill = G.save.skill || null; G.applyBonus(true); hero.arm(m >= 3 ? 'gada' : 'none');
   current = null;
   play(m, s);
 }
@@ -593,6 +685,7 @@ $('chapter').onchange = (e) => {
   if (e.target.value === '') return;
   const m = +e.target.value; G.save = { journal: G.save.journal, ...STATE_AT[MISSIONS[m].id] }; persist(); start(m, 0);
 };
+$('roam').onclick = startRoam;
 $('godview').onclick = () => { initAudio(); G.mode = 'darshan'; $('menu').classList.add('hide'); $('darshan').classList.remove('hide'); showDeity(darshan); };
 for (const b of document.querySelectorAll('[data-god]')) b.onclick = () => showDeity(b.dataset.god);
 $('dback').onclick = () => openMenu();
@@ -634,21 +727,34 @@ function hud(dt) {
   $('hp').style.width = `${hero.hp / hero.maxHp * 100}%`; $('st').style.width = `${hero.stamina / hero.maxStamina * 100}%`;
   if (G.bossFoe) { $('bhp').style.width = `${G.bossFoe.hp / G.bossFoe.maxHp * 100}%`; $('bpoise').style.width = `${G.bossFoe.poise / G.bossFoe.maxPoise * 100}%`; }
   let prompt = '';
-  if (playing() && !beat) { const f = openFoe(), s = nearSpot(); prompt = f ? t('E — अंतिम वार', 'E — Finisher') : s ? `E — ${s.label}` : ''; }
+  if (playing() && !beat) { const f = !R.mount && openFoe(), s = !R.mount && nearSpot(), near = !f && !s && G.region === regions.hub && R.near(); prompt = f ? t('E — अंतिम वार', 'E — Finisher') : s ? `E — ${s.label}` : near ? `E — ${near.label}` : ''; }
   $('prompt').textContent = prompt; $('prompt').classList.toggle('on', !!prompt);
   if (toastT > 0 && (toastT -= dt) <= 0) $('toast').classList.remove('on');
   if (hintT > 0 && (hintT -= dt) <= 0) $('hint').classList.remove('on');
   for (const s of G.spots) s.mark.rotation.y += dt * 2;
+  const playing_ = G.mode === 'play' || G.mode === 'finisher';
+  if (playing_) {
+    if (waypoint && Math.hypot(hero.pos.x - waypoint.x, hero.pos.z - waypoint.z) < 6) waypoint = null;
+    maps.draw(mapState());
+    const to = goal(); $('dist').textContent = to ? `◆ ${Math.round(Math.hypot(to.x - hero.pos.x, to.z - hero.pos.z))} ${t('मी', 'm')}` : '';
+  }
+  wayBeam.visible = !!waypoint && G.region === regions.hub && !beacon.visible;
+  if (wayBeam.visible) wayBeam.position.set(waypoint.x, groundHeight(waypoint.x, waypoint.z) + 30, waypoint.z);
+  drawFx();
 }
 
 // ---------- loop ----------
 let clock = 0;
 function update(dt) {
-  if (G.mode === 'pause' || G.mode === 'journal' || G.mode === 'choose') return;
+  if (G.mode === 'pause' || G.mode === 'journal' || G.mode === 'choose' || G.mode === 'map') return;
   if (G.stop > 0) { G.stop -= dt; return; }
   const real = dt; dt *= G.slow;
   clock += dt;
+  shiftT = keys.ShiftLeft || keys.ShiftRight ? shiftT + real : 0;
   const input = readInput(), live = G.mode === 'play';
+  if (hero.hurt > .9) hurtAt = clock;
+  if (live && G.region === regions.hub) R.update(dt, input, clock);
+  if (live && clock - hurtAt > 6 && !combat.alive().length && hero.hp > 0) hero.hp = Math.min(hero.maxHp, hero.hp + 3 * dt);
   G.stormNow += clamp(G.stormGoal - G.stormNow, -G.stormRate * dt, G.stormRate * dt);
   if (ride && live) updateRide(dt, input);
   else if (balance && live) updateBalance(dt, input);
@@ -656,6 +762,7 @@ function update(dt) {
   if (G.mode !== 'menu' && G.mode !== 'darshan' && G.mode !== 'dead' && G.mode !== 'finisher') {
     hero.update(dt, live ? input : { x: 0, z: 0, forward: 0, side: 0 });
     if (ride) seatPose();
+    else if (R.mount) seatRider(hero, R.horse, R.mount.face, 1.7, true, clock);
     else {
       hero.pose(dt, clock);
       if (beat) { const s = Math.sin(beat.p * Math.PI * 2); for (const [side, k] of [['L', 1], ['R', -1]]) hero.h.rigger.arm(side, V(k * .3, k * s, .7).normalize(), V(-k * .2, .9, .2).normalize(), null, 1); }
@@ -711,6 +818,7 @@ whenReady(() => { $('loading').classList.add('hide'); });
 requestAnimationFrame(loop);
 if (__INSPECT__) window.__gr = {
   G, hero, combat, regions, camera, renderer, play: (m, s) => start(m, s), action, keys,
+  R, world, roam: () => startRoam(), map: () => toggleMap(), travel, way: (p) => (waypoint = p),
   step: (sec, h = 1 / 30) => { for (let i = 0; i < sec / h; i++) update(h); }, render: () => renderer.render(scene, camera),
   skip: () => (skipping = true), tap: () => (advance = true), look: (y, p) => { yaw = y; pitch = p; },
   get mode() { return G.mode; }, get current() { return current; }, get ride() { return ride; }, get balance() { return balance; }, get beat() { return beat; },

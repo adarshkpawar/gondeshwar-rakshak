@@ -151,6 +151,8 @@ export class Hero {
 
     const amount = Math.min(1, Math.hypot(input.x, input.z));
     let top = this.crouch ? 2.2 : this.guard ? 2 : this.G.fighting ? 5.2 : input.walk ? 2.4 : 5.6;
+    this.sprinting = input.sprint && amount > .5 && !this.crouch && !this.guard && !this.air && this.stamina > 1;
+    if (this.sprinting) { top = 9.2; if (this.G.fighting) this.stamina = Math.max(0, this.stamina - dt * 40); }
     if (this.G.calm) top = Math.min(top, 3.2);
     let tx = 0, tz = 0;
     if (amount > .12) { this.moveDir = Math.atan2(input.x, input.z); tx = Math.sin(this.moveDir) * amount * top; tz = Math.cos(this.moveDir) * amount * top; }

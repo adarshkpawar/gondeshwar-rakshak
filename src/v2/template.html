@@ -35,6 +35,14 @@ h2.sub{font-size:clamp(15px,2.2vw,20px);font-weight:500;color:#e9c9a0;margin-bot
 #hp{background:linear-gradient(90deg,#b3231b,#ff6b4a)}#st{background:linear-gradient(90deg,#8a7a14,#e8d34a)}
 #top{position:absolute;right:12px;top:10px;display:flex;gap:8px}
 #top button{pointer-events:auto;background:#0009;border:1px solid #fff3;border-radius:8px;width:40px;height:40px;font-size:17px}
+#fx{position:absolute;inset:0;width:100%;height:100%}
+#radar{position:absolute;right:12px;top:58px;text-align:center}
+#mini{width:172px;height:172px;display:block;pointer-events:auto;cursor:pointer;filter:drop-shadow(0 3px 8px #000a)}
+#dist{font-size:13px;font-weight:700;color:#ffd34a;text-shadow:0 1px 4px #000;margin-top:2px}
+#map{gap:8px;z-index:26;background:#07040bf0;padding:8px}
+#bigmap{border:2px solid #c99a55;border-radius:8px;cursor:crosshair}
+#mapinfo{color:#ffd489;font-size:14px}#maphelp{font-size:12px;opacity:.8}
+#map button{min-width:200px;padding:6px 14px}
 #goal{position:absolute;left:50%;top:58px;transform:translateX(-50%);background:#0009;border-left:3px solid #ffb428;padding:7px 14px;font-size:14px;max-width:min(560px,92vw);width:max-content;text-align:center;opacity:0;transition:opacity .3s}
 #goal.on,#toast.on,#hint.on,#prompt.on{opacity:1}
 #prompt,#toast,#hint{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;text-align:center;opacity:0;transition:opacity .2s;border-radius:20px}
@@ -79,17 +87,20 @@ dialog button{background:#ffce77;color:#221204;border-radius:6px;padding:7px 18p
 body.touch #touch{display:block}
 #joy{position:fixed;left:18px;bottom:20px;width:126px;height:126px;border-radius:50%;background:#fff2;border:2px solid #fff5;display:grid;place-items:center;touch-action:none;z-index:8}
 #knob{width:52px;height:52px;border-radius:50%;background:#fff9}
-#btns{position:fixed;right:10px;bottom:14px;display:grid;grid-template-columns:repeat(3,62px);gap:8px;z-index:8}
-#btns button{height:58px;border-radius:50%;background:#0008;border:2px solid #fff5;font-size:21px;touch-action:none}
+#btns{position:fixed;right:10px;bottom:14px;display:grid;grid-template-columns:repeat(4,56px);gap:8px;z-index:8}
+#btns button{height:52px;border-radius:50%;background:#0008;border:2px solid #fff5;font-size:21px;touch-action:none}
 #btns button.on{background:#b9782ecc}
+body.touch #mini{width:118px;height:118px}body.touch #radar{top:54px}
 body.touch #toast{bottom:44%}body.touch #prompt{bottom:36%}body.touch #boss{bottom:auto;top:110px}
 body.touch #sub{bottom:8vh}
 @media(max-aspect-ratio:1/1){
+ #goal{left:10px;transform:none;max-width:calc(100vw - 150px);text-align:left}#hint{top:200px}
+ #btns{grid-template-columns:repeat(3,54px)}#btns [data-a=light]{grid-column:3}
  #menu{background:linear-gradient(0deg,#08050cf5 0,#08050cd9 46%,#08050c00 74%);justify-content:flex-start;align-items:center;text-align:center}
  #menu>:first-child{margin-top:auto}
  #menu button{text-align:center}
 }
-@media(max-height:560px){#menu{gap:6px;padding-block:8px}#menu h1{font-size:30px}h2.sub{margin-bottom:2px}#menu button,#menu select{padding:6px 12px}#menu .note{display:none}#btns{grid-template-columns:repeat(4,54px)}#btns button{height:50px}#joy{width:104px;height:104px}}
+@media(max-height:560px){#menu{gap:6px;padding-block:8px}#menu h1{font-size:30px}h2.sub{margin-bottom:2px}#menu button,#menu select{padding:6px 12px}#menu .note{display:none}#btns{grid-template-columns:repeat(5,50px);gap:6px}#btns button{height:46px}#mini{width:112px!important;height:112px!important}#joy{width:104px;height:104px}}
 </style>
 </head>
 <body>
@@ -101,6 +112,7 @@ body.touch #sub{bottom:8vh}
   <h2 class="sub" data-mr="सिन्नरचा शाप — पहिला भाग" data-en="The Curse of Sinnar — first chapters">सिन्नरचा शाप</h2>
   <button class="main" id="new" data-mr="नवी मोहीम" data-en="New journey">नवी मोहीम</button>
   <button id="continue" data-mr="पुढे चालू ठेवा" data-en="Continue">पुढे चालू ठेवा</button>
+  <button id="roam" data-mr="🗺 मुक्त भटकंती — सिन्नर परिसर" data-en="🗺 Free roam — the land of Sinnar">🗺 मुक्त भटकंती</button>
   <button id="godview" data-mr="✨ दिव्य दर्शन — विराट रूपं" data-en="✨ Divine darshan — cosmic forms">✨ दिव्य दर्शन</button>
   <select id="chapter" aria-label="Mission"></select>
   <div class="row"><button id="lang">English</button><select id="quality" aria-label="Graphics"><option value="high">High</option><option value="balanced">Balanced</option><option value="low">Low</option></select></div>
@@ -108,7 +120,7 @@ body.touch #sub{bottom:8vh}
   <label><input type="checkbox" id="calm"><span data-mr="कमी हादरे आणि फ्लॅश" data-en="Less shake and flashes">कमी हादरे आणि फ्लॅश</span></label>
   <label><input type="checkbox" id="bigsub"><span data-mr="मोठी उपशीर्षकं" data-en="Large subtitles">मोठी उपशीर्षकं</span></label>
   <label><span data-mr="कॅमेरा वेग" data-en="Camera sensitivity">कॅमेरा वेग</span><input type="range" id="sens" min="0.4" max="2" step="0.1"></label>
-  <p class="note" data-mr="WASD चालणे · माउस पाहणे · J/डावं क्लिक हलका वार · K/उजवं क्लिक जड वार · Q बचाव · Space उडी · Shift चुकवणे · C वाकणे · E कृती · F चिकू · R लक्ष्य · Tab वही · Esc थांबा" data-en="WASD move · mouse look · J/LMB light · K/RMB heavy · Q guard · Space jump · Shift dodge · C crouch · E act · F Chiku · R lock-on · Tab journal · Esc pause"></p>
+  <p class="note" data-mr="WASD चालणे · माउस पाहणे · J/डावं क्लिक हलका वार · K/उजवं क्लिक जड वार · Q बचाव · Space उडी · Shift चुकवणे, धरून ठेवा = धावणे · C वाकणे · E कृती · H घोडा · M नकाशा · B वही · F चिकू · R लक्ष्य · Esc थांबा" data-en="WASD move · mouse look · J/LMB light · K/RMB heavy · Q guard · Space jump · Shift dodge, hold = sprint · C crouch · E act · H horse · M map · B journal · F Chiku · R lock-on · Esc pause"></p>
   <p class="note"><a href="../" data-mr="← मूळ खेळ आणि मंदिर सफर" data-en="← Original game and temple tour">← मूळ खेळ</a></p>
 </div>
 
@@ -119,7 +131,9 @@ body.touch #sub{bottom:8vh}
 
 <div id="hud" class="hide">
   <div id="bars"><div class="bar"><i id="hp"></i></div><div class="bar"><i id="st"></i></div></div>
-  <div id="top"><button id="jbtn" aria-label="Journal">📖</button><button id="pbtn" aria-label="Pause">❚❚</button></div>
+  <canvas id="fx"></canvas>
+  <div id="radar"><canvas id="mini"></canvas><div id="dist"></div></div>
+  <div id="top"><button id="mbtn" aria-label="Map">🗺</button><button id="jbtn" aria-label="Journal">📖</button><button id="pbtn" aria-label="Pause">❚❚</button></div>
   <div id="goal"></div><div id="hint"></div><div id="toast"></div><div id="prompt"></div>
   <div id="boss" class="hide"><b id="bname"></b><div class="bar"><i id="bhp"></i></div><div class="bar thin"><i id="bpoise"></i></div></div>
   <div id="balance" class="hide"><div id="bneedle"></div></div>
@@ -127,12 +141,14 @@ body.touch #sub{bottom:8vh}
   <div id="touch">
     <div id="joy"><div id="knob"></div></div>
     <div id="btns">
-      <button data-a="pet">🐒</button><button data-a="crouch">⤵</button><button data-a="use">E</button>
+      <button data-a="horse">🐎</button><button data-a="sprint">🏃</button><button data-a="pet">🐒</button><button data-a="crouch">⤵</button><button data-a="use">E</button>
       <button data-a="guard">🛡</button><button data-a="dodge">↯</button><button data-a="jump">⤴</button>
       <button data-a="heavy">🔨</button><button data-a="light">⚔</button>
     </div>
   </div>
 </div>
+
+<div id="map" class="panel hide"><div id="mapinfo"></div><canvas id="bigmap"></canvas><div id="maphelp"></div><small>काल्पनिक खेळभूमी — खरा नकाशा नाही · Fictional game map</small><button id="mapclose">✕ बंद / Close (M)</button></div>
 
 <div id="sub" class="hide"><div id="swho"></div><div id="stext"></div></div>
 <button id="skip" class="hide">⏭ Skip</button>

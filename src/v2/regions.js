@@ -17,7 +17,7 @@ const rnd = (a = 0, b = 1) => a + (b - a) * ((seed = (seed * 16807) % 2147483647
 
 // ---------- सामायिक साहित्य ----------
 let M;
-function materials() {
+export function materials() {
   if (M) return M;
   const std = (o) => new THREE.MeshStandardMaterial({ roughness: .92, ...o });
   const tex = (t, o) => std({ map: t.map, normalMap: t.normalMap, ...o });
@@ -66,7 +66,7 @@ export function activate(r, all) {
 const rect = (x1, x2, z1, z2) => (p) => { p.x = clamp(p.x, x1, x2); p.z = clamp(p.z, z1, z2); };
 
 // खडकाचा ठोकळा: वरचा पृष्ठभाग सपाट (चालण्यासाठी), बाजू खडबडीत
-function crag(parent, x1, x2, z1, z2, y1, y2, shade = 1) {
+export function crag(parent, x1, x2, z1, z2, y1, y2, shade = 1) {
   const w = x2 - x1, h = y2 - y1, d = z2 - z1;
   const geo = mergeVertices(new THREE.BoxGeometry(w, h, d, Math.ceil(w / 1.3), Math.ceil(h / 1.3), Math.ceil(d / 1.3)).deleteAttribute('normal').deleteAttribute('uv'), .001);
   const p = geo.attributes.position, color = [], uv = [], c = new THREE.Color();
@@ -108,7 +108,7 @@ export function lampPost(r, x, z, y = 0, light = false) {
 }
 
 // ---------- झाडी ----------
-function grove(parent, spots) {
+export function grove(parent, spots) {
   const m = materials();
   const trunk = new THREE.CylinderGeometry(.16, .34, 1, 8).translate(0, .5, 0);
   const card = new THREE.PlaneGeometry(1.7, 1.7);
