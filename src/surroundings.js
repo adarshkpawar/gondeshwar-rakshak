@@ -50,7 +50,8 @@ function weather(g, moss) {
   return g;
 }
 
-export function buildSurroundings(world, collide, time, small, game = true) {
+// period = ऐतिहासिक मोहीम: बाके, फलक, कचरापेट्या, floodlight खांब नाहीत
+export function buildSurroundings(world, collide, time, small, game = true, period = false) {
   const rock = rough('#6b5c50');
   const mats = {
     wall: new THREE.MeshStandardMaterial({ ...rock, vertexColors: true, roughness: 0.96 }),
@@ -167,6 +168,7 @@ export function buildSurroundings(world, collide, time, small, game = true) {
   // ---------- बाके ----------
   const concrete = C('#b9b1a2'), seat = C('#a8977f');
   const bench = (x, z, ry) => {
+    if (period) return;
     const c = Math.cos(ry), s = Math.sin(ry), at = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c];
     for (const lx of [-0.72, 0.72]) { const [px, pz] = at(lx, 0); B.box(mats.paint, 0.14, 0.42, 0.46, px, 0, pz, ry, concrete); const [bx, bz] = at(lx, -0.24); B.box(mats.paint, 0.12, 0.5, 0.09, bx, 0.42, bz, ry, concrete, -0.12); }
     for (const lz of [-0.14, 0.03, 0.2]) { const [px, pz] = at(0, lz); B.box(mats.paint, 1.75, 0.06, 0.15, px, 0.42, pz, ry, seat); }
@@ -200,7 +202,7 @@ export function buildSurroundings(world, collide, time, small, game = true) {
   }
 
   // कचरापेट्या
-  for (const [x, z] of [[33, 6.8], [39, -6.8], [53, 7.5], [-3.8, 33]]) { B.cyl(mats.paint, 0.26, 0.21, 0.75, x, 0, z, 10, 0, C('#2f7d4a')); B.cyl(mats.paint, 0.29, 0.29, 0.07, x, 0.75, z, 10, 0, C('#245c38')); collide(x, z, 0.5, 0.5, 0, 0.8); }
+  for (const [x, z] of period ? [] : [[33, 6.8], [39, -6.8], [53, 7.5], [-3.8, 33]]) { B.cyl(mats.paint, 0.26, 0.21, 0.75, x, 0, z, 10, 0, C('#2f7d4a')); B.cyl(mats.paint, 0.29, 0.29, 0.07, x, 0.75, z, 10, 0, C('#245c38')); collide(x, z, 0.5, 0.5, 0, 0.8); }
 
   // वाटेच्या कडेला काढून ठेवलेल्या चपला
   const shoe = ['#3a2a20', '#1d1d22', '#7a3b22', '#d8d2c4', '#2c4a78', '#b83a55', '#6a5a48'];
@@ -215,7 +217,7 @@ export function buildSurroundings(world, collide, time, small, game = true) {
 
   // ---------- floodlight खांब (व्हिडिओमध्ये दिसणारे) ----------
   const galv = C('#9aa3aa'), housing = C('#4a5057');
-  for (const [x, z] of [[30, 17], [30, -17], [-30, 17], [-30, -17]]) {
+  for (const [x, z] of period ? [] : [[30, 17], [30, -17], [-30, 17], [-30, -17]]) {
     B.cyl(mats.paint, 0.34, 0.42, 0.4, x, 0, z, 8, 0, concrete);
     B.cyl(mats.metal, 0.08, 0.16, 7.2, x, 0.4, z, 8, 0, galv);
     const ry = Math.atan2(-x, -z), c = Math.cos(ry), s = Math.sin(ry);

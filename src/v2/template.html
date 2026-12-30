@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>गोंदेश्वर रक्षक — सिन्नरचा शाप</title>
+<meta name="description" content="Gondeshwar Rakshak: The Curse of Sinnar. A Marathi/English 3D action adventure (first chapters).">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#0b0710;color:#fff4dc;font-family:"Noto Sans Devanagari","Mukta",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+canvas{display:block;touch-action:none}
+.hide{display:none!important}
+button,select{font:inherit;color:inherit;cursor:pointer;border:0}
+#flash,#fade{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:12}
+#fade{background:#000;z-index:13}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#0b0710;z-index:60;color:#ffd27b;font-size:18px}
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:safe center;gap:10px;padding:4vh 6vw;overflow:auto;z-index:20;background:linear-gradient(90deg,#08050cf2 0,#08050cb8 34%,#08050c00 62%)}
+#menu>*{width:min(360px,100%);flex:none}
+h1{font-family:"Noto Serif Devanagari",serif;font-size:clamp(34px,6.4vw,66px);line-height:1.15;color:#ffd489;text-shadow:0 2px 18px #000}
+#menu h1{width:auto}
+h2.sub{font-size:clamp(15px,2.2vw,20px);font-weight:500;color:#e9c9a0;margin-bottom:12px;letter-spacing:.04em}
+#menu button,#menu select,.panel button{background:#2a1c14d9;border:1px solid #9a7440;border-radius:6px;padding:10px 16px;text-align:left}
+#menu button.main{background:linear-gradient(#ffce77,#e1903a);color:#241306;font-weight:700;font-size:19px;border:0}
+#menu select{background:#2a1c14;color:#fff4dc}
+#menu button:hover,.panel button:hover{filter:brightness(1.2)}
+#menu .row{display:flex;gap:8px}#menu .row>*{flex:1}
+#menu label{display:flex;gap:8px;align-items:center;font-size:14px}
+#menu .note{font-size:12px;opacity:.75;line-height:1.6}
+#menu a{color:#ffd489}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+#bars{position:absolute;left:16px;top:14px;width:min(250px,42vw)}
+.bar{height:10px;background:#0008;border:1px solid #fff3;border-radius:6px;overflow:hidden;margin-bottom:6px}
+.bar i{display:block;height:100%;width:100%}
+#hp{background:linear-gradient(90deg,#b3231b,#ff6b4a)}#st{background:linear-gradient(90deg,#8a7a14,#e8d34a)}
+#top{position:absolute;right:12px;top:10px;display:flex;gap:8px}
+#top button{pointer-events:auto;background:#0009;border:1px solid #fff3;border-radius:8px;width:40px;height:40px;font-size:17px}
+#goal{position:absolute;left:50%;top:58px;transform:translateX(-50%);background:#0009;border-left:3px solid #ffb428;padding:7px 14px;font-size:14px;max-width:min(560px,92vw);width:max-content;text-align:center;opacity:0;transition:opacity .3s}
+#goal.on,#toast.on,#hint.on,#prompt.on{opacity:1}
+#prompt,#toast,#hint{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;text-align:center;opacity:0;transition:opacity .2s;border-radius:20px}
+#prompt{bottom:22%;background:#ffce77;color:#221204;font-weight:700;padding:7px 18px}
+#toast{bottom:31%;background:#000b;padding:8px 16px;font-size:14px}
+#hint{top:104px;background:#3a1d5ad9;padding:7px 14px;font-size:13px}
+#boss{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);width:min(520px,80vw);text-align:center}
+#boss b{font-size:14px;text-shadow:0 1px 4px #000}
+#bhp{background:linear-gradient(90deg,#6b1c8c,#d04ae8)}#bpoise{background:#fff}
+#boss .bar.thin{height:5px}
+body.cine #hud>:not(#sub):not(#card){visibility:hidden}
+body.cine #touch{visibility:hidden}
+body:before,body:after{content:"";position:fixed;left:0;right:0;height:0;background:#000;z-index:4;transition:height .4s;pointer-events:none}
+body:before{top:0}body:after{bottom:0}
+body.cine:before,body.cine:after{height:8vh}
+#sub{position:fixed;left:50%;bottom:calc(8vh + 8px);transform:translateX(-50%);width:min(760px,94vw);text-align:center;z-index:14;pointer-events:none;text-shadow:0 1px 3px #000,0 0 12px #000}
+#swho{color:#ffc85a;font-weight:700;font-size:14px}
+#stext{font-size:clamp(15px,2.3vw,20px);line-height:1.65;background:#0008;border-radius:10px;padding:6px 14px;margin-top:3px}
+body.bigsub #stext{font-size:clamp(19px,3.2vw,28px)}body.bigsub #swho{font-size:18px}
+#skip{position:fixed;right:14px;top:calc(8vh + 10px);z-index:15;background:#000a;border:1px solid #fff4;border-radius:20px;padding:7px 16px;font-size:13px}
+#card{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;z-index:13;background:#07040bf2;opacity:0;pointer-events:none;transition:opacity .5s}
+#card.on{opacity:1}
+#card p{color:#e9c9a0;max-width:620px;line-height:1.7}
+.panel{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;background:#07040bd9;z-index:25;text-align:center}
+.panel button{min-width:min(360px,90vw);text-align:center}
+.keys{font-size:13px;line-height:2;max-width:620px;opacity:.9}
+#darshan{position:fixed;left:0;right:0;bottom:18px;display:flex;flex-direction:column;align-items:center;gap:10px;z-index:20}
+#dname{font-family:"Noto Serif Devanagari",serif;font-size:clamp(26px,5vw,46px);color:#ffe0a4;text-shadow:0 0 22px #000}
+#darshan div div,#darshan .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#darshan button{background:#0009;border:1px solid #c99a55;border-radius:22px;padding:9px 18px}
+dialog{background:#16100e;color:#fff3dc;border:1px solid #886134;border-radius:10px;padding:22px;margin:auto;width:min(92vw,560px);max-height:80vh}
+dialog::backdrop{background:#070405c8}
+dialog li{margin:9px 0 9px 18px;line-height:1.6;font-size:14px}
+dialog button{background:#ffce77;color:#221204;border-radius:6px;padding:7px 18px;margin-top:10px}
+#balance{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);width:min(320px,70vw);height:14px;border-radius:8px;background:linear-gradient(90deg,#c0392b,#caa63a 25%,#3f9d53 50%,#caa63a 75%,#c0392b)}
+#bneedle{position:absolute;top:-6px;width:6px;height:26px;margin-left:-3px;background:#fff;border-radius:3px;left:50%}
+#rhythm{position:absolute;left:50%;top:44%;width:0;height:0}
+#rhythm span,#rhythm i{position:absolute;left:-42px;top:-42px;width:84px;height:84px;border-radius:50%}
+#rcore{border:6px solid #fff8}#rcore.good{border-color:#5dff8a}#rcore.bad{border-color:#ff5a4a}
+#rring{border:3px solid #ffce77}
+#touch{display:none}
+body.touch #touch{display:block}
+#joy{position:fixed;left:18px;bottom:20px;width:126px;height:126px;border-radius:50%;background:#fff2;border:2px solid #fff5;display:grid;place-items:center;touch-action:none;z-index:8}
+#knob{width:52px;height:52px;border-radius:50%;background:#fff9}
+#btns{position:fixed;right:10px;bottom:14px;display:grid;grid-template-columns:repeat(3,62px);gap:8px;z-index:8}
+#btns button{height:58px;border-radius:50%;background:#0008;border:2px solid #fff5;font-size:21px;touch-action:none}
+#btns button.on{background:#b9782ecc}
+body.touch #toast{bottom:44%}body.touch #prompt{bottom:36%}body.touch #boss{bottom:auto;top:110px}
+body.touch #sub{bottom:8vh}
+@media(max-aspect-ratio:1/1){
+ #menu{background:linear-gradient(0deg,#08050cf5 0,#08050cd9 46%,#08050c00 74%);justify-content:flex-start;align-items:center;text-align:center}
+ #menu>:first-child{margin-top:auto}
+ #menu button{text-align:center}
+}
+@media(max-height:560px){#menu{gap:6px;padding-block:8px}#menu h1{font-size:30px}h2.sub{margin-bottom:2px}#menu button,#menu select{padding:6px 12px}#menu .note{display:none}#btns{grid-template-columns:repeat(4,54px)}#btns button{height:50px}#joy{width:104px;height:104px}}
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div id="loading">गोंदेश्वर… / Loading…</div>
+
+<div id="menu" class="hide">
+  <h1>गोंदेश्वर रक्षक</h1>
+  <h2 class="sub" data-mr="सिन्नरचा शाप — पहिला भाग" data-en="The Curse of Sinnar — first chapters">सिन्नरचा शाप</h2>
+  <button class="main" id="new" data-mr="नवी मोहीम" data-en="New journey">नवी मोहीम</button>
+  <button id="continue" data-mr="पुढे चालू ठेवा" data-en="Continue">पुढे चालू ठेवा</button>
+  <button id="godview" data-mr="✨ दिव्य दर्शन — विराट रूपं" data-en="✨ Divine darshan — cosmic forms">✨ दिव्य दर्शन</button>
+  <select id="chapter" aria-label="Mission"></select>
+  <div class="row"><button id="lang">English</button><select id="quality" aria-label="Graphics"><option value="high">High</option><option value="balanced">Balanced</option><option value="low">Low</option></select></div>
+  <label><input type="checkbox" id="assist"><span data-mr="सोपा सराव (assist)" data-en="Assist mode">सोपा सराव</span></label>
+  <label><input type="checkbox" id="calm"><span data-mr="कमी हादरे आणि फ्लॅश" data-en="Less shake and flashes">कमी हादरे आणि फ्लॅश</span></label>
+  <label><input type="checkbox" id="bigsub"><span data-mr="मोठी उपशीर्षकं" data-en="Large subtitles">मोठी उपशीर्षकं</span></label>
+  <label><span data-mr="कॅमेरा वेग" data-en="Camera sensitivity">कॅमेरा वेग</span><input type="range" id="sens" min="0.4" max="2" step="0.1"></label>
+  <p class="note" data-mr="WASD चालणे · माउस पाहणे · J/डावं क्लिक हलका वार · K/उजवं क्लिक जड वार · Q बचाव · Space उडी · Shift चुकवणे · C वाकणे · E कृती · F चिकू · R लक्ष्य · Tab वही · Esc थांबा" data-en="WASD move · mouse look · J/LMB light · K/RMB heavy · Q guard · Space jump · Shift dodge · C crouch · E act · F Chiku · R lock-on · Tab journal · Esc pause"></p>
+  <p class="note"><a href="../" data-mr="← मूळ खेळ आणि मंदिर सफर" data-en="← Original game and temple tour">← मूळ खेळ</a></p>
+</div>
+
+<div id="darshan" class="hide">
+  <div id="dname"></div>
+  <div class="row"><button data-god="shiva" data-mr="महादेव" data-en="Shiva">महादेव</button><button data-god="vishnu" data-mr="विष्णू" data-en="Vishnu">विष्णू</button><button data-god="hanuman" data-mr="हनुमान" data-en="Hanuman">हनुमान</button><button id="dback" data-mr="← मागे" data-en="← Back">← मागे</button></div>
+</div>
+
+<div id="hud" class="hide">
+  <div id="bars"><div class="bar"><i id="hp"></i></div><div class="bar"><i id="st"></i></div></div>
+  <div id="top"><button id="jbtn" aria-label="Journal">📖</button><button id="pbtn" aria-label="Pause">❚❚</button></div>
+  <div id="goal"></div><div id="hint"></div><div id="toast"></div><div id="prompt"></div>
+  <div id="boss" class="hide"><b id="bname"></b><div class="bar"><i id="bhp"></i></div><div class="bar thin"><i id="bpoise"></i></div></div>
+  <div id="balance" class="hide"><div id="bneedle"></div></div>
+  <div id="rhythm" class="hide"><i id="rcore"></i><span id="rring"></span></div>
+  <div id="touch">
+    <div id="joy"><div id="knob"></div></div>
+    <div id="btns">
+      <button data-a="pet">🐒</button><button data-a="crouch">⤵</button><button data-a="use">E</button>
+      <button data-a="guard">🛡</button><button data-a="dodge">↯</button><button data-a="jump">⤴</button>
+      <button data-a="heavy">🔨</button><button data-a="light">⚔</button>
+    </div>
+  </div>
+</div>
+
+<div id="sub" class="hide"><div id="swho"></div><div id="stext"></div></div>
+<button id="skip" class="hide">⏭ Skip</button>
+<div id="card"><h1 id="chead"></h1><p id="csub"></p></div>
+<div id="choose" class="panel hide"><h2 id="chtitle"></h2><div id="chlist" style="display:flex;flex-direction:column;gap:10px"></div></div>
+<div id="pause" class="panel hide"><h2>❚❚</h2><button id="resume">▶ पुढे / Resume</button><button id="quit">मुख्य पान / Main menu</button></div>
+<div id="dead" class="panel hide"><h2>पडलास… पण रक्षक उठतो.</h2><button id="retry">पुन्हा प्रयत्न / Try again</button></div>
+<dialog id="journal"><h3>📖 वही / Journal</h3><ul id="jlist"></ul><form method="dialog"><button>बंद / Close</button></form></dialog>
+<div id="flash"></div><div id="fade"></div>
+<script>/*__GAME__*/</script>
+</body>
+</html>

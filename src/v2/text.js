@@ -1,0 +1,51 @@
+// संवाद: Master Game Design Bible मधील मराठी / English ओळी.
+export const WHO = {
+  n: ['निवेदक', 'Narrator'], v: ['गावकरी', 'Villager'], t: ['तमासुर', 'Tamasur'], j: ['आजोबा', 'Aajoba'], a: ['आदर्श', 'Adarsh'], g: ['आजी', 'Aaji'],
+  k: ['वेसरक्षक', 'Gatekeeper'], V: ['श्री विष्णू', 'Lord Vishnu'], c: ['चिकू', 'Chiku'], u: ['वस्ताद', 'Ustaad'], p: ['कुंभार', 'Potter'],
+};
+export const LINES = {
+  open: ['n', 'सिन्नरच्या बारा वेशी. आणि त्या वेशींच्या आत, अनेक पिढ्यांनी जपलेलं एक गाव. त्या रात्री मात्र गावाचा इतिहास बदलला.', 'Twelve gates of Sinnar. Within them, a village cherished by generations. That night, its history changed.'],
+  bells: ['v', 'अरे, घंटा का थांबल्या? आकाशाकडे पाहा!', 'Why have the bells stopped? Look at the sky!'],
+  waited: ['t', 'इतकी वर्षं वाट पाहिली. आता या गावातून माझ्या इच्छेशिवाय पाऊलही बाहेर पडणार नाही.', 'I have waited long enough. No one leaves this village without my will.'],
+  anger: ['j', 'तुझा राग गावावर काढू नकोस. तू जे नेतोयस ते पुन्हा परत कर.', 'Do not turn your anger against this village. Return what you have taken.'],
+  family: ['t', 'पुन्हा तेच घराणं. पुन्हा तोच विरोध.', 'The same family. The same defiance.'],
+  guardian: ['j', 'जोपर्यंत एकही रक्षक उभा आहे, तोपर्यंत सिन्नर तुझं होणार नाही.', 'As long as one guardian stands, Sinnar will never be yours.'],
+  message: ['j', 'आदर्शला सांग... घरी ये. पण त्याला एकट्याने वाड्यावर जाऊ देऊ नकोस.', 'Tell Adarsh... come home. But do not let him go to the wada alone.'],
+  nodawn: ['n', 'त्या रात्रीनंतर पहाट आलीच नाही.', 'After that night, dawn never truly came.'],
+
+  home1: ['a', 'आजी! मी आलोय. आजोबा कुठे आहेत?', "Aaji! I'm home. Where is Aajoba?"],
+  home2: ['g', 'बाळा... आधी बस. तुला सांगायचं होतं, पण शब्दच सापडत नव्हते.', 'Child... sit first. I wanted to tell you, but I could not find the words.'],
+  home3: ['a', 'त्यांनी मला बोलावलं होतं ना?', "He sent for me, didn't he?"],
+  home4: ['g', 'तमासुराशी लढताना ते गेले. कलश त्याने वाड्यात नेला. चार देवळांचे मुकुट गावात कुठेतरी लपवले.', 'He died fighting Tamasur. The kalash was taken to the wada. The four shrine crowns were hidden somewhere in the village.'],
+  home5: ['a', 'मग मी आत्ताच त्या वाड्यावर जातो.', 'Then I am going to that wada now.'],
+  home6: ['g', 'तुझे आजोबा परत आले नाहीत, म्हणून तुलाही गमवायचं नाही. रागाने युद्ध सुरू होतं; जिंकता येत नाही.', 'I lost your grandfather; I will not lose you too. Anger can start a battle. It cannot win one.'],
+  home7: ['a', 'मला त्यांचं अपूर्ण काम पूर्ण करायचं आहे.', 'I have to finish what he began.'],
+  home8: ['g', 'मग आधी काय घडलं ते समजून घे.', 'Then first understand what happened.'],
+  vis1: ['j', 'आदर्श... हातातली गदा पुरेशी नाही. दूरच्या विष्णू डोंगरावर जा. तिथे तुला योग्य दिशा मिळेल.', 'Adarsh... a mace alone is not enough. Go to the distant Vishnu hill. There, you will find your path.'],
+  vis2: ['a', 'आजोबा? तुम्ही... मला ऐकू शकता?', 'Aajoba? Can you... hear me?'],
+  vis3: ['j', 'मी तुझ्यासाठी लढू शकत नाही. पण तुझं कर्तव्य तू निवडू शकतोस.', 'I cannot fight for you. But you can choose your duty.'],
+
+  gk1: ['k', 'घोडा घे. पुढची वाट जपून जा; डोंगरावर पायवाट संपते.', 'Take the horse. Be careful ahead; the trail ends at the mountain.'],
+  gk2: ['a', 'आधी तुमची गाडी बाजूला काढू. मग मी निघतो.', "Let's move your cart first. Then I'll leave."],
+  why: ['V', 'आदर्श, शक्ती कशासाठी हवी आहे?', 'Adarsh, why do you seek power?'],
+  stop: ['a', 'माझ्या आजोबांचा अंत करणाऱ्याला थांबवण्यासाठी... आणि सिन्नरला मुक्त करण्यासाठी.', "To stop the one who ended my grandfather's life... and free Sinnar."],
+  two: ['V', 'दोन्ही संकल्पांत फरक आहे. काळ तुला तो शिकवेल.', 'There is a difference between those two intentions. Time will teach you.'],
+  gada1: ['V', 'ही कामोदांश गदा. कौमोदकीच्या तेजाचा हा अंश. आज ती सामान्य गदेप्रमाणेच काम करेल.', 'This is Kamodansh Gada, a fragment of Kaumodaki’s radiance. Today it will act as an ordinary mace.'],
+  gada2: ['V', 'ज्या दिवशी तू तमासुरासमोर उभा राहशील, त्या दिवशी तिच्यातलं दिव्य सामर्थ्य जागं होईल. पण ते पेलण्याची शक्ती तुलाच घडवावी लागेल.', 'When you stand before Tamasur, its divine power will awaken. But you must build the strength to bear it.'],
+  bless: ['a', 'तुमचा आशीर्वाद असू द्या.', 'May your blessing remain with me.'],
+
+  who: ['a', 'हे कोण आहेत? माझ्या मागे का लागलेत?', 'Who are they? Why are they following me?'],
+  getup: ['a', 'उठ... पुन्हा उठ.', 'Get up... get up again.'],
+  where: ['a', 'अरे! तू कुठून आलास? थांब, थांब...', 'Hey! Where did you come from? Wait, wait...'],
+  saved: ['a', 'माझा जीव वाचवलास तू. गावात येणार?', 'You saved my life. Coming to the village?'],
+  chirp: ['c', '[कुतूहलाने किलबिल; फळाकडे हात पुढे करतो]', '[soft curious chirp; reaches toward fruit]'],
+  fruit: ['a', 'आधी खायला काहीतरी देतो. चल.', "I'll find you something to eat first. Come on."],
+
+  ak1: ['g', 'शस्त्र मिळालं ते चांगलं. पण शरीर आणि मन तयार नसेल तर शस्त्र काय करणार?', 'You found a weapon. But what can it do if your body and mind are unprepared?'],
+  ak2: ['a', 'मला लढायला शिकायचं आहे.', 'I need to learn to fight.'],
+  ak3: ['u', 'गदा उचलणं आणि गदा चालवणं यात फरक आहे. आधी पाय जमिनीवर घट्ट रोव.', 'Lifting a mace and wielding one are different things. First, plant your feet.'],
+  ak4: ['u', 'प्रत्येक वाराला उत्तर वारानेच द्यायचं नसतं. काही वेळा एक पाऊल बाजूला झालेलं पुरतं.', 'Not every blow needs a blow in return. Sometimes one step aside is enough.'],
+  ak5: ['u', 'आज चांगलं झालं. पण तुझ्या विरोधातला माणूस थकणार नाही, असं समजून लढ.', 'Good work today. Fight as though the enemy will not tire before you do.'],
+  ak6: ['a', 'आजोबा इथे सराव करायचे?', 'Did Aajoba train here?'],
+  ak7: ['u', 'हो. आणि त्यांनी एक नकाशा माझ्याकडे ठेवला होता. आता तो तुला हवा आहे.', 'Yes. And he left a map with me. You need it now.'],
+};

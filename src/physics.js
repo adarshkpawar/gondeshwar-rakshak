@@ -4,6 +4,8 @@ import { PLAT, STAIRS, groundHeight, colliders } from './world.js';
 import { potAssets } from './props.js';
 
 // ---------- जमीन आणि टक्कर ----------
+// नव्या प्रदेशांची स्वतःची सीमा; null असेल तर मंदिर परिसराची
+export const bounds = { fn: null };
 export const STEP = 0.45;   // एवढ्या उंचीपर्यंतचा अडथळा पाऊल टाकून चढता येतो
 const clamp = THREE.MathUtils.clamp;
 const EDGE = 0.19;          // जगतीचे थर बाहेर आलेले आहेत; खालून चालताना त्यात शिरू नये
@@ -50,18 +52,19 @@ export function ledge(x, z, y, climb) {
   if (groundHeight(x, z - EDGE) - y >= climb) nz += 1;
   return nx || nz ? { x: nx, z: nz } : null;
 }
-export function move(pos, dx, dz, r, climb = 0.65) {
+export function move(pos, dx, dz, r, climb = 0.65, height = 1.7) {
   const ox = pos.x, oz = pos.z, n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / Math.max(0.08, r * 0.5)));
   for (let i = 0; i < n; i++) {
     const px = pos.x, pz = pos.z, was = ledge(px, pz, pos.y, climb);
     const ok = () => groundHeight(pos.x, pos.z) - pos.y < climb && (was || !ledge(pos.x, pos.z, pos.y, climb));
     pos.x += dx / n; pos.z += dz / n;
-    pushOut(pos, r);
+    pushOut(pos, r, height);
     if (!ok()) {   // कडेलगत सरकणे: एकेक अक्ष वेगळा
       const tz = pos.z; pos.z = pz;
       if (!ok()) { pos.x = px; pos.z = tz; if (!ok()) pos.z = pz; }
     }
   }
+  if (bounds.fn) { bounds.fn(pos); return Math.hypot(pos.x - ox, pos.z - oz) > 1e-4; }
   const far = Math.hypot(pos.x, pos.z); const limit = pos.x>42 ? Math.min(106,55+(pos.x-42)*4) : pos.z>0 ? 55+27*Math.min(1,pos.z/45) : 55;
   if (far > limit) { pos.x *= limit/far; pos.z *= limit/far; }
   return Math.hypot(pos.x - ox, pos.z - oz) > 1e-4;

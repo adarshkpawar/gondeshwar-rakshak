@@ -352,7 +352,7 @@ export async function construct(scene) {
   await world.ready;
   return world;
 }
-export function makeTemple(scene,game=false) {
+export function makeTemple(scene,game=false,period=false) {
   bindTerrain(level);
   const mats=A.masonry(), B=A.Builder(mats), group=new T.Group();
   scene.add(group);
@@ -384,7 +384,7 @@ export function makeTemple(scene,game=false) {
   B.finish(group);small.finish(corners);
   const outdoors=new T.Group();
   scene.add(outdoors);
-  const nature=buildNature(scene,outdoors,collide,(x,z)=>Math.abs(x)<23.6 && Math.abs(z)<18.6,true,game);
+  const nature=buildNature(scene,outdoors,collide,(x,z)=>Math.abs(x)<23.6 && Math.abs(z)<18.6,true,game,period);
   nature.sky.visible=game;
   const ready=Promise.all([stone.then(m=>columns(group,m)),sanctum.ready]);
   const topY=base+towerRise;

@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "tour": "node tour/build.mjs"
+    "tour": "node tour/build.mjs",
+    "v2": "node build-v2.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.25.0",

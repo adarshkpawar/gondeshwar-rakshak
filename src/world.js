@@ -26,7 +26,8 @@ export function atShrine(p,porch=false) {
   });
 }
 export let groundHeight=()=>.04;
-export function bindTerrain(fn){groundHeight=(x,z)=>x>57?lakeGround(x,z):fn(x,z)}
+// lake=false: तलाव नसलेले (नव्या मोहिमेतील) प्रदेश
+export function bindTerrain(fn,lake=true){groundHeight=lake?(x,z)=>x>57?lakeGround(x,z):fn(x,z):fn}
 
 function collide(x, z, w, d, y1, y2) { colliders.push({ x1: x - w / 2, x2: x + w / 2, z1: z - d / 2, z2: z + d / 2, y1, y2 }); }
 
