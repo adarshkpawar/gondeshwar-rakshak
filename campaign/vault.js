@@ -135,13 +135,53 @@ const passageWorld=(()=>{
     carve(burgundy,$A(.67,.015,.67),40+6.87*Math.sin(a),base+.014,-310+6.87*Math.cos(a),a+.785)
   }
   for(const [material,pieces] of trims)EA(ce(pieces),material,0,0,0,g);
+  // Partition the galleries so looking at the lock no longer submits the
+  // paving and wall geometry of every chamber behind the camera.
+  const tmp=new Je(),tint=new gA();
+  function instances(geo,mat,list,cast){
+    const obj=new Xe(geo,mat,list.length);
+    list.forEach(([x,y,z,w,h,d,yaw=0,shade=1],i)=>{
+      tmp.position.set(x,y,z);tmp.scale.set(w,h,d);tmp.rotation.y=yaw;tmp.updateMatrix();
+      obj.setMatrixAt(i,tmp.matrix);
+      if(mat===tiles||shade!==1)obj.setColorAt(i,tint.setScalar(shade))
+    });
+    obj.castShadow=cast;obj.receiveShadow=true;g.add(obj);
+  }
+  const cube=$A(1,1,1);
   for(const [m,transforms] of boxes){
-    const mesh=new Xe($A(1,1,1),m,transforms.length),tmp=new Je();
-    transforms.forEach(([x,y,z,w,h,d],i)=>{tmp.position.set(x,y,z);tmp.scale.set(w,h,d);tmp.updateMatrix();mesh.setMatrixAt(i,tmp.matrix)});
-    if(m===tiles){
-      for(let i=0;i<transforms.length;i++)mesh.setColorAt(i,new gA().setScalar(.72+.26*Math.pow(Math.sin(17*i),2)));
+    const batches=new Map();
+    for(const [i,part] of transforms.entries()){
+      const key=transforms.length<150?0:Math.floor(part[2]/48);
+      if(!batches.has(key))batches.set(key,[]);
+      if(m===tiles)part.push(0,.72+.26*Math.pow(Math.sin(17*i),2));
+      batches.get(key).push(part);
     }
-    mesh.castShadow=m!==tiles;mesh.receiveShadow=true;g.add(mesh);
+    for(const list of batches.values())instances(cube,m,list,m!==tiles)
+  }
+  // Exposed basalt bedding where the underground river cut into the gallery.
+  // Reuse the same irregular rock silhouette with varied scale and orientation.
+  const basalt=stone.clone();basalt.color.set('#5d5855');basalt.roughness=.83;
+  const rock=new bn(1,1),v=rock.attributes.position;
+  for(let i=0;i<v.count;i++){
+    const x=v.getX(i),y=v.getY(i),z=v.getZ(i);
+    const f=1+.13*Math.sin(x*13+y*7+z*5);
+    v.setXYZ(i,x*f,y*f,z*f)
+  }
+  rock.computeVertexNormals();
+  const noise=i=>.5+.5*Math.sin(23.4*i+Math.sin(i*8.4)*2);
+  for(const [cx,cz,w,d] of sections.slice(2,7)){
+    const layers=[];
+    for(const k of [-1,1])for(let row=0;row<8;row++){
+      for(let i=0;i<d-2;i+=1.65){
+        const n=i+row*11+k*53,z=cz+d/2-i-1;
+        const edge=cx+k*w/2;
+        if(through(edge+k*1.2,z))continue;
+        const height=base+row*1.03-.83+noise(n)*.4;
+        layers.push([edge,height,z,.66+.35*noise(n+4),.65+.44*noise(n+7),1.21+.4*noise(n+9),.35*noise(n),.61+.39*noise(n+8)]);
+        if(row===7)layers.push([edge-k*(1+noise(n+5)*2),base+6.54,z,1.9,.37+noise(n+8)*.82,1.55,n,.66+.21*noise(n)])
+      }
+    }
+    instances(rock,basalt,layers,false)
   }
   const lantern=new Pt('#ffa950',29,14,1.57);g.add(lantern);
   const altar=new vA();g.add(altar);altar.position.set(40,base,-321);

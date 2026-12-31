@@ -1,4 +1,4 @@
-# The generated page embeds binary assets, vendor shaders and narration.
+# Generated launcher, embedded art and vendor shaders.
 index.html -diff linguist-generated=true
-
+game/*.js -diff linguist-generated=true
 campaign/prototype.js -diff linguist-generated=true

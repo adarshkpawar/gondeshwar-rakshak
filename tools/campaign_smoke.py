@@ -9,7 +9,7 @@ subprocess.run(["python3","campaign/build.py",temp.name+"/inspect.html"],check=T
 lines=json.loads(Path("campaign/lines.json").read_text())
 for key,row in lines.items():
  if row[0]!='c':
-  for lang in ["mr","en"]:
+  for lang in ["mr","en","hi"]:
    assert Path("campaign/voice",f"{lang}-{key}.mp3").stat().st_size>1100
 assert len(list(Path("campaign/score").glob("*.mp3")))==6
 

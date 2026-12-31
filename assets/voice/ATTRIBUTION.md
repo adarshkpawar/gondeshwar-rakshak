@@ -33,3 +33,7 @@ npm run build
 
 The build checks every speaker and line against `script.json` so an edited
 line can fall back to subtitles until its recording has been refreshed.
+
+## Campaign audio
+
+The campaign in campaign/voice uses the above Marathi models and Kokoro 1.0 for Hindi and English. Its scripts live in campaign/lines.json and campaign/hi.json. The optional Sarvam tool generates separate replacement recordings.

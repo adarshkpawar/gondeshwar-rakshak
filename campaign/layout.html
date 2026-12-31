@@ -119,6 +119,7 @@ body.touch #sub{bottom:8vh}
     <button id="godview" data-mr="दिव्य दर्शन" data-en="Divine darshan"></button>
   </nav>
   <div class="tools">
+    <button hidden id="savedGames" data-mr="नोंदी" data-en="Saves" data-hi="पड़ाव"></button>
     <button id="settingsMain" data-mr="सेटिंग्ज" data-en="Settings"></button>
     <button id="guideMain" data-mr="नियंत्रणं" data-en="Controls"></button>
     <button data-fullscreen hidden>
@@ -163,6 +164,12 @@ body.touch #sub{bottom:8vh}
   <form method="dialog"><button data-mr="मागे" data-en="Back"></button></form>
 </dialog>
 
+<dialog id="history" aria-labelledby="historyTitle">
+  <h2 id="historyTitle" data-mr="जतन केलेले टप्पे" data-hi="सहेजे हुए पड़ाव" data-en="Saved checkpoints"></h2>
+  <select id="chapterSaves" aria-labelledby="historyTitle" style="width:100%"></select>
+  <p data-mr="प्रत्येक प्रसंगाचा शेवटचा टप्पा या उपकरणावर जतन होतो." data-hi="हर अध्याय का आखिरी पड़ाव इसी डिवाइस पर सहेजा जाता है।" data-en="This device keeps the latest checkpoint in each chapter."></p>
+  <form method="dialog"><button class="back" data-mr="मागे" data-en="Back"></button><button id="loadChapter" data-mr="पुढे चला" data-hi="जारी रखें" data-en="Continue"></button></form>
+</dialog>
 <dialog id="missions" aria-labelledby="missionTitle">
   <h2 id="missionTitle" data-mr="प्रसंग निवडा" data-en="Select mission"></h2>
   <select id="chapter" aria-labelledby="missionTitle"></select>

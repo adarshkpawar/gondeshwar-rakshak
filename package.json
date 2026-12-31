@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "python3 campaign/build.py",
+    "package:pc": "python3 tools/package_pc.py",
     "classic": "node build.mjs",
     "test:mobile": "python3 tools/mobile_smoke.py",
     "test": "python3 tools/campaign_smoke.py",

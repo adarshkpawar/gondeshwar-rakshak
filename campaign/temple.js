@@ -14,6 +14,22 @@ function templeEntrance(b,wall) {
     b.box('carved',.14,2.62,.13,-11.78,WA,s*.82);
     b.box('light',.14,2.62,.042,-11.67,WA,s*.785);
   }
+  // Recessed jambs with alternating lozenges under a stepped stone lintel.
+  // They sit outside the walkable opening and use the existing stone batch.
+  for(const side of [-1,1]){
+    for(let row=0;row<8;row++){
+      const y=WA+.34+.27*row;
+      const plaque=new ke(.045,.137,.137).rotateX(Math.PI/4);
+      b.add('light',plaque,back+.032,y,side*1.12);
+      b.add('dark',new zA(.036,8,6),back+.058,y,side*1.12);
+    }
+    for(const z of [.94,1.31]){
+      b.box('carved',.16,2.62,.093,back+.012,WA,z*side);
+      for(const y of [0,.16,2.31,2.46])b.box('light',.23,.105,.16,back+.02,WA+y,z*side);
+    }
+  }
+  for(const [height,width,depth] of [[2.64,2.94,.23],[2.76,3.12,.3],[2.88,3.26,.35]])
+    b.box('carved',depth,.115,width,back-.024,WA+height,0);
   b.box('dark',1.38,.14,1.76,-12.39,WA+2.64,0);
   b.box('dark',.1,2.65,1.75,-13.08,WA,0);
   b.box('paving',1.42,.026,1.7,-12.4,WA,0);

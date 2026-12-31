@@ -8,7 +8,7 @@ This is a playable historical fantasy. The shrine at Vishnu Hill, story, village
 
 ## Start playing
 
-A recent desktop browser with WebGL 2 and hardware acceleration is recommended. Choose English or Marathi from the title screen. Start a **New journey**, or use **Select mission** to try a particular chapter. Starting a selected mission replaces your campaign checkpoint. **Continue** restores the last stage. The game stores progress locally in the current browser. This campaign has a separate save from the previous version.
+A recent desktop browser with WebGL 2 and hardware acceleration is recommended. Choose Marathi, Hindi or English from the title screen. Start a **New journey**, or use **Select mission** to try a particular chapter. Starting a selected mission replaces your campaign checkpoint. **Continue** restores the last stage. **Saves** keeps a checkpoint per chapter in IndexedDB when available. Clearing site data removes those saves. The game stores progress locally in the current browser. This campaign has a separate save from the previous version.
 
 **Fullscreen** starts on the first tap or click in supported browsers. Use the expand icon on the title screen or the Fullscreen button in the pause menu to switch back after exiting. For a direct fullscreen launch, install the game from your browser and open the home-screen icon. Some phones use a standalone window with a status bar. The installed game still needs an internet connection.
 
@@ -23,6 +23,9 @@ A recent desktop browser with WebGL 2 and hardware acceleration is recommended. 
 | Battle | J or left click for a light strike, K or right click for heavy, Q to guard, tap Shift to evade, R to lock on, E to finish staggered enemies. |
 | Unlocked weapons | Z cycles weapons. 1 gada, 2 blade, 3 spear. Hold and release X for the bow. T activates the protective ward. |
 | Chiku | F commands, G shoulder, V control after the ledger. On a marked route press W to climb, E at the gap and item, S to return. |
+| Climb a low ledge | Face the edge and use Jump or Space. Only reachable surfaces with room to land work. |
+| Namaste | Stand still and press U or tap the folded hands. Move to release. |
+| Training | Z cycles a practice mace and blade in the village. After Vishnu Hill, chain Strike into Heavy for a sweep. After the akhada, chain Dodge into Strike for a lunging counter. |
 | Navigation | M map, B journal. A map marker points out a route. Travel there in person. |
 | Settings and scenes | Escape or P pauses. N mutes. Space advances a line. Skip advances the scene. |
 
@@ -32,13 +35,18 @@ A recent desktop browser with WebGL 2 and hardware acceleration is recommended. 
 
 **Explore Sinnar** has optional encounters near the east gate, Aaji’s courtyard and the stables. Look for small brass rings.
 
+## Portable PC package
+
+Extract the full zip and open index.html in a recent WebGL 2 browser. Keep the game folder beside the launcher. This build includes the voices and score. It runs locally without a server. Browser storage support on file URLs varies. The installed GitHub Pages edition needs internet access.
+
 ## Build and test
 
-Use Node.js, npm and Python 3. The web build reads its music and speech from the adjacent campaign directory. Deploy the repository from the root of main with GitHub Pages. The self-contained build embeds all media.
+Use Node.js, npm and Python 3. Deploy index.html together with game/art.js, game/runtime.js, the manifest, icons and campaign audio. The web build loads music and speech on demand. Deploy the repository from the root of main with GitHub Pages. The self-contained build embeds all media.
 
 ```sh
 npm ci
 npm run build
+npm run package:pc
 python3 -m http.server 8000
 ```
 
@@ -57,7 +65,7 @@ The campaign test generates a temporary instrumented page. It drives the Vishnu 
 ## Source and credits
 
 - The supplied game prototype is formatted in `campaign/prototype.js`. The build applies the Python integration hooks and JavaScript modules in `campaign/build.py`. The original `src/` game remains available with `npm run classic`, which writes `classic.html`. The heritage tour builds separately with `npm run tour`.
-- `campaign/lines.json` contains bilingual dialogue. `campaign/render.py` renders local speech using [SYSPIN Marathi VITS](assets/voice/ATTRIBUTION.md) and [Kokoro 1.0](https://huggingface.co/hexgrad/Kokoro-82M) for English. These are synthetic performances. Some incidental text is caption-only. No service key or model download is needed to play.
+- `campaign/lines.json` contains Marathi and English dialogue. Hindi is keyed by line ID in campaign/hi.json. `campaign/render.py` renders local speech using [SYSPIN Marathi VITS](assets/voice/ATTRIBUTION.md) and [Kokoro 1.0](https://huggingface.co/hexgrad/Kokoro-82M) for English and Hindi. These are synthetic performances. Some gameplay hints in the Hindi edition are in English. Chiku chirps instead of speaking. No service key or model download is needed to play.
 - The six background tracks came from the game creator. They are Beyond the Lotus Gate, Where the Demon Waits, Beneath the Tangled Boughs, The Citadel’s Dawn, The Weight of Morning and Where the Bells Fell Silent. The game crossfades between normalized copies.
 - Some travel sequences follow guided paths. Enemies share base rigs and the late campaign uses shorter encounters than the full design outline. Visual quality and performance depend on the GPU. Use Auto or Low if necessary.
 

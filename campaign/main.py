@@ -63,9 +63,20 @@ def patch(src):
     swim=swim.replace('splashAt(p.pos.x','if(!P.under)splashAt(p.pos.x')
     swim='const campaignSwim=(()=>{const WATER_Y=-.3,waves=OC,drops=GC,dummy=Sx;let waveIndex=0,dropIndex=0,active=0;function splashAt'+lake.replace('export function','function').replace('spray','dc')+swim+';return animateSwim})();'
     lines=json.load(open('lines.json'))
+    hi=json.load(open('hi.json'))
+    for k,v in lines.items():v.append(hi[k])
     files=[p for p in Path('voice').glob('*.mp3') if p.stat().st_size]+list(Path('score').glob('*.mp3'))
     pack={}
-    if os.getenv('OFFLINE'):
+    if os.getenv('PC'):
+        # A separate script works even when a browser blocks audio fetches from file URLs.
+        media=Path(os.environ['PC_DIR'])/'game'
+        media.mkdir(exist_ok=True)
+        with (media/'audio.js').open('w') as dest:
+            dest.write('window.gondeshwarAudio={')
+            for p in sorted(files):
+                dest.write(json.dumps(str(p))+':"data:audio/mpeg;base64,'+base64.b64encode(p.read_bytes()).decode()+'",')
+            dest.write('};')
+    elif os.getenv('OFFLINE'):
         pack={str(p):'data:audio/mpeg;base64,'+base64.b64encode(p.read_bytes()).decode() for p in files}
     durations={p.stem:round(p.stat().st_size/7000+.23,2) for p in files if p.parent.name=='voice'}
     data='const campaignLines='+json.dumps(lines,ensure_ascii=False)+', mediaClips='+json.dumps(pack)+', clipLengths='+json.dumps(durations)+';'

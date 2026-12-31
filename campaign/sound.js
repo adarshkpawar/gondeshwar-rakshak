@@ -1,12 +1,10 @@
 // Score transitions are independent of dialogue and run through the mute bus.
 const journeyAudio=(()=>{
-  const takes=new Map(), music=new Map(), samples=new Float32Array(256);
+  const music=new Map(), samples=new Float32Array(256);
   Object.assign(nm,{l:['लक्ष्मी','Lakshmi'],m:['आई','Mother'],y:['मूल','Child'],b:['नंदी','Nandi'],H:['हनुमान','Hanuman'],D:['देवी','Devi'],r:['ताम्रवीर','Tamraveer'],f:['भास','Echo']});
-  for(const [id,[who,mr,en]] of Object.entries(campaignLines)){
-    Iw[id]=[who,mr,en]; takes.set(who+mr,'mr-'+id); takes.set(who+en,'en-'+id);
-  }
-  let playing='',speaking=null,analyser,last='',active=false,elapsed=0;
-  const url=k=>mediaClips[k] || 'campaign/'+k;
+  Object.assign(Iw,campaignLines);
+  let playing='',speaking=null,sourceNode,analyser,last='',active=false,elapsed=0;
+  const url=k=>window.storyRecordings?.[k] || window.gondeshwarAudio?.[k] || mediaClips[k] || 'campaign/'+k;
   function score(name){
     if(!vt||name===playing)return;
     playing=name;
@@ -30,18 +28,18 @@ const journeyAudio=(()=>{
     return 'storm';
   }
   function say(row){
-    if(speaking){speaking.pause();speaking.onended=null;speaking.onerror=null;speaking=null}
+    if(speaking){sourceNode?.disconnect();speaking.pause();speaking.onended=null;speaking.onerror=null;speaking=null}
     active=false;elapsed=0;last='';
     if(!vt)return;
     Xs.gain.setTargetAtTime(.68,vt.currentTime,.38);
     if(!row)return;
-    const [who,body]=row;
+    const [who,body,id]=row;
     if(who==='c'){Zt(1190,.12,'sine',.12,520);setTimeout(()=>Zt(1580,.17,'sine',.1,-450),145);return}
-    const key=takes.get(who+body);
+    const key=ze.lang+'-'+id;
     if(!clipLengths[key])return;
     const audio=speaking=new Audio(url('voice/'+key+'.mp3'));
     if(!analyser){analyser=vt.createAnalyser();analyser.fftSize=samples.length;analyser.connect(Bo)}
-    const source=vt.createMediaElementSource(audio);
+    const source=sourceNode=vt.createMediaElementSource(audio);
     source.connect(analyser);
     active=true;last=key;P.speaker=who;
     Xs.gain.setTargetAtTime(.19,vt.currentTime,.055);
@@ -71,5 +69,5 @@ const journeyAudio=(()=>{
     $.h.expression?.($.root.userData.voiceLevel,dt);
     P.cast?.[P.speaker]?.h.expression?.(level,dt);
   }
-  return {tick,say,start:()=>score(theme()),duration:()=>clipLengths[last]||0,speaking:()=>active&&elapsed<(clipLengths[last]||0)+2.5};
+  return {tick,say,start:()=>score(theme()),duration:()=>clipLengths[last]||0,speaking:()=>active&&elapsed<(Number.isFinite(speaking?.duration)?speaking.duration:clipLengths[last]||0)+3};
 })();

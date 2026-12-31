@@ -14,12 +14,14 @@ out=Path('voice')
 out.mkdir(exist_ok=True)
 lines=json.load(open('lines.json'))
 for lang in (sys.argv[2:] or ['mr','en']):
- if lang=='en':
+ if lang in ('en','hi'):
   from kokoro_onnx import Kokoro
-  model=Kokoro(str(folder/'kokoro.onnx'),str(folder/'voices.bin'))
+  model=Kokoro.from_session(ort.InferenceSession(str(folder/'kokoro.onnx'),opts,providers=['CPUExecutionProvider']),str(folder/'voices.bin'))
+  hindi=json.load(open('hi.json'))
  else:
   models={sex:(ort.InferenceSession(str(folder/(sex+'model.onnx')),opts,providers=['CPUExecutionProvider']),dict(line.rsplit(' ',1) for line in (folder/(sex+'tokens.txt')).read_text().splitlines())) for sex in ('male','female')}
  for id,(role,m,e) in lines.items():
+  if os.getenv("VOICE_ONLY") and not re.match(os.environ["VOICE_ONLY"],id):continue
   path=out/(lang+'-'+id+'.mp3')
   if role=='c' or path.exists():continue
   if lang=='mr':
@@ -37,6 +39,9 @@ for lang in (sys.argv[2:] or ['mr','en']):
     if parts:parts.append(np.zeros(2900,dtype=np.float32))
     parts.append(wave)
    samples=np.concatenate(parts)
+  elif lang=='hi':
+   voice='hf_alpha' if role in 'gDm' else 'hf_beta' if role in 'yl' else 'hm_psi' if role in 'aVpvH' else 'hm_omega'
+   samples,rate=model.create(hindi[id].replace('।','.'),voice=voice,speed=.98,lang='hi')
   else:
    text=e.replace('Aajoba','Ahjoba').replace('Aaji','Ahjee').replace('Sinnar','Sin nar').replace('Adarsh','Aadarsh').replace('Chiku','Cheekoo').replace('Tamasur','Tama soor').replace('kalash','kalush')
    samples,rate=model.create(text,voice=cast[role],speed=.97,lang='en-gb' if cast[role][0]=='b' else 'en-us')

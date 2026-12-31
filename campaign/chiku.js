@@ -148,7 +148,7 @@
       if(control.free)P.goal(control.goal);
       dn.copy($.pos);
     }
-    if(route)route.group.removeFromParent();
+    if(route){route.group.removeFromParent();flight=null;vY=0}
     control=route=null;action=false;
   }
   P.rebaseChiku=()=>{
@@ -343,125 +343,249 @@
     return steer(pet,target,dt,min(16,2.2+dist(p,target)*2.9));
   }
 
-  // Short directed routes use a local forward axis, so a bridge can also
-  // span an underground stream independent of the surface terrain.
-  const wood=jt('#785037'),leaf=jt('#426337'),silk=jt('#ca5726'),marker=new Ie({color:'#ffcf64'});
+  // Positions are world-space contact points, laid directly on the market
+  // awnings, balconies, roof planes, sluice rim and underground mechanisms.
+  const marker=new Ie({color:'#ffcf64'});
   function routeFor(id,x,z){
-    const group=P.temp(at), original=$.pos.clone(), end=ground(x,z);
-    const below=id.startsWith('M15')||id==='M16', living=['M09','M10'].includes(id);
-    const angle=below?Math.PI:dist(end,original)>.5?atan2(end.x-original.x,end.z-original.z):$.face;
-    const axis=forward(angle), right=forward(angle+1.57);
-    const width=below?4.2:Jn(dist(end,original)-1,3.5,6), foot=end.clone().addScaledVector(axis,-width);
-    foot.y=Be(foot.x,foot.z);
-    const height=max(foot.y,end.y,original.y)+(below?1.48:living?2.62:2.1);
-    const start=foot.clone().addScaledVector(axis,-.24);
-    start.y=Be(start.x,start.z);
-    const turn=id==='M09'?.92:id==='M16'?-.72:0;
-    const atStep=(f,y=height)=>foot.clone().lerp(end,f).addScaledVector(right,turn*sin(f*Math.PI)).setY(y);
-    const woodBeam=(from,to,r,mat=wood,round=false)=>{
-      const piece=pe(round?tube:box,mat,0,0,0,group),d=to.clone().sub(from);
-      piece.position.lerpVectors(from,to,.5);
-      piece.scale.set(r,d.length()+.035,r);
+    const group=P.temp(at), fixtures=P.temp(at), M=kn();
+    const base=passageWorld.base, nodes=[];
+    const point=(x,y,z)=>V(x,y,z);
+    const go=(p,mode='walk',cue=null)=>nodes.push({p,mode,cue});
+    const task=(cue,fn,window=null)=>nodes.push({mode:'task',cue,fn,window,p:nodes.at(-1).p});
+    const aim=(from,to)=>atan2(to.x-from.x,to.z-from.z);
+    const draw=(from,to,r,mat=M.wood,round=true)=>{
+      const piece=pe(round?tube:box,mat,0,0,0,fixtures),d=to.clone().sub(from);
+      piece.position.lerpVectors(from,to,.5);piece.scale.set(r,d.length()+.022,r);
       piece.quaternion.setFromUnitVectors(up,d.normalize());return piece;
     };
-    const useJump=['M05','M09','M15C','M16','S01'].includes(id);
-    for(const f of [0,.43,.63,1]){
-      const anchor=atStep(f,height-.12), onFloor=anchor.clone().setY(Be(anchor.x,anchor.z)-.1);
-      woodBeam(onFloor,anchor,living?.15:.17,wood,living);
-      if(living){
-        for(const k of [-1,1]){
-          const limb=anchor.clone().addScaledVector(right,k*1.3).addScaledVector(up,.44);
-          woodBeam(anchor.clone().addScaledVector(up,-.93),limb,.091,wood,true);
-          for(let i=0;i<4;i++)oval(group,leaf,limb.x+.19*cos(i*7),limb.y+.07*i,limb.z+.31*sin(i*7),.43,.074,.145).rotation.z=k*.23;
-        }
+    const shelf=(p,w,d,m=M.wood)=>pe($A(w,.17,d),m,p.x,p.y-.085,p.z,fixtures);
+    const latch=(p,mat=M.brass)=>pe(new ae(.115,.024,8,24),mat,p.x,p.y+.31,p.z-.25,fixtures);
+    const leapCue=St('E · उडी मारा','E · Leap the gap');
+    const upCue=St('W / ↑ · वर चढा','W / ↑ · Climb up');
+    const walkCue=St('W / ↑ · पुढे चला','W / ↑ · Move ahead');
+    const returnCue=St('S / ↓ · आदर्शकडे परत जा','S / ↓ · Return to Adarsh');
+    let update=()=>{},finish=()=>{},cargo=false;
+    function ledger(p){
+      const book=new vA();fixtures.add(book);book.position.copy(p);book.position.y+=.068;
+      for(let i=-1;i<=1;i++)pe(box,i===0?cream:scarf,0,.047*i,0,book).scale.set(.28,.044,.2);
+      pe(box,brass,0,.071,0,book).scale.set(.057,.01,.2);
+      task(St("E · नोंद घ्या","E · Take the record"),()=>{book.visible=false;cargo=true})
+    }
+    if(id==='M05'){
+      // East fruit stall, pitched canvas then an open balcony through the rail.
+      go(ground(6.22,49.58));
+      go(point(6.22,1.37,48.72),'jump',St('E · फळांच्या टोपलीवर उडी मारा','E · Jump onto the fruit basket'));
+      go(point(6.56,2.57,48.68),'jump',St('E · छपरावर जा','E · Spring onto the awning'));
+      go(point(7.34,2.66,46.19));
+      go(point(8.39,3.08,45.73),'jump',St('E · गच्चीत उडी मारा','E · Leap onto the balcony'));
+      go(point(8.68,3.08,45.16));ledger(point(8.96,3.08,44.99));
+    }else if(id==='M09'||id==='M10'){
+      const lost=id==='M09',h=Be(x,z),sign=lost?-1:1;
+      const trunk=point(x,h+2.58,z+.12),branch=point(x+sign*2.52,h+3.01,z+1.54);
+      const fork=point(x+sign*1.33,h+2.66,z+.9);
+      draw(trunk,fork,.22,M.bark);draw(fork,branch,.134,M.bark);
+      for(const k of [-1,1]){
+        const twig=branch.clone().add(V(k*.44,.63,k*.68));
+        draw(branch,twig,.065,M.bark);
+        for(let i=0;i<5;i++)oval(fixtures,M.leaf,twig.x+.24*sin(i*3),twig.y+.07*cos(i),twig.z+.3*cos(i*3),.32,.08,.22)
       }
-    }
-    const beam=(a,b)=>woodBeam(atStep(a,height-.121),atStep(b,height-.121),.24);
-    beam(-.07,.425);if(!useJump)beam(.425,.615);beam(.615,1.09);
-    for(let y=start.y+.21;y<height-.12;y+=.27){
-      const left=atStep(-.025,y).addScaledVector(right,-.21);
-      woodBeam(left,left.clone().addScaledVector(right,.42),.042,living?leaf:brass,true);
-    }
-    const tray=pe(box,wood,0,0,0,group);tray.position.copy(atStep(1,height-.089));tray.rotation.y=angle;tray.scale.set(1,.167,.88);
-    const lock=pe(new ae(.128,.026,10,28),brass,0,0,0,group);lock.rotation.y=angle;lock.position.copy(atStep(1,height+.28));
-    const rope=pe(new jA(.032,.032,.55,12),scarf,0,0,0,group);rope.position.copy(lock.position);
-    const taskItem=new vA();group.add(taskItem);taskItem.position.copy(atStep(1.035,height+.126));taskItem.rotation.y=angle;
-    if(['M05','M16','S02'].includes(id)){
-      for(let i=0;i<3;i++)pe(box,i===1?cream:scarf,0,i*.047,0,taskItem).scale.set(.26,.044,.21);
-    }else if(id==='S01')pe(box,silk,0,0,0,taskItem).scale.set(.34,.34,.046);
-    else oval(taskItem,brass,0,0,0,.11,.109,.048);
-    const halo=pe(new ae(.166,.011,6,24),marker,0,0,0,group);halo.rotation.x=1.57;
-    let stage=0, heightNow=start.y, f=0, timer=0, answer=false, waiting=0, pose={}, speed=0;
-    const instructions=()=>{
-      if(stage===0)return St("W / ↑ · खांब चढा","W / ↑ · Climb the support");
-      if(stage===1)return St("W / ↑ · तुळईवरून जा","W / ↑ · Cross the beam");
-      if(stage===2)return useJump?St("E · उडी मारा","E · Leap the gap"):St("E · कडी ओढा","E · Pull the latch");
-      if(stage===3)return St("W / ↑ · खुणेकडे जा","W / ↑ · Reach the marker");
-      if(stage===4)return id==='M09'?St("E · वाट शोधा","E · Mark the trail"):['M05','M16','S01','S02','M15C'].includes(id)?St("E · वस्तू उचला","E · Retrieve the item"):St("E · दोर ओढा","E · Pull the rope");
-      if(stage===6)return St("S / ↓ · आदर्शकडे परत जा","S / ↓ · Return to Adarsh");
-      return '';
-    };
-    function tick(pet,dt){
-      let p=pet.root.position, cmd=oldInput();
-      const fwd=cmd.forward, tap=action;
-      action=false;prompt=instructions();
-      speed=0; pose={item:stage>=6};
-      halo.position.copy(stage<2?atStep(.405):stage===2?atStep(.65):stage<6?atStep(1):start);
-      halo.position.y+=.06+.05*sin(Kt*4);
-      if(flight){advance(pet,dt);pose.flying=true;return}
-      if(stage===0){
-        const step=Jn(fwd,-1,1)*dt*1.66;
-        heightNow=Jn(heightNow+step,start.y,height);
-        p.copy(start).setY(heightNow);
-        p.addScaledVector(axis,.24*pa((heightNow-height+.36)/.36));
-        pet.root.rotation.y=angle;
-        speed=abs(step)/dt;pose.climb=true;
-        if(heightNow>=height)stage=1;
-      }else if([1,3,6].includes(stage)){
-        const bound=stage===1?.391:stage===3?.94:.06;
-        const previous=f, dir=stage===6?-1:1;
-        f=Jn(f+fwd*dt*2.4/width,stage===3?.622:0,stage===6?.94:bound);
-        if(stage===6&&fwd<0&&f<=.623&&previous>.623&&useJump){
-          f=.397;
-          leap(pet,atStep(f),.45,.61);return;
+      go(ground(x,z+.57));go(point(x,h+2.69,z+.57),'climb');
+      go(fork.clone().addScaledVector(up,.17));
+      go(branch.clone().addScaledVector(up,.12));
+      if(lost){
+        // The tree provides a real sightline to the child's trail. The marks
+        // remain on the forest floor as Adarsh walks to the child.
+        const tracks=new vA();fixtures.add(tracks);
+        for(let i=0;i<16;i++){
+          const tx=-190-i*.69,tz=48+i*.31+.18*(i%2);
+          const foot=oval(tracks,marker,tx,Be(tx,tz)+.035,tz,.16,.017,.082);
+          foot.rotation.y=.42
         }
-        p.copy(atStep(f));
-        speed=abs(previous-f)*width/dt;
-        pet.root.rotation.y=angle+(dir<0?Math.PI:0)+atan2(turn*Math.PI*cos(f*Math.PI),width);
-        if((dir>0&&f>=bound)||(dir<0&&f<=bound)){
-          stage++;waiting=0;
-          if(stage===7)leap(pet,start,.63,.28);
-        }
-      }else if(stage===2||stage===4){
-        waiting+=dt;
-        if(tap||(P.assist&&waiting>4.5)){
-          if(stage===2){
-            if(useJump){leap(pet,atStep(.623),.48,.61);he.swing()}
-            else {leap(pet,atStep(.623),.38,.085);he.bell()}
-            f=.623;stage=3;
-          }else {stage=5;timer=0;he.pickup()}
-        }
-      }else if(stage===5){
-        timer+=dt;pose.grab=sin(Jn(timer/.68,0,1)*Math.PI);
-        lock.position.y=height+.28-.147*pose.grab;
-        rope.position.copy(lock.position);
-        if(timer>.36)taskItem.visible=false;
-        if(timer>.68){stage=6;timer=0}
-      }else if(stage===7){
-        const destination=footPoint(.62,.46);destination.y=Be(destination.x,destination.z);
-        speed=steer(pet,destination,dt,5.65);floor(pet,dt);timer+=dt;
-        if(dist(p,destination)<.31){stage=8;timer=0}
-        else if(timer>.78&&speed<.17){
-          const distance=dist(p,destination);
-          leap(pet,destination,min(1.5,.38+.08*distance),.67+distance*.14);timer=0;
-        }
+        tracks.visible=false;
+        task(St('E · पावलांचा माग दाखवा','E · Reveal the footprints'),()=>{
+          tracks.visible=true;he.bell();
+          P.hint(St('सोनेरी पावलांमागे जा','Follow the golden footprints'),7);
+        });
+        // Pan along the same line of footprints from the high branch.
+        finish=()=>{zt=aim(branch,ground(-201,53))+Math.PI;Jo=.38}
       }else{
-        pet.root.rotation.y=atan2($.pos.x-p.x,$.pos.z-p.z);
-        timer+=dt;pose.grab=sin(min(1,timer/.64)*Math.PI);
-        if(timer>.65)answer=true;
+        const bell=new vA();fixtures.add(bell);bell.position.copy(branch);bell.position.z+=.35;
+        pe(Mt(.115,.32,.48),M.brass,0,-1.46,0,bell);
+        pe(new ae(.309,.027,7,18),M.brass,0,-1.69,0,bell).rotation.x=1.57;
+        pe(tube,M.thatch,0,-.45,0,bell).scale.set(.033,1.67,.033);
+        const pull=latch(nodes.at(-1).p);pull.position.z=bell.position.z;
+        let rang=false;
+        update=dt=>{
+          bell.rotation.x=(rang?.71:.25)*sin(Kt*3.2);
+          pull.position.y=h+3.36+bell.rotation.x;
+        };
+        task(St('E · कडी खाली आल्यावर घंटा वाजवा','E · Ring when the loop dips'),
+          ()=>{rang=true;he.bell()},()=>bell.rotation.x<-.04);
       }
+    }else if(id==='M11'){
+      const y=Be(199,43), rim=point(199,y+1.8,46.55);
+      go(ground(196.5,47.56));go(point(196.5,y+1.8,46.57),'jump',St('E · बांधावर उडी मारा','E · Leap onto the sluice wall'));
+      go(point(198.62,y+1.8,46.56));
+      const pin=pe($A(.15,.49,.18),M.iron,199,y+1.79,46.9,fixtures);
+      const ring=latch(rim);ring.position.z=46.92;
+      for(let n=1;n<=2;n++)task(n===1?St('E · अडकलेली कडी सैल करा','E · Loosen the jammed pin'):St('E · खिळा बाहेर काढा','E · Pull the pin clear'),()=>{
+        ring.position.y+=.22;pin.position.y+=.22;
+        if(n===2){pin.rotation.z=1.1;ring.visible=pin.visible=false;he.water('enter')}
+      })
+    }else if(id==='M15B'){
+      // The winch axle terminates high on a supporting pier.
+      const stop=point(42.31,base+2.23,-97.3);
+      pe($A(.97,5.6,1.1),M.lime,42.42,base+2.8,-98,fixtures);
+      shelf(stop,1.6,.91);
+      draw(point(41.15,base+1.1,-95),point(42.65,base+3.25,-97.51),.045,M.thatch);
+      draw(point(42.65,base+3.25,-97.51),point(42.65,base+3.91,-102),.045,M.thatch);
+      go(ground(42.32,-96.72));go(point(42.31,stop.y,-96.72),'climb');go(stop);
+      const pin=latch(stop);
+      task(St('E · कडी दोरात अडकवा','E · Hook the latch onto the rope'),()=>{
+        pin.rotation.z=1.56;pin.position.x+=.29;he.bell()
+      })
+    }else if(id==='M15C'){
+      go(ground(41.86,-134.8));
+      for(let i=0;i<3;i++){
+        const p=point(42.44+sin(i*2),base+.45+.4*i,-136-i*1.83);
+        const h=p.y-Be(p.x,p.z)+.1;
+        pe(Mt(.52,.88,h,7),M.lime,p.x,p.y-h*.5,p.z,fixtures);
+        go(p,'jump',St('E · नदीतल्या खडकावर उडी मारा','E · Leap to the next river rock'))
+      }
+      const key=latch(nodes.at(-1).p);
+      pe(box,M.brass,0,-.19,0,key).scale.set(.049,.26,.049);
+      pe(box,M.brass,.05,-.29,0,key).scale.set(.1,.065,.049);
+      task(St('E · नदीची किल्ली घ्या','E · Take the flood key'),()=>{key.visible=false;cargo=true})
+    }else if(id==='M15E'){
+      // Counterweighted shutters uncover the target used by the subsequent shot.
+      const doors=[-1,1].map(k=>pe($A(5.7,5,.35),M.wood,40+2.85*k,base+2.5,-221,fixtures));
+      go(ground(38,-212.6));
+      for(const k of [-1,1]){
+        const p=point(40+k*2.23,base+.54,-214);
+        shelf(p,1.05,.99,M.iron);
+        pe(Mt(.44,.6,.46,9),M.lime,p.x,base+.22,p.z,fixtures);
+        go(p,'jump',k===-1?St('E · डावी कळ दाबा','E · Land on the left switch'):St('E · उजवी कळ दाबा','E · Land on the right switch'));
+        const ring=pe(new ae(.39,.031,6,24),M.brass,p.x,p.y+.031,p.z,fixtures);
+        ring.rotation.x=1.57;
+        task(St('E · दाराची कडी सोडा','E · Release the door bolt'),()=>{
+          ring.material=M.flame;doors[k===-1?0:1].userData.open=true;he.bell()
+        });
+        if(k===-1)go(ground(40,-214),'jump',leapCue)
+      }
+      update=dt=>doors.forEach(d=>{if(d.userData.open)d.position.y=min(base+5.86,d.position.y+dt*2.7)})
+    }else if(id==='M16'){
+      const h=base+3.2;
+      // Stacked chests step up to the archive on the west gallery.
+      go(ground(34,-243.5));
+      for(let i=0;i<3;i++){
+        const x=33-i*1.2,y=.81*(i+1);
+        pe($A(1.16,y,1.27),M.wood,x,base+y/2,-244,fixtures);
+        for(const k of [-1,1])pe($A(.12,.045,1.29),M.brass,x+.37*k,base+y,-244,fixtures);
+        go(point(x,base+y,-244),'jump',St('E · पेटीवर उडी मारा','E · Climb the chests'))
+      }
+      const balcony=point(29.3,h,-247);shelf(balcony,2.92,7);
+      for(const z of [-244,-247,-250])pe($A(.21,3.2,.23),M.wood,30.5,base+1.6,z,fixtures);
+      go(point(29.5,h,-244),'jump',leapCue);go(point(29.5,h,-249.15));
+      ledger(point(29.5,h,-249.44));
+    }else if(id==='S01'){
+      go(ground(-10,36.8));
+      go(point(-10,3.45,37.25),'climb');go(point(-10,4.38,40.63));
+      const kite=pe($A(.54,.54,.035),M.saffron,-10,4.66,40.96,fixtures);
+      kite.rotation.z=.79;
+      task(St('E · पतंग सोडवा','E · Untangle the kite'),()=>{kite.visible=false;cargo=true});
+    }else{
+      const y=Be(-68,76);
+      go(ground(-62.81,72.64));go(point(-62.81,y+3.61,72.64),'climb');
+      go(point(-65.4,y+3.47,73.89));ledger(point(-65.61,y+3.47,74.04))
     }
-    return {group,angle,start,tick,get answer(){return answer},get pose(){return pose},get speed(){return speed}};
+    const halo=pe(new ae(.176,.014,6,24),marker,0,0,0,group);halo.rotation.x=1.57;
+    const start=nodes[0].p;
+    const angle=dist(start,nodes[1].p)<.05?Math.PI:aim(start,nodes[1].p);
+    let approaching=true,detour=0;
+    let index=1,waiting=0,grab=0,back=false,done=false,handOff=0,pose={},speed=0;
+    function next(){
+      index++;
+      if(!back&&index===nodes.length){
+        finish();back=true;
+        // Reverse the actual path rather than jumping from a high perch.
+        for(let i=index-1;i>0;i--){
+          const current=nodes[i];
+          if(current.mode!=='task')nodes.push({p:nodes[i-1].p,mode:current.mode})
+        }
+      }
+      waiting=0;
+    }
+    function tick(pet,dt){
+      const p=pet.root.position,cmd=oldInput(),tap=action;
+      action=false;speed=0;pose={item:cargo};
+      const node=nodes[index];
+      update(dt);
+      if(flight){advance(pet,dt);pose.flying=true;return}
+      if(approaching){
+        // Start at Chiku's current feet and run in, including when he was on
+        // Adarsh's shoulder. A short hop can clear a sack or low obstruction.
+        halo.position.copy(start);prompt='';
+        const gap=dist(p,start);
+        if(gap>.19){
+          const before=gap;
+          speed=steer(pet,start,dt,min(14,4.55+.65*gap));
+          floor(pet,dt);
+          detour=before-dist(p,start)<.017?detour+dt:0;
+          if(detour>.53){
+            const toward=p.clone().lerp(start,min(1,2.65/gap));
+            toward.y=Be(toward.x,toward.z);
+            leap(pet,toward,.43,.86);detour=0;
+          }
+          return;
+        }
+        p.copy(start);approaching=false;
+      }
+      if(!node){
+        prompt='';halo.visible=false;
+        const dest=footPoint(.64,.36);dest.y=Be(dest.x,dest.z);
+        if(dist(p,dest)>.35&&!handOff){
+          speed=steer(pet,dest,dt,5.85);floor(pet,dt);waiting+=dt;
+          if(waiting>1.2&&speed<.27){
+            leap(pet,dest,.36+dist(p,dest)*.1,.75);waiting=0
+          }
+        }else{
+          pet.root.rotation.y=aim(p,$.pos);
+          handOff+=dt;pose.grab=sin(min(1,handOff/.61)*Math.PI);done=handOff>.61
+        }
+        return;
+      }
+      const target=node.p,mode=node.mode;
+      halo.position.copy(target);halo.position.y+=.066+.04*sin(Kt*4);
+      const ready=!node.window||node.window()||P.assist;
+      halo.material=ready?marker:M.cloth;
+      prompt=back?returnCue:node.cue||(mode==='climb'?upCue:walkCue);
+      if(mode==='task'){
+        waiting+=dt;
+        if(!grab&&((tap&&ready)||(P.assist&&waiting>3.8)))grab=.001;
+        if(grab){
+          grab+=dt;pose.grab=sin(min(1,grab/.52)*Math.PI);
+          if(grab>=.52){node.fn();he.pickup();grab=0;next()}
+        }
+        return
+      }
+      if(dist(p,target)>.02)pet.root.rotation.y=aim(p,target);
+      if(mode==='jump'){
+        waiting+=dt;
+        if((back?cmd.forward<-.1:tap)||(P.assist&&waiting>3.8)){
+          const d=p.distanceTo(target);
+          leap(pet,target,.28+d*.115,.46+d*.11);he.swing();next()
+        }
+        return
+      }
+      const climb=mode==='climb';
+      pose.climb=climb;
+      if(climb)pet.root.rotation.y=id==='S01'||id==='S02'?0:Math.PI;
+      speed=max(0,back?-cmd.forward:cmd.forward)*(climb?1.76:2.69);
+      const distance=p.distanceTo(target);
+      p.lerp(target,min(1,speed*dt/max(.0001,distance)));
+      if(distance<=speed*dt+.001){p.copy(target);next()}
+    }
+    return {group,angle,start,tick,get answer(){return done},get pose(){return pose},get speed(){return speed}};
   }
 
   P.scout=async(id,x,z,goal)=>{
@@ -477,10 +601,10 @@
     if(P.gen!==generation)return;
     take(false);
     const active=route=routeFor(id,x,z);
-    pet.perched=false;vY=0;
+    flight=null;vY=0;
+    if(pet.perched)leap(pet,ground($.pos.x+.68,$.pos.z+.42),.46,.24);
+    pet.perched=false;
     zt=active.angle+Math.PI+.54;Jo=.26;
-    const d=dist(pet.root.position,route.start);
-    leap(pet,route.start,.31+.065*d,.4+min(.62,.12*d));
     await P.until(()=>active.answer);
     if(P.gen!==generation)return;
     $.reach=.45;pet.mode='follow';pet.perched=false;P.save.scouted=true;

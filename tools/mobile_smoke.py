@@ -41,7 +41,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     def act(action):
         return '[data-a="'+action+'"]'
     def check_layout():
-        bad = ev("""()=>[...document.querySelectorAll('#joy,[data-a],#kit button,#top button,#mini')]
+        bad = ev("""()=>[...document.querySelectorAll('#joy,#namaste,[data-a],#kit button,#top button,#mini')]
          .filter(el=>{const b=el.getBoundingClientRect();if(!b.width)return false;
           const t=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);
           return !el.contains(t)||b.left<0||b.top<0||b.bottom>innerHeight||b.right>innerWidth
