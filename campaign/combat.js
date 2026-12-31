@@ -64,7 +64,7 @@ const arsenal=(()=>{
   });
   addEventListener('keyup',e=>{if(e.code==='KeyX')fire()});
   DA('bow').onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);charge()};
-  DA('bow').onpointerup=fire;DA('ward').onclick=protect;DA('blade').onclick=cycle;
+  DA('bow').onpointercancel=()=>{wind=0;held=false};DA('bow').onpointerup=fire;DA('ward').onclick=protect;DA('blade').onclick=cycle;
   addEventListener('blur',()=>{wind=0;held=false});
   function tick(dt){
     $.ward=Math.max(0,($.ward||0)-dt);ready-=dt;cd-=dt;
@@ -109,5 +109,5 @@ const arsenal=(()=>{
     held=false;wind=cd=ready=$.ward=0;target=null;pulse=8;ward.visible=bow.visible=false;
     for(const {arrow} of flying)arrow.removeFromParent();flying=[]
   }
-  return {tick,aim,reset,clear,name,get charging(){return wind},get cooldown(){return ready},get target(){return target}}
+  return {cancelCharge(){held=false;wind=0},tick,aim,reset,clear,name,get charging(){return wind},get cooldown(){return ready},get target(){return target}}
 })();

@@ -6,7 +6,7 @@ os.chdir(here)
 out=Path(sys.argv[1] if len(sys.argv)>1 else '../index.html').resolve()
 src=Path('prototype.js').read_text()
 html=Path('layout.html').read_text()
-for mod in os.getenv('MODULES','travel temple chiku pilgrimage saddle main menus').split():
+for mod in os.getenv('MODULES','travel temple chiku pilgrimage saddle main menus touch').split():
     if Path(mod+'.py').exists():
         parts=runpy.run_path(mod+'.py')
         src=parts['patch'](src)

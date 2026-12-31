@@ -17,7 +17,7 @@ def patch(src):
     replace('  function Ow() {','''  function Ow() {
     if(document.querySelector("dialog[open]")) return;
     for(const key in Xt) Xt[key]=false;
-    ko.guard=false; Nw=Pn=null; Rs.x=Rs.y=0; ym.style.transform="";
+    resetTouch();
     DA("pauseMission").textContent = Po ? va[Po.m].title[ze.lang==="mr"?0:1] : "";
     ''')
     replace('P.mode = bc, bc = null, DA("pause").classList.add("hide");','P.mode = bc, bc = null, DA("pause").classList.add("hide");document.activeElement?.blur();')

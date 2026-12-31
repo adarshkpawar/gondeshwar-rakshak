@@ -174,7 +174,9 @@ const travel = (() => {
     await saddle.mount(horse);
     Vi={vehicle:horse,curve,o,len:curve.getLength(),d:0,off:0,face:$.face,speed:0};
     $.script({type:'walk'});
-    P.hint(St("W वेग · S थांबा · A/D वळण","W gallop / resume · S stop · A/D steer"),7);
+    P.hint(document.body.classList.contains("touch")
+      ? St("↑ वेग · ↓ थांबा · ↔ वळण","Stick ↑ gallop · ↓ stop · ↔ steer")
+      : St("W वेग · S थांबा · A/D वळण","W gallop / resume · S stop · A/D steer"),7);
     await P.until(()=>Vi.d>=Vi.len);
     Vi=null;await saddle.down(horse);
   }
@@ -183,7 +185,9 @@ const travel = (() => {
     if(input.forward>.3)e.braked=false;
     const speed=e.braked?0:Math.min(input.forward>.3?15:9,Math.max(.64,Math.sqrt(17*(e.len-e.d))));
     e.speed+=Jn(speed-e.speed,-dt*10,dt*6);
-    if(e.braked&&e.speed===0)P.hint(St('W · पुढे चला','W · Resume the ride'),.5);
+    if(e.braked&&e.speed===0)P.hint(document.body.classList.contains("touch")
+      ? St("↑ पुढे चला","Stick ↑ resume")
+      : St('W · पुढे चला','W · Resume the ride'),.5);
     e.d=Math.min(e.len,e.d+dt*e.speed);
     const u=e.d/e.len;
     const position=e.curve.getPointAt(u), dir=e.curve.getTangentAt(u);

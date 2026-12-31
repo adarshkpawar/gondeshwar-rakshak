@@ -10,6 +10,8 @@ This is a playable historical fantasy. The shrine at Vishnu Hill, story, village
 
 A recent desktop browser with WebGL 2 and hardware acceleration is recommended. Choose English or Marathi from the title screen. Start a **New journey**, or use **Select mission** to try a particular chapter. Starting a selected mission replaces your campaign checkpoint. **Continue** restores the last stage. The game stores progress locally in the current browser. This campaign has a separate save from the previous version.
 
+**On a phone** turn sideways for more room. Drag the left stick to move and swipe on the scene with a second finger to look around. Tap **E** to interact, mount or dismount. Hold **Guard** to block. **Run** and **Duck** toggle on and off. On a guided horse trail, push up to gallop or resume, down to stop and sideways to steer.
+
 | Action | Controls |
 | --- | --- |
 | Move and look | WASD and mouse. Click the scene for mouse look. Hold Shift to run. |
@@ -43,7 +45,10 @@ OFFLINE=1 python3 campaign/build.py "$PWD/Gondeshwar.html"
 python3 -m pip install playwright
 python3 -m playwright install chromium
 npm test
+npm run test:mobile
 ```
+
+The mobile test uses Chromium touch emulation in portrait and landscape. It checks the joystick, simultaneous camera and action input, riding, combat, cancellation and pause.
 
 The campaign test generates a temporary instrumented page. It drives the Vishnu Hill route using movement and action inputs, skips dialogue, and uses test-only positioning and combat shortcuts to check other story transitions. It does not measure production frame rates. The public build has no inspection object.
 

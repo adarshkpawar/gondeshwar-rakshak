@@ -1,0 +1,45 @@
+/* The HUD lets drags pass through to the game canvas. Only controls receive input. */
+.touchGuide{display:none}
+body.touch .touchGuide{display:block}
+#joy,#btns button{pointer-events:auto;touch-action:none;-webkit-touch-callout:none}
+#knob{pointer-events:none;width:41%;height:41%}
+body.touch{--edge-l:max(12px,env(safe-area-inset-left));--edge-r:max(12px,env(safe-area-inset-right));--edge-b:max(14px,env(safe-area-inset-bottom));--pad:clamp(44px,13vmin,56px);overscroll-behavior:none}
+body.touch #view,body.touch #hud,body.touch #kit{-webkit-touch-callout:none}
+body.touch #top,body.touch #radar{right:var(--edge-r)}
+body.touch #bars{left:var(--edge-l);width:min(226px,calc(100vw - 218px))}
+body.touch #joy{left:var(--edge-l);bottom:var(--edge-b);width:clamp(104px,31vmin,136px);height:auto;aspect-ratio:1;background:#140f0980;border-color:#f7dda98c}
+body.touch #joy.held{border-color:#f3c674}
+body.touch #knob{background:#ffe6b2d4;border:1px solid #fff9;box-shadow:0 2px 6px #0007}
+body.touch #btns{right:var(--edge-r);bottom:var(--edge-b);grid-template-columns:repeat(5,var(--pad));gap:6px}
+body.touch #btns button{width:var(--pad);height:var(--pad);background:#100f10cf;border:1px solid #d9b87f99;color:#ffeace;display:flex;flex-direction:column;align-items:center;justify-content:center;font:600 18px/1.1 system-ui;box-shadow:0 2px 5px #0004}
+body.touch #btns button::after{content:attr(data-caption);font:600 10px/1.25 system-ui;margin-top:2px}
+body.touch #btns [data-a=use]{background:#f6c572;color:#291806}
+body.touch #btns button:is(.held,.on){background:#945220;color:white;border-color:#ffeab7}
+body.touch #kit{top:58px;left:var(--edge-l);gap:5px}
+body.touch #kit button{min-height:44px;min-width:58px;font-size:11px;padding:4px 7px}
+body.touch #top button,body.touch #skip{touch-action:manipulation}
+body.touch #goal,body.touch #hint,body.touch #toast,body.touch #prompt{font-size:13px;line-height:1.4;padding:5px 10px}
+body.touch #goal,body.touch #hint{max-width:min(54vw,500px)}
+body.touch #goal{top:52px}
+body.touch #boss{top:151px;width:min(46vw,395px)}
+body.touch #balance{bottom:calc(var(--edge-b) + 2 * var(--pad) + 16px)}
+body.touch #toast{bottom:49%;max-width:56vw}
+body.touch #prompt{bottom:40%;max-width:62vw}
+body.touch #mini{width:clamp(84px,24vmin,118px)!important;height:clamp(84px,24vmin,118px)!important}
+@media(orientation:portrait){
+  body.touch #btns{grid-template-columns:repeat(3,var(--pad))}
+  body.touch #btns [data-a=light]{grid-column:3}
+  body.touch #goal{left:var(--edge-l);max-width:calc(100vw - 142px)}
+  body.touch #kit{top:auto;bottom:calc(var(--edge-b) + 146px);left:var(--edge-l)}
+  body.touch #prompt,body.touch #toast,body.touch #hint{max-width:88vw}
+  body.touch #boss{top:178px;width:80vw}
+  body.touch #hint{top:226px}
+  body.touch #balance{bottom:calc(var(--edge-b) + 4 * var(--pad) + 34px)}
+}
+@media(orientation:landscape) and (max-height:365px){
+  body.touch #kit{flex-direction:row;top:auto;bottom:calc(var(--edge-b) + 115px)}
+  body.touch #boss{top:8px;width:27vw}
+  body.touch #bars{width:24vw}
+  body.touch #goal{max-width:51vw}
+  body.touch #prompt{bottom:38%}
+}
