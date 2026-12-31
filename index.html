@@ -3,7 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<link rel="icon" href="data:,">
+<meta name="theme-color" content="#0b0710">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gondeshwar">
+<link rel="manifest" href="./game.webmanifest">
+<link rel="apple-touch-icon" href="./assets/crest-192.png">
+<link rel="icon" href="./assets/crest-192.png">
 <title>गोंदेश्वर रक्षक — सिन्नरचा शाप</title>
 <meta name="description" content="Gondeshwar Rakshak: The Curse of Sinnar. A Marathi/English 3D action adventure.">
 <style>
@@ -180,6 +185,16 @@ dialog output{width:42px;text-align:right;font-size:14px;font-variant-numeric:ta
   dialog form{margin-top:14px}
   dialog h2{margin-bottom:8px}
 }
+#menu .tools [data-fullscreen]{min-width:44px;min-height:44px}
+#menu [data-fullscreen] svg{vertical-align:middle}
+#menu [data-fullscreen] span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+[data-fullscreen][aria-pressed=false] :is(path,span):nth-of-type(2),
+[data-fullscreen][aria-pressed=true] :is(path,span):first-of-type:not(#menu span){display:none}
+#screenNotice{position:fixed;bottom:12vh;left:50%;transform:translateX(-50%);z-index:65;background:#171216;color:#ffdfab;padding:10px 16px;pointer-events:none}
+#menu{padding-top:max(env(safe-area-inset-top),min(5vh,24px))}
+body.touch #top{top:max(10px,env(safe-area-inset-top))}
+body.touch #bars{top:max(14px,env(safe-area-inset-top))}
+body.touch #radar{top:calc(max(10px,env(safe-area-inset-top)) + 44px)}
 /* The HUD lets drags pass through to the game canvas. Only controls receive input. */
 .touchGuide{display:none}
 body.touch .touchGuide{display:block}
@@ -251,6 +266,13 @@ body.touch #mini{width:clamp(84px,24vmin,118px)!important;height:clamp(84px,24vm
   <div class="tools">
     <button id="settingsMain" data-mr="सेटिंग्ज" data-en="Settings"></button>
     <button id="guideMain" data-mr="नियंत्रणं" data-en="Controls"></button>
+    <button data-fullscreen hidden>
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15"/>
+        <path d="M9 3V9H3 M21 9H15V3 M15 21V15H21 M3 15H9V21"/>
+      </svg>
+      <span data-mr="पूर्ण स्क्रीन" data-en="Fullscreen"></span>
+    </button>
     <button id="lang">English</button>
   </div>
 </div>
@@ -335,15 +357,81 @@ body.touch #mini{width:clamp(84px,24vmin,118px)!important;height:clamp(84px,24vm
   <button id="resume" data-mr="पुढे चालू ठेवा" data-en="Resume"></button>
   <button id="settingsPause" data-mr="सेटिंग्ज" data-en="Settings"></button>
   <button id="guidePause" data-mr="नियंत्रणं" data-en="Controls"></button>
+  <button data-fullscreen hidden>
+    <span data-mr="पूर्ण स्क्रीन" data-en="Fullscreen"></span>
+    <span data-mr="पूर्ण स्क्रीनमधून बाहेर पडा" data-en="Exit fullscreen"></span>
+  </button>
   <button id="quit" data-mr="मुख्य पान" data-en="Main menu"></button>
 </div>
 <div id="dead" class="panel hide"><h2 data-mr="पडलास… पण रक्षक उठतो." data-en="The guardian rises again."></h2><button id="retry" data-mr="पुन्हा प्रयत्न" data-en="Retry checkpoint"></button></div>
 <dialog id="journal"><h2 data-mr="वही" data-en="Journal"></h2><ul id="jlist"></ul><form method="dialog"><button data-mr="बंद" data-en="Close"></button></form></dialog>
 <div id="flash"></div><div id="fade"></div>
+
+<div id="screenNotice" hidden role="status"></div>
 <div id="kit" hidden>
  <span id="equipped"></span>
  <button id="blade">Z</button><button id="bow">X</button><button id="ward">T</button>
 </div>
+<script>// Load before the 3D bundle so a tap on the loading screen also counts.
+(() => {
+  const root = document.documentElement;
+  const request = root.requestFullscreen || root.webkitRequestFullscreen;
+  const exit = document.exitFullscreen || document.webkitExitFullscreen;
+  const active = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const display = matchMedia('(display-mode: fullscreen)');
+  const controls = document.querySelectorAll('[data-fullscreen]');
+  const supported = request && exit &&
+    (document.fullscreenEnabled ?? document.webkitFullscreenEnabled ?? true);
+  const notice = document.getElementById('screenNotice');
+  let noticeTimer;
+  function sync() {
+    // An installed game may already fill the display without an API session.
+    const inApp = !active() && (display.matches || navigator.standalone);
+    for (const button of controls) {
+      button.hidden = !supported || !!inApp;
+      button.setAttribute('aria-pressed', String(!!active()));
+    }
+  }
+  function blocked() {
+    notice.textContent = root.lang === 'mr'
+      ? 'या ब्राउझरमध्ये पूर्ण स्क्रीन उपलब्ध नाही.'
+      : 'Fullscreen is unavailable in this browser.';
+    notice.hidden = false;
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(() => notice.hidden = true, 3000);
+  }
+  async function change(manual) {
+    try {
+      if (active()) {
+        if (manual) await exit.call(document);
+      } else if (!display.matches && !navigator.standalone) {
+        await request.call(root, {navigationUI:'hide'});
+      }
+      notice.hidden = true;
+    } catch {
+      // A denied automatic request must never interrupt the original tap.
+      if (manual) blocked();
+    }
+    sync();
+  }
+  sync();
+  if (!supported) return;
+  for (const name of ['fullscreenchange','webkitfullscreenchange'])
+    document.addEventListener(name, sync);
+  display.addEventListener?.('change', sync);
+  // Consume the automatic attempt once, even if the first tap was the toggle.
+  // After Escape or a system swipe, only an explicit request can re-enter.
+  let first = true;
+  document.addEventListener('click', event => {
+    if (!event.isTrusted) return;
+    const manual = !!event.target.closest?.('[data-fullscreen]');
+    if (first || manual) {
+      first = false;
+      change(manual);
+    }
+  }, true);
+})();
+</script>
 <script>(()=>{var c8=(()=>{for(var A=new Uint8Array(128),v=0;v<64;v++)A[v<26?v+65:v<52?v+71:v<62?v-4:v*4-205]=v;return P=>{for(var t=P.length,D=new Uint8Array((t-(P[t-1]=="=")-(P[t-2]=="="))*3/4|0),g=0,e=0;g<t;){var B=A[P.charCodeAt(g++)],w=A[P.charCodeAt(g++)],C=A[P.charCodeAt(g++)],E=A[P.charCodeAt(g++)];D[e++]=B<<2|w>>4,D[e++]=w<<4|C>>2,D[e++]=C<<6|E}return D}})();/**
 * @license
 * Copyright 2010-2024 Three.js Authors

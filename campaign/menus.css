@@ -79,3 +79,13 @@ dialog output{width:42px;text-align:right;font-size:14px;font-variant-numeric:ta
   dialog form{margin-top:14px}
   dialog h2{margin-bottom:8px}
 }
+#menu .tools [data-fullscreen]{min-width:44px;min-height:44px}
+#menu [data-fullscreen] svg{vertical-align:middle}
+#menu [data-fullscreen] span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+[data-fullscreen][aria-pressed=false] :is(path,span):nth-of-type(2),
+[data-fullscreen][aria-pressed=true] :is(path,span):first-of-type:not(#menu span){display:none}
+#screenNotice{position:fixed;bottom:12vh;left:50%;transform:translateX(-50%);z-index:65;background:#171216;color:#ffdfab;padding:10px 16px;pointer-events:none}
+#menu{padding-top:max(env(safe-area-inset-top),min(5vh,24px))}
+body.touch #top{top:max(10px,env(safe-area-inset-top))}
+body.touch #bars{top:max(14px,env(safe-area-inset-top))}
+body.touch #radar{top:calc(max(10px,env(safe-area-inset-top)) + 44px)}

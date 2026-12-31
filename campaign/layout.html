@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<link rel="icon" href="data:,">
+<meta name="theme-color" content="#0b0710">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gondeshwar">
+<!-- app-links -->
 <title>गोंदेश्वर रक्षक — सिन्नरचा शाप</title>
 <meta name="description" content="Gondeshwar Rakshak: The Curse of Sinnar. A Marathi/English 3D action adventure.">
 <style>
@@ -118,6 +121,13 @@ body.touch #sub{bottom:8vh}
   <div class="tools">
     <button id="settingsMain" data-mr="सेटिंग्ज" data-en="Settings"></button>
     <button id="guideMain" data-mr="नियंत्रणं" data-en="Controls"></button>
+    <button data-fullscreen hidden>
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15"/>
+        <path d="M9 3V9H3 M21 9H15V3 M15 21V15H21 M3 15H9V21"/>
+      </svg>
+      <span data-mr="पूर्ण स्क्रीन" data-en="Fullscreen"></span>
+    </button>
     <button id="lang">English</button>
   </div>
 </div>
@@ -202,8 +212,14 @@ body.touch #sub{bottom:8vh}
   <button id="resume" data-mr="पुढे चालू ठेवा" data-en="Resume"></button>
   <button id="settingsPause" data-mr="सेटिंग्ज" data-en="Settings"></button>
   <button id="guidePause" data-mr="नियंत्रणं" data-en="Controls"></button>
+  <button data-fullscreen hidden>
+    <span data-mr="पूर्ण स्क्रीन" data-en="Fullscreen"></span>
+    <span data-mr="पूर्ण स्क्रीनमधून बाहेर पडा" data-en="Exit fullscreen"></span>
+  </button>
   <button id="quit" data-mr="मुख्य पान" data-en="Main menu"></button>
 </div>
 <div id="dead" class="panel hide"><h2 data-mr="पडलास… पण रक्षक उठतो." data-en="The guardian rises again."></h2><button id="retry" data-mr="पुन्हा प्रयत्न" data-en="Retry checkpoint"></button></div>
 <dialog id="journal"><h2 data-mr="वही" data-en="Journal"></h2><ul id="jlist"></ul><form method="dialog"><button data-mr="बंद" data-en="Close"></button></form></dialog>
 <div id="flash"></div><div id="fade"></div>
+
+<div id="screenNotice" hidden role="status"></div>

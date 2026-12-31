@@ -10,6 +10,8 @@ This is a playable historical fantasy. The shrine at Vishnu Hill, story, village
 
 A recent desktop browser with WebGL 2 and hardware acceleration is recommended. Choose English or Marathi from the title screen. Start a **New journey**, or use **Select mission** to try a particular chapter. Starting a selected mission replaces your campaign checkpoint. **Continue** restores the last stage. The game stores progress locally in the current browser. This campaign has a separate save from the previous version.
 
+**Fullscreen** starts on the first tap or click in supported browsers. Use the expand icon on the title screen or the Fullscreen button in the pause menu to switch back after exiting. For a direct fullscreen launch, install the game from your browser and open the home-screen icon. Some phones use a standalone window with a status bar. The installed game still needs an internet connection.
+
 **On a phone** turn sideways for more room. Drag the left stick to move and swipe on the scene with a second finger to look around. Tap **E** to interact, mount or dismount. Hold **Guard** to block. **Run** and **Duck** toggle on and off. On a guided horse trail, push up to gallop or resume, down to stop and sideways to steer.
 
 | Action | Controls |

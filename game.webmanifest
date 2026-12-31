@@ -1,0 +1,13 @@
+{
+  "name": "Gondeshwar Rakshak – The Curse of Sinnar",
+  "short_name": "Gondeshwar",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#0b0710",
+  "theme_color": "#0b0710",
+  "icons": [
+    {"src": "assets/crest-192.png", "type": "image/png", "sizes": "192x192"},
+    {"src": "assets/crest-512.png", "type": "image/png", "sizes": "512x512"}
+  ]
+}
