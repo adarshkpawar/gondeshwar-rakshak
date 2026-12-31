@@ -753,5 +753,75 @@
   "a",
   "तुमचा आशीर्वाद कायम राहू द्या.",
   "May your blessing remain with us."
+ ],
+ "inspect0": [
+  "a",
+  "आजोबांची लाकडी सरावाची गदा. मूठ वर्षानुवर्षांच्या पकडीने गुळगुळीत झाली आहे.",
+  "Aajoba's wooden practice mace, its grip worn smooth by years."
+ ],
+ "inspect1": [
+  "a",
+  "त्यांचं तालमीचं वस्त्र. घडीत चंदनाचा वास अजून आहे.",
+  "His akhada cloth. The fold still smells of sandalwood."
+ ],
+ "inspect2": [
+  "a",
+  "भुयाराच्या गुप्त मार्गाची मोहर. आजोबांनी शेवटच्या क्षणी मार्ग बंद केला.",
+  "The seal of the emergency passage. He closed it with his last strength."
+ ],
+ "inspect3": [
+  "a",
+  "घंटा आहेत, पण नाद येत नाही.",
+  "The bells hang, but give no sound."
+ ],
+ "inspect4": [
+  "a",
+  "सुवर्ण कलश नाही. तो अखंड उचलून वाड्यात नेला गेला.",
+  "The golden kalash is gone — taken whole to the wada."
+ ],
+ "inspect5": [
+  "a",
+  "चारही देवळांवरचे मुकुट नाहीत: गणेश, सूर्य, पार्वती, विष्णू. एकूण पाच वस्तू हरवल्या.",
+  "All four shrine crowns are missing: Ganesh, Surya, Parvati, Vishnu. Five objects in all."
+ ],
+ "villager0": [
+  "v",
+  "वेशीबाहेर जायला निघालो, आणि पुन्हा त्याच वेशीत आलो. तीनदा!",
+  "I set out past the gate and walked back in through it. Three times!"
+ ],
+ "villager1": [
+  "v",
+  "दुपारीही दिवे लावावे लागतात आता. सूर्य असून नसल्यासारखा.",
+  "We light lamps at noon now. The sun is there and not there."
+ ],
+ "villager2": [
+  "v",
+  "तुझे आजोबा रोज मंदिराची पायरी झाडायचे. कोणी सांगितलं नव्हतं.",
+  "Your Aajoba swept the temple step every day. Nobody asked him to."
+ ],
+ "villager3": [
+  "v",
+  "रानाकडे जाऊ नकोस रे बाळा. तिथे सावल्या बोलतात.",
+  "Stay away from the wood, child. The shadows talk there."
+ ],
+ "villager4": [
+  "v",
+  "बारवेचं पाणी अजून गोड आहे. तेवढंच काय ते बरं.",
+  "The stepwell water is still sweet. That much is good."
+ ],
+ "villager5": [
+  "v",
+  "पूर्व बुरुजावरून सगळं सिन्नर दिसतं. हात-पाय मजबूत असतील तर चढ.",
+  "You can see all of Sinnar from the eastern tower, if your arms are strong."
+ ],
+ "villager6": [
+  "v",
+  "ज्या तळावर काळा धूर दिसतो, तिथे त्याचे सैनिक असतात.",
+  "Where you see black smoke, his soldiers wait."
+ ],
+ "villager7": [
+  "v",
+  "विश्रांतीचे दीप पुन्हा लावलेस, तर वाटा आठवणीत राहतील.",
+  "Relight the resting lamps and the roads will stay with you."
  ]
 }

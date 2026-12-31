@@ -1,0 +1,55 @@
+name: Sarvam story voices
+on:
+  workflow_dispatch:
+    inputs:
+      recording:
+        description: 'Uses Sarvam credits. Preview records the opening in three languages.'
+        type: choice
+        required: true
+        default: Preview
+        options:
+          - Preview
+          - Marathi
+          - Hindi
+          - English
+          - All
+permissions:
+  contents: read
+concurrency:
+  group: sarvam-story
+  cancel-in-progress: false
+jobs:
+  record:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Record story audio
+        env:
+          SARVAM_API_KEY: ${{ secrets.SARVAM_API_KEY }}
+          RECORDING: ${{ inputs.recording }}
+        run: |
+          if [ -z "$SARVAM_API_KEY" ]; then
+            echo "::error::Add the SARVAM_API_KEY repository secret under Settings, Secrets and variables, Actions."
+            exit 1
+          fi
+          case "$RECORDING" in
+            Preview) set -- --preview ;;
+            Marathi) set -- --languages mr ;;
+            Hindi)   set -- --languages hi ;;
+            English) set -- --languages en ;;
+            All)     set -- ;;
+            *) exit 1 ;;
+          esac
+          python3 tools/sarvam.py --generate "$@"
+      - name: Keep completed audio even if the provider interrupted the batch
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Story-voices-${{ inputs.recording }}
+          path: .voice-cache/*.mp3
+          if-no-files-found: warn
+          retention-days: 14

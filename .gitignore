@@ -2,3 +2,9 @@ node_modules/
 
 __pycache__/
 classic.html
+
+.voice-cache/
+game/sarvam.js
+Story recordings.zip
+.env
+.env.*
