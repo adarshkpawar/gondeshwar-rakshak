@@ -1,0 +1,81 @@
+/* Render the title over the live darshan camera. Keep the centre-right open. */
+:root{--sand:#efc98b;--edge:#cda67159;--serif:"Noto Serif Devanagari",Georgia,serif}
+#menu{background:linear-gradient(90deg,#060911fb,#0a101ae0 24%,#0b121b90 41%,#0a101b00 68%),linear-gradient(0deg,#050610b8,transparent 30%,transparent 80%,#08060a63);gap:0;padding:5vh 7vw;align-items:flex-start;isolation:isolate}
+#menu header{width:auto;max-width:100%;display:flex;flex-direction:column;align-items:flex-start;margin-bottom:clamp(20px,5vh,72px)}
+#menu h1{font-family:var(--serif);font-size:clamp(44px,min(6.4vw,10vh),98px);color:#fce2ae;line-height:1.28;text-shadow:0 4px 18px #000b;font-weight:600}
+#menu h2{font-family:var(--serif);font-size:clamp(17px,2.15vw,30px);line-height:1.35;color:var(--sand);margin:4px 0 0}
+:lang(en) #menu h1{font-size:clamp(31px,min(4.55vw,8vh),80px);font-weight:400;letter-spacing:-.04em}
+:lang(en) #menu h2{font:500 clamp(12px,1vw,17px)/1.5 system-ui,sans-serif;letter-spacing:.34em;text-transform:uppercase}
+.crest{display:flex;align-items:center;width:100%;gap:12px;color:var(--sand);margin-bottom:12px}
+.crest svg{height:clamp(30px,5vh,58px)}
+.crest::after,.crest::before{content:"";height:1px;background:linear-gradient(90deg,var(--edge),transparent);flex:1}
+.crest::before{display:none}
+#menu .journey,#menu .tools{width:min(355px,100%);display:flex;flex-direction:column}
+#menu .journey{gap:6px}
+#menu button,.panel button{border-radius:1px;background:#14151bc4;border:1px solid var(--edge);color:#ffebca;transition:background-color .18s,border-color .18s,filter .18s;min-height:44px;padding:10px 18px;font-size:16px}
+:lang(en) #menu .journey button{font:400 19px/1.3 var(--serif);letter-spacing:.02em}
+#menu .journey button.main,#pause #resume,#dead #retry{background:linear-gradient(95deg,#f7d698,#d6a45a);box-shadow:inset 0 0 0 2px #24120326;color:#291a0a;border:1px solid #fde1ac;font-weight:bold}
+#menu .journey button::after{content:"";width:6px;height:6px;border-top:1px solid currentColor;border-right:1px solid currentColor;float:right;transform:translateY(9px) rotate(45deg);opacity:.8}
+#menu .tools{flex-direction:row;justify-content:space-between;align-items:center;gap:0;margin-top:clamp(15px,4vh,55px);border-top:1px solid var(--edge)}
+#menu .tools button{padding:12px 3px;border:0;background:transparent;color:var(--sand);font-size:14px;text-shadow:0 1px 5px #000}
+#menu .tools button:hover{color:white}
+#menu button:hover,.panel button:hover,dialog button:hover:not(:disabled){border-color:var(--sand);filter:brightness(1.15)}
+:focus-visible{outline:2px solid #fff4c5;outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.panel{overflow:auto;justify-content:safe center;background:#060a12d9}
+.panel h2,dialog h2{font:500 clamp(25px,3vw,40px)/1.3 var(--serif);color:#ffde9f}
+#pauseMission{color:var(--sand);margin-bottom:8px;font:normal 17px/1.3 var(--serif)}
+#pause{gap:8px}
+#pause button{font-size:16px}
+dialog{color-scheme:dark;max-height:92vh;max-height:92dvh;width:min(94vw,520px);overflow:auto;overscroll-behavior:contain;background:linear-gradient(140deg,#28221f,#14161e 50%,#100e11);color:#fff1d9;padding:clamp(16px,3.2vw,32px);border-radius:2px;border:1px solid #cfa468ad;box-shadow:0 24px 80px #000a}
+dialog::backdrop{background:#030610bb}
+dialog h2{font-size:28px;margin-bottom:15px}
+dialog label{display:flex;align-items:center;gap:12px;padding:9px 0;min-height:48px;font-size:15px;cursor:pointer;border-bottom:1px solid #cda67129}
+dialog label span{flex:1}
+dialog p{font-size:15px;line-height:1.6;margin:12px 0;color:#ecddc8}
+dialog form{display:flex;gap:12px;justify-content:flex-end;margin-top:22px}
+dialog button{background:var(--sand);color:#251802;border:1px solid var(--sand);font-weight:600;border-radius:2px;margin:0;min-width:min(124px,37vw);min-height:43px}
+dialog button.back,dialog select{color:#ffe2ae;background:#13151c;border:1px solid var(--edge)}
+dialog select{padding:7px;border-radius:3px}
+dialog #chapter{width:100%;padding:12px;font-size:16px;white-space:nowrap;text-overflow:ellipsis}
+dialog input{accent-color:#f7c97b;cursor:pointer}
+dialog input[type=checkbox]{width:21px;height:21px}
+dialog input[type=range]{width:32%;height:26px}
+dialog output{width:42px;text-align:right;font-size:14px;font-variant-numeric:tabular-nums;color:#facd87}
+@media(max-aspect-ratio:1/1){
+  #menu{background:linear-gradient(0deg,#070a12 0,#060910f0 32%,#070b14bb 46%,#06091155 64%,#070a1200 95%);align-items:center;justify-content:flex-start;padding:20px 5vw max(env(safe-area-inset-bottom),14px)}
+  #menu header{align-items:center;margin-bottom:20px}
+  .crest{margin-bottom:6px}
+  .crest::before{display:block;transform:rotate(180deg)}
+  #menu .journey button::after{display:none}
+  :lang(en) #menu h1{font-size:clamp(27px,8vw,48px)}
+  #menu .tools{margin-top:14px}
+  #menu h2{text-shadow:0 1px 7px #09090e}
+}
+@media(max-height:510px){
+  #menu{padding-block:12px}
+  #menu header{margin-bottom:12px}
+  #menu .crest{display:none}
+  #menu h1,:lang(en) #menu h1{font-size:32px}
+  #menu .journey button,:lang(en) #menu .journey button,.panel button{min-height:38px;font-size:16px;padding-block:6px}
+  #menu .tools{margin-top:10px}
+  #menu .tools button{padding:7px 3px;min-height:35px}
+  #menu .journey{gap:4px}
+}
+@media(max-height:365px) and (orientation:landscape){
+  #menu .journey{width:min(430px,84vw);display:grid;grid-template-columns:repeat(2,1fr)}
+  #menu .journey button.main{grid-column:1/-1}
+  #menu .journey button::after{display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+  #menu header,#menu nav,#menu .tools{animation:enterSinnar 1.3s ease both}
+  #menu nav{animation-delay:.16s}
+  #menu .tools{animation-delay:.27s}
+  @keyframes enterSinnar{from{opacity:0;transform:translateY(10px)}}
+}
+@media(max-height:645px){
+  dialog{padding:16px}
+  dialog label{min-height:42px;padding:6px 0}
+  dialog form{margin-top:14px}
+  dialog h2{margin-bottom:8px}
+}

@@ -1,0 +1,757 @@
+{
+ "open": [
+  "n",
+  "सिन्नरच्या बारा वेशी. आणि त्या वेशींच्या आत, अनेक पिढ्यांनी जपलेलं एक गाव. त्या रात्री मात्र गावाचा इतिहास बदलला.",
+  "Twelve gates of Sinnar. Within them, a village cherished by generations. That night, its history changed."
+ ],
+ "bells": [
+  "v",
+  "अरे, घंटा का थांबल्या? आकाशाकडे पाहा!",
+  "Why have the bells stopped? Look at the sky!"
+ ],
+ "waited": [
+  "t",
+  "इतकी वर्षं वाट पाहिली. आता या गावातून माझ्या इच्छेशिवाय पाऊलही बाहेर पडणार नाही.",
+  "I have waited long enough. No one leaves this village without my will."
+ ],
+ "anger": [
+  "j",
+  "तुझा राग गावावर काढू नकोस. तू जे नेतोयस ते पुन्हा परत कर.",
+  "Do not turn your anger against this village. Return what you have taken."
+ ],
+ "family": [
+  "t",
+  "पुन्हा तेच घराणं. पुन्हा तोच विरोध.",
+  "The same family. The same defiance."
+ ],
+ "guardian": [
+  "j",
+  "जोपर्यंत एकही रक्षक उभा आहे, तोपर्यंत सिन्नर तुझं होणार नाही.",
+  "As long as one guardian stands, Sinnar will never be yours."
+ ],
+ "message": [
+  "j",
+  "आदर्शला सांग... घरी ये. पण त्याला एकट्याने वाड्यावर जाऊ देऊ नकोस.",
+  "Tell Adarsh... come home. But do not let him go to the wada alone."
+ ],
+ "nodawn": [
+  "n",
+  "त्या रात्रीनंतर पहाट आलीच नाही.",
+  "After that night, dawn never truly came."
+ ],
+ "home1": [
+  "a",
+  "आजी! मी आलोय. आजोबा कुठे आहेत?",
+  "Aaji! I'm home. Where is Aajoba?"
+ ],
+ "home2": [
+  "g",
+  "बाळा... आधी बस. तुला सांगायचं होतं, पण शब्दच सापडत नव्हते.",
+  "Child... sit first. I wanted to tell you, but I could not find the words."
+ ],
+ "home3": [
+  "a",
+  "त्यांनी मला बोलावलं होतं ना?",
+  "He sent for me, didn't he?"
+ ],
+ "home4": [
+  "g",
+  "तमासुराशी लढताना ते गेले. कलश त्याने वाड्यात नेला. चार देवळांचे मुकुट गावात कुठेतरी लपवले.",
+  "He died fighting Tamasur. The kalash was taken to the wada. The four shrine crowns were hidden somewhere in the village."
+ ],
+ "home5": [
+  "a",
+  "मग मी आत्ताच त्या वाड्यावर जातो.",
+  "Then I am going to that wada now."
+ ],
+ "home6": [
+  "g",
+  "तुझे आजोबा परत आले नाहीत, म्हणून तुलाही गमवायचं नाही. रागाने युद्ध सुरू होतं; जिंकता येत नाही.",
+  "I lost your grandfather; I will not lose you too. Anger can start a battle. It cannot win one."
+ ],
+ "home7": [
+  "a",
+  "मला त्यांचं अपूर्ण काम पूर्ण करायचं आहे.",
+  "I have to finish what he began."
+ ],
+ "home8": [
+  "g",
+  "मग आधी काय घडलं ते समजून घे.",
+  "Then first understand what happened."
+ ],
+ "vis1": [
+  "j",
+  "आदर्श... हातातली गदा पुरेशी नाही. दूरच्या विष्णू डोंगरावर जा. तिथे तुला योग्य दिशा मिळेल.",
+  "Adarsh... a mace alone is not enough. Go to the distant Vishnu hill. There, you will find your path."
+ ],
+ "vis2": [
+  "a",
+  "आजोबा? तुम्ही... मला ऐकू शकता?",
+  "Aajoba? Can you... hear me?"
+ ],
+ "vis3": [
+  "j",
+  "मी तुझ्यासाठी लढू शकत नाही. पण तुझं कर्तव्य तू निवडू शकतोस.",
+  "I cannot fight for you. But you can choose your duty."
+ ],
+ "gk1": [
+  "k",
+  "घोडा घे. पुढची वाट जपून जा; डोंगरावर पायवाट संपते.",
+  "Take the horse. Be careful ahead; the trail ends at the mountain."
+ ],
+ "gk2": [
+  "a",
+  "आधी तुमची गाडी बाजूला काढू. मग मी निघतो.",
+  "Let's move your cart first. Then I'll leave."
+ ],
+ "why": [
+  "V",
+  "आदर्श, शक्ती कशासाठी हवी आहे?",
+  "Adarsh, why do you seek power?"
+ ],
+ "stop": [
+  "a",
+  "माझ्या आजोबांचा अंत करणाऱ्याला थांबवण्यासाठी... आणि सिन्नरला मुक्त करण्यासाठी.",
+  "To stop the one who ended my grandfather's life... and free Sinnar."
+ ],
+ "two": [
+  "V",
+  "दोन्ही संकल्पांत फरक आहे. काळ तुला तो शिकवेल.",
+  "There is a difference between those two intentions. Time will teach you."
+ ],
+ "gada1": [
+  "V",
+  "ही कामोदांश गदा. कौमोदकीच्या तेजाचा हा अंश. आज ती सामान्य गदेप्रमाणेच काम करेल.",
+  "This is Kamodansh Gada, a fragment of Kaumodaki’s radiance. Today it will act as an ordinary mace."
+ ],
+ "gada2": [
+  "V",
+  "ज्या दिवशी तू तमासुरासमोर उभा राहशील, त्या दिवशी तिच्यातलं दिव्य सामर्थ्य जागं होईल. पण ते पेलण्याची शक्ती तुलाच घडवावी लागेल.",
+  "When you stand before Tamasur, its divine power will awaken. But you must build the strength to bear it."
+ ],
+ "bless": [
+  "a",
+  "तुमचा आशीर्वाद असू द्या.",
+  "May your blessing remain with me."
+ ],
+ "who": [
+  "a",
+  "हे कोण आहेत? माझ्या मागे का लागलेत?",
+  "Who are they? Why are they following me?"
+ ],
+ "getup": [
+  "a",
+  "उठ... पुन्हा उठ.",
+  "Get up... get up again."
+ ],
+ "where": [
+  "a",
+  "अरे! तू कुठून आलास? थांब, थांब...",
+  "Hey! Where did you come from? Wait, wait..."
+ ],
+ "saved": [
+  "a",
+  "माझा जीव वाचवलास तू. गावात येणार?",
+  "You saved my life. Coming to the village?"
+ ],
+ "chirp": [
+  "c",
+  "[कुतूहलाने किलबिल; फळाकडे हात पुढे करतो]",
+  "[soft curious chirp; reaches toward fruit]"
+ ],
+ "fruit": [
+  "a",
+  "आधी खायला काहीतरी देतो. चल.",
+  "I'll find you something to eat first. Come on."
+ ],
+ "ak1": [
+  "g",
+  "शस्त्र मिळालं ते चांगलं. पण शरीर आणि मन तयार नसेल तर शस्त्र काय करणार?",
+  "You found a weapon. But what can it do if your body and mind are unprepared?"
+ ],
+ "ak2": [
+  "a",
+  "मला लढायला शिकायचं आहे.",
+  "I need to learn to fight."
+ ],
+ "ak3": [
+  "u",
+  "गदा उचलणं आणि गदा चालवणं यात फरक आहे. आधी पाय जमिनीवर घट्ट रोव.",
+  "Lifting a mace and wielding one are different things. First, plant your feet."
+ ],
+ "ak4": [
+  "u",
+  "प्रत्येक वाराला उत्तर वारानेच द्यायचं नसतं. काही वेळा एक पाऊल बाजूला झालेलं पुरतं.",
+  "Not every blow needs a blow in return. Sometimes one step aside is enough."
+ ],
+ "ak5": [
+  "u",
+  "आज चांगलं झालं. पण तुझ्या विरोधातला माणूस थकणार नाही, असं समजून लढ.",
+  "Good work today. Fight as though the enemy will not tire before you do."
+ ],
+ "ak6": [
+  "a",
+  "आजोबा इथे सराव करायचे?",
+  "Did Aajoba train here?"
+ ],
+ "ak7": [
+  "u",
+  "हो. आणि त्यांनी एक नकाशा माझ्याकडे ठेवला होता. आता तो तुला हवा आहे.",
+  "Yes. And he left a map with me. You need it now."
+ ],
+ "aside0": [
+  "n",
+  "बाहेर टाकलेलं पाऊल पुन्हा आतच पडलं. जमिनीवरच्या पावलांच्या खुणा स्वतःभोवती फिरत आहेत. कोणीही गावाबाहेर जाऊ शकत नाही.",
+  "The step outward lands inside again. The tracks loop back on themselves. No one can leave."
+ ],
+ "aside1": [
+  "p",
+  "सगळी टपरी कोसळली, दादा... तेवढ्या टोपल्या बाजूला ठेवायला हात द्या.",
+  "My stall has collapsed... help me move these baskets aside."
+ ],
+ "aside2": [
+  "p",
+  "देव भलं करो. तुम्ही देशमुखांचे नातू ना? आजी वाट बघत असतील.",
+  "Bless you. You are the grandson, are you not? Your Aaji will be waiting."
+ ],
+ "aside3": [
+  "a",
+  "(पाट अजून तिथेच आहे... लोड त्यांच्या पाठीच्या आकारातच दबलेला. मी उशिरा आलो.)",
+  "(The low seat is still here... the bolster still holds his shape. I came too late.)"
+ ],
+ "aside4": [
+  "a",
+  "पायवाट इथेच संपते. आता हातांनीच वर जायचं.",
+  "The trail ends here. From now on I climb."
+ ],
+ "aside5": [
+  "n",
+  "हे पवित्र स्थान आहे. शस्त्र बाजूला. इथे तीन साध्या गोष्टी: मदत, सेवा आणि संयम. कसलीही घाई नाही.",
+  "A sacred place: weapons away. Three quiet trials — help, service and patience. There is no hurry."
+ ],
+ "aside6": [
+  "p",
+  "तुम्ही नसता तर रात्र इथेच गेली असती. देव तुमचं रक्षण करो.",
+  "Without you I would have spent the night here. May you be protected."
+ ],
+ "aside7": [
+  "p",
+  "पाणी तहानलेल्याला, आणि तेल दिव्याला. आता दीप लागला.",
+  "Water for the thirsty, and the lamp is lit."
+ ],
+ "aside8": [
+  "n",
+  "अचानक घोडा बिथरला आणि मागे फिरून सुरक्षित वाटेकडे पळाला.",
+  "The horse startles and bolts back to the safe trail."
+ ],
+ "aside9": [
+  "n",
+  "पुढची वाट अडली आहे. एक छाया उभी राहते.",
+  "The way out is blocked. A shadow rises."
+ ],
+ "aside10": [
+  "n",
+  "वनराक्षस — शापाने बिघडलेला जंगलाचा रक्षक.",
+  "Vanrakshasa — a forest guardian twisted by the curse."
+ ],
+ "aside11": [
+  "u",
+  "तालमीत आलास की आधी मारुतीरायाला वंदन. बळ त्याचं, पण नम्रताही त्याचीच.",
+  "In the akhada, first bow to Maruti — his is the strength, and his the humility."
+ ],
+ "aside12": [
+  "n",
+  "पर्वत उचलणारं बळ, आणि तरीही सेवकाची नम्रता. आदर्शच्या मनातला सूड क्षणभर शांत होतो.",
+  "Strength that lifts mountains, yet the humility of one who serves. For a moment Adarsh’s anger grows still."
+ ],
+ "aside13": [
+  "u",
+  "पहिलं: पायाची बैठक. खुणांवर क्रमाने जा.",
+  "First, footwork. Step on the marks in order."
+ ],
+ "aside14": [
+  "u",
+  "दुसरं: दम. वाळूची गोणी घेऊन फळीवरून पलीकडे जा. तोल ढळला तर उलट बाजूला (A / D) झुक.",
+  "Second, endurance. Carry the sandbag along the plank; counter the sway with A / D."
+ ],
+ "aside15": [
+  "u",
+  "तिसरं: मुद्गल. ताल ऐक, आणि वर्तुळ आत येईल त्या क्षणी E दाब.",
+  "Third, the mudgar. Press E as the ring closes."
+ ],
+ "aside16": [
+  "u",
+  "आता अडव (Q). वार अंगावर येण्याच्या अगदी क्षणी अडवलास तर समोरच्याचा तोल जातो.",
+  "Now guard (Q). Guard at the last instant and you break the attacker’s balance."
+ ],
+ "aside17": [
+  "u",
+  "आता खरी लढत. हलके वार, जड वार, बचाव — सगळं वापर.",
+  "Now the real bout. Use everything: light, heavy, guard."
+ ],
+ "s5_0": [
+  "l",
+  "त्या घरात रक्षकांची जुनी वही आहे. पण सावल्या दाराजवळ बसल्या आहेत.",
+  "The guardians' old ledger is inside that house. But shadows watch the door."
+ ],
+ "s5_1": [
+  "a",
+  "माझ्यासाठी वाट नाही. पण तुझ्यासाठी आहे का, मित्रा?",
+  "No way in for me. What about you, friend?"
+ ],
+ "s5_2": [
+  "a",
+  "बघ, अशी खूण असलेली वही. घेऊन परत ये. नाद करू नकोस.",
+  "Look, a ledger with this mark. Bring it back. Keep quiet."
+ ],
+ "s5_3": [
+  "c",
+  "चिवचिव",
+  "Chirp"
+ ],
+ "s5_4": [
+  "a",
+  "वाह! आजची अर्धी लढाई तू जिंकलीस.",
+  "Excellent! You've won half the battle today."
+ ],
+ "s5_5": [
+  "l",
+  "हीच नोंद! चार दिशांना चार मुकुट, प्रत्येकाला तीन वेशी जोडलेल्या.",
+  "This is it! Four crowns in four directions, each linked to three gates."
+ ],
+ "s6_0": [
+  "p",
+  "कालपासून ही वाट बंद होती. पण जमिनीखाली काहीतरी आवाज येतोय.",
+  "The path has been blocked since yesterday. Something sounds beneath the ground."
+ ],
+ "s6_1": [
+  "a",
+  "वहीतल्या तीन खुणा इथेही आहेत. म्हणजे हा बाजारच पहिला संकेत.",
+  "The three signs in the ledger are here too. The market is the first lead."
+ ],
+ "s6_2": [
+  "t",
+  "एक मुकुट सापडला म्हणून अंधार संपत नाही.",
+  "Finding one crown does not end the darkness."
+ ],
+ "s6_3": [
+  "a",
+  "मग बाकीचेही शोधतो.",
+  "Then I'll find the rest."
+ ],
+ "s6_4": [
+  "g",
+  "त्या तीन वेशींकडे दिवे पुन्हा लागलेत. तुझं काम लोकांना दिसतंय.",
+  "Lamps are lit at those three gates again. People can see what you've done."
+ ],
+ "s7_0": [
+  "v",
+  "घाटाजवळचा मार्ग अडला आहे. त्या बाजूला अजून लोक आहेत.",
+  "The passage near the steps is blocked. There are still people on the far side."
+ ],
+ "s7_1": [
+  "a",
+  "मी पाण्यातून जातो. चिकू, तू वरच्या वाटेने चल.",
+  "I'll go through the water. Chiku, take the upper path."
+ ],
+ "s7_2": [
+  "a",
+  "आधी सगळ्यांना सुरक्षित करू. मुकुट नंतर.",
+  "Get everyone to safety first. The crowns can wait."
+ ],
+ "s7_3": [
+  "b",
+  "जो दुसऱ्याच्या रक्षणासाठी स्वतःचा मार्ग बदलतो, तोच शक्तीचा अधिकारी.",
+  "One who changes his own path to protect another is worthy of strength."
+ ],
+ "s7_4": [
+  "b",
+  "हे धनुष्य स्वीकार. दूर असलेलं संकट ओळख, आणि नेम साधताना संयम राख.",
+  "Accept this bow. Recognize danger at a distance, and be patient when you aim."
+ ],
+ "s7_5": [
+  "a",
+  "मी त्याचा योग्य वापर करीन.",
+  "I will use it wisely."
+ ],
+ "s8_0": [
+  "l",
+  "जुना पहारेबुरूज सूर्याच्या दिशेने बांधला होता, असं वहीत आहे.",
+  "The ledger says the old watchtower faced the sun."
+ ],
+ "s8_1": [
+  "a",
+  "इथे उजेडाचा मार्ग बदलला की पुढची खूण दिसतेय.",
+  "Changing the path of light reveals the next mark."
+ ],
+ "s8_2": [
+  "a",
+  "चिकू, ती कडी धरून ठेव!",
+  "Chiku, hold that lever!"
+ ],
+ "s8_3": [
+  "t",
+  "प्रकाशाने काही सत्यं दिसतात. बाकीची मीच पुसून टाकली आहेत.",
+  "Light reveals some truths. I erased the others."
+ ],
+ "s8_4": [
+  "l",
+  "हा ताम्रपट बघ. ताम्रवीर नावाच्या रक्षकाने एकेकाळी या वेशी जपल्या होत्या.",
+  "Look at this copper plate. A guardian named Tamraveer once protected these gates."
+ ],
+ "s8_5": [
+  "a",
+  "ताम्रवीर... आजोबांच्या नोंदीतही हेच नाव होतं.",
+  "Tamraveer... the same name was in Aajoba's notes."
+ ],
+ "s9_0": [
+  "m",
+  "माझं मूल त्या वाटेने गेलं. पण मी कितीही चालले तरी इथेच परत येते.",
+  "My child went down that trail. But no matter how far I walk, I come back here."
+ ],
+ "s9_1": [
+  "a",
+  "घाबरू नका. तुम्ही इथे थांबा. आम्ही शोधतो.",
+  "Don't be afraid. Stay here. We'll find the child."
+ ],
+ "s9_2": [
+  "a",
+  "चिकू, वरून बघ. जमिनीवरची वाट आपल्याला फसवतेय.",
+  "Chiku, look from above. The path on the ground is deceiving us."
+ ],
+ "s9_3": [
+  "y",
+  "दादा, आपण घरी जाऊ शकतो ना?",
+  "Brother, can we go home?"
+ ],
+ "s9_4": [
+  "a",
+  "हो. आता माझा हात सोडू नकोस.",
+  "Yes. Don't let go of my hand."
+ ],
+ "s9_5": [
+  "D",
+  "रक्षण म्हणजे केवळ युद्ध नाही. दुसऱ्याला सुरक्षित घरी नेणं हेसुद्धा शौर्य आहे.",
+  "Protection is not only battle. Bringing another safely home is courage too."
+ ],
+ "s10_0": [
+  "f",
+  "आदर्श... इकडे ये. मी वाट पाहतोय.",
+  "Adarsh... come here. I am waiting."
+ ],
+ "s10_1": [
+  "a",
+  "आजोबांचा आवाज आहे. पण त्यांच्या मोहरीची खूण इथे नाही. ही फसवणूक आहे.",
+  "It sounds like Aajoba. But his seal is missing. This is a trick."
+ ],
+ "s10_2": [
+  "t",
+  "तुझ्या मनातला राग मला दिसतोय, रक्षका.",
+  "I can see the anger in your mind, guardian."
+ ],
+ "s10_3": [
+  "a",
+  "माझ्या लोकांना पुन्हा त्रास देऊ नकोस.",
+  "Do not harm my people again."
+ ],
+ "s10_4": [
+  "g",
+  "किती माणसं परत आलीत आज! आता गावाला पुन्हा आवाज मिळतोय.",
+  "So many people returned today! The village is finding its voice again."
+ ],
+ "s11_0": [
+  "a",
+  "इथं सगळं पाण्याखाली आहे. आधी पाण्याची पातळी बदलावी लागेल.",
+  "Everything is underwater. We need to change the water level first."
+ ],
+ "s11_1": [
+  "a",
+  "चिकू, तुझी वाट वर आहे. माझी खाली.",
+  "Chiku, your path is above. Mine is below."
+ ],
+ "s11_2": [
+  "l",
+  "चारही मुकुट परत आले. पण बाहेरची सीमा अजून सुटलेली नाही. कलशाशिवाय ते होणार नाही.",
+  "All four crowns are back. But the outer boundary remains. It cannot break without the kalash."
+ ],
+ "s11_3": [
+  "l",
+  "ताम्रवीरला त्याच्याच वाड्यात बंद केलं होतं. हा पुरावा आहे.",
+  "Tamraveer was imprisoned in his own wada. Here is the proof."
+ ],
+ "s11_4": [
+  "a",
+  "म्हणजे तमासुर... तोच ताम्रवीर?",
+  "So Tamasur... is Tamraveer?"
+ ],
+ "s11_5": [
+  "l",
+  "बहुधा. अजून एक नोंद हवी. आजोबांचा शेवटचा संदेश.",
+  "Most likely. We need one more record: Aajoba's final message."
+ ],
+ "s12_0": [
+  "r",
+  "आपण हरलो तर हे गाव उरणार नाही. मी काहीही करीन.",
+  "If we lose, this village will not survive. I will do anything."
+ ],
+ "s12_1": [
+  "j",
+  "गाव वाचवायचं आहे, गावावर राज्य करायचं नाही.",
+  "We are here to save the village, not rule it."
+ ],
+ "s12_2": [
+  "r",
+  "माझं ऐकलंत तरच तुम्ही सुरक्षित राहाल.",
+  "You will be safe only if you obey me."
+ ],
+ "s12_3": [
+  "a",
+  "आजी, तोही एकेकाळी गावासाठी लढला होता. मग असा कसा झाला?",
+  "Aaji, he once fought for this village too. How did he become this?"
+ ],
+ "s12_4": [
+  "g",
+  "भीती माणसाला चुकीचे निर्णय घ्यायला लावते. पण त्या निर्णयांची जबाबदारी त्याचीच असते.",
+  "Fear can drive a person to terrible choices. But the choices are still theirs."
+ ],
+ "s12_5": [
+  "j",
+  "आम्ही सत्य जपलं; काही गोष्टी लपवल्याही. तू मात्र गावाला मुक्त कर. त्याच्या द्वेषासारखा स्वतःचा द्वेष होऊ देऊ नकोस.",
+  "We preserved the truth, and hid parts of it. You must free the village. Do not let his hatred become your own."
+ ],
+ "s12_6": [
+  "a",
+  "मी सिन्नरसाठी लढेन. फक्त बदला घेण्यासाठी नाही.",
+  "I will fight for Sinnar. Not merely for revenge."
+ ],
+ "s13_0": [
+  "t",
+  "चार मुकुट परत आणलेस. आता तुला वाटतं तू रक्षक झालास?",
+  "You returned four crowns. Now you think you are a guardian?"
+ ],
+ "s13_1": [
+  "a",
+  "दरवाजा उघड. ही लढाई गावाशी नाही, माझ्याशी आहे.",
+  "Open the gate. This fight is with me, not the village."
+ ],
+ "s13_2": [
+  "t",
+  "या वाड्याची सीमा तुझ्या गदेने तुटणार नाही. परत जा.",
+  "Your mace will not break this wada's boundary. Go back."
+ ],
+ "s13_3": [
+  "a",
+  "ही मोहर... आजोबांच्या नकाशावर होती.",
+  "This seal... it was on Aajoba's map."
+ ],
+ "s13_4": [
+  "a",
+  "आपण इथे परत येऊ. दुसऱ्या वाटेने.",
+  "We will return. By another path."
+ ],
+ "s14_0": [
+  "a",
+  "तीन मोहरं... चार मुकुट... आणि आजोबांनी काढलेली ही गोल खूण.",
+  "Three seals... four crowns... and this circular mark Aajoba drew."
+ ],
+ "s14_1": [
+  "a",
+  "ही सजावट नाही. ही तर गुप्त यंत्रणा आहे!",
+  "This is not decoration. It's a hidden mechanism!"
+ ],
+ "s14_2": [
+  "j",
+  "हा मार्ग पूर्वी गावाचं संरक्षण करण्यासाठी होता. संकटात रक्षक वाड्यापर्यंत ये-जा करत.",
+  "This passage was built to defend the village. Guardians traveled to the wada in times of danger."
+ ],
+ "s14_3": [
+  "j",
+  "मी त्याची मोहर बंद केली. तमासुराला उलट्या बाजूने मंदिरात येऊ द्यायचं नव्हतं.",
+  "I sealed it so Tamasur could not reach the temple from the other side."
+ ],
+ "s14_4": [
+  "a",
+  "आता मला पुढे जायचं आहे.",
+  "Now I must go on."
+ ],
+ "s14_5": [
+  "j",
+  "मग जा. मी अभिमानाने पाहतोय, बाळा.",
+  "Go, then. I am proud of you, child."
+ ],
+ "s14_6": [
+  "a",
+  "यावेळी मी परत येईन. कलश घेऊन.",
+  "This time I will return. With the kalash."
+ ],
+ "s15_0": [
+  "a",
+  "आवाजावर भरोसा नको. आपल्या खुणा पाहू.",
+  "Don't trust the sound. Follow our markers."
+ ],
+ "s15_1": [
+  "a",
+  "चिकू, ती छोटी कडी पकड. मी या बाजूचं चाक फिरवतो.",
+  "Chiku, hold that small latch. I'll turn the wheel here."
+ ],
+ "s15_2": [
+  "a",
+  "तू वरून जा. मी पाण्यातली वाट मोकळी करतो.",
+  "Go above. I'll clear the water passage."
+ ],
+ "s15_3": [
+  "a",
+  "त्याला कुणी मुक्त केलं नव्हतं. त्याने स्वतःच कैद कमकुवत केली.",
+  "No one freed him. He weakened the prison himself."
+ ],
+ "s15_4": [
+  "a",
+  "इतकी वाट आलोय. आता परत फिरायचं नाही.",
+  "We've come this far. No turning back now."
+ ],
+ "s16_0": [
+  "a",
+  "एवढा मोठा वाडा... एकेकाळी इथून गावाचं रक्षण होत असेल.",
+  "Such a great wada... once the village must have been defended from here."
+ ],
+ "s16_1": [
+  "a",
+  "चिकू, वरच्या खोलीत काहीतरी चमकतंय. आपण वेगळ्या वाटेने जाऊ.",
+  "Chiku, something shines in the room above. We'll take separate paths."
+ ],
+ "s16_2": [
+  "t",
+  "तुझ्या घराण्याने मला इथे बंद केलं. आता तू स्वतः चालत आलास.",
+  "Your family imprisoned me here. Now you walk into my domain yourself."
+ ],
+ "s16_3": [
+  "a",
+  "मी त्यांची चूक किंवा बरोबर ठरवायला आलो नाही. मला माझं गाव परत हवंय.",
+  "I did not come to judge their past. I came to reclaim my village."
+ ],
+ "s17_0": [
+  "t",
+  "तुझ्या आजोबांनी मला थांबवायचा प्रयत्न केला. त्याचा शेवट पाहिलास.",
+  "Your grandfather tried to stop me. You saw how that ended."
+ ],
+ "s17_1": [
+  "a",
+  "त्यांनी सुरू केलेलं काम पूर्ण करायला आलोय.",
+  "I came to finish what he began."
+ ],
+ "s17_2": [
+  "t",
+  "मी सिन्नरसाठी रक्त सांडलं. लोकांनी मला विसरलं. माझ्याशिवाय ते सुरक्षित राहू शकत नाहीत.",
+  "I bled for Sinnar. They forgot me. They cannot be safe without me."
+ ],
+ "s17_3": [
+  "a",
+  "ज्या लोकांना तू वाचवलंस, त्यांनाच आज तू कैद केलं आहेस. हे रक्षण नाही.",
+  "You imprisoned the very people you once saved. That is not protection."
+ ],
+ "s17_4": [
+  "t",
+  "मग मला थांबवून दाखव!",
+  "Then prove you can stop me!"
+ ],
+ "s17_5": [
+  "a",
+  "भगवान विष्णूंचे शब्द... आता वेळ आली आहे.",
+  "Lord Vishnu's words... the time has come."
+ ],
+ "s17_6": [
+  "t",
+  "तुझ्यात त्यांचा हट्ट आहे.",
+  "You have their stubbornness."
+ ],
+ "s17_7": [
+  "a",
+  "आणि त्यांचा संकल्पही.",
+  "And their resolve."
+ ],
+ "s17_8": [
+  "t",
+  "कालबंधन मला कधीही सोडणार नाही!",
+  "Kaalbandhan will never let me go!"
+ ],
+ "s17_9": [
+  "a",
+  "मग आज तेच संपेल.",
+  "Then today it ends."
+ ],
+ "s17_10": [
+  "t",
+  "माझ्याशिवाय सिन्नरचं काय होईल?",
+  "What will become of Sinnar without me?"
+ ],
+ "s17_11": [
+  "a",
+  "सिन्नरला तुझ्या कैदेची गरज नाही. त्याला मोकळा श्वास हवा आहे.",
+  "Sinnar does not need your prison. It needs to breathe freely."
+ ],
+ "s17_12": [
+  "r",
+  "मी... रक्षक होतो. कधी विसरलो तेच कळलं नाही.",
+  "I... was a guardian. I never noticed when I forgot."
+ ],
+ "s17_13": [
+  "a",
+  "आता तुझाही शाप संपला.",
+  "Now your curse ends too."
+ ],
+ "s18_0": [
+  "g",
+  "बाळा... तू परत आलास.",
+  "Child... you came home."
+ ],
+ "s18_1": [
+  "a",
+  "आजोबांना दिलेलं वचन पाळलं, आजी.",
+  "I kept my promise to Aajoba, Aaji."
+ ],
+ "s18_2": [
+  "v",
+  "वेशी उघडल्या! बाहेरची वाट दिसतेय!",
+  "The gates are open! We can see the road beyond!"
+ ],
+ "s18_3": [
+  "a",
+  "आपण जिंकलो, मित्रा. तू नसतास तर मी जंगलातूनच परत आलो नसतो.",
+  "We won, my friend. Without you, I would never have returned from the forest."
+ ],
+ "s18_4": [
+  "c",
+  "चिवचिव",
+  "Chirp"
+ ],
+ "s18_5": [
+  "H",
+  "वत्सा, तू एकटा नव्हतास. या प्रवासात मी तुझ्यासोबत होतो.",
+  "Child, you were not alone. I was with you throughout this journey."
+ ],
+ "s18_6": [
+  "a",
+  "प्रभू... तुम्ही? माझ्यासोबत?",
+  "Lord... you were my companion?"
+ ],
+ "s18_7": [
+  "H",
+  "तुझ्याकडून हे कार्य पूर्ण करून घेण्यासाठी मी मार्ग दाखवला. पण प्रत्येक संकटाला सामोरं तू स्वतः गेलास.",
+  "I guided you so this task could be fulfilled through you. But you faced every trial yourself."
+ ],
+ "s18_8": [
+  "H",
+  "शस्त्राने योद्धा तयार होतो असं नाही. दुसऱ्यांच्या रक्षणासाठी सामर्थ्य वापरणारा खरा रक्षक असतो.",
+  "A weapon alone does not make a warrior. A true guardian uses strength to protect others."
+ ],
+ "s18_9": [
+  "H",
+  "आजपासून तू आहेस — गोंदेश्वर रक्षक.",
+  "From this day, you are Gondeshwar Rakshak."
+ ],
+ "s18_10": [
+  "a",
+  "तुमचा आशीर्वाद कायम राहू द्या.",
+  "May your blessing remain with us."
+ ]
+}

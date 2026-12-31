@@ -20,5 +20,5 @@ const out = await build({ entryPoints: ['src/game.js'], define: { __INSPECT__:St
   loader: { '.webp': 'dataurl', '.png': 'dataurl', '.jpg': 'dataurl', '.glb': 'binary', '.hdr':'binary', '.mp3':'binary' }, legalComments: 'inline' });
 const js = out.outputFiles[0].text.replace(/<\/script/g, '<\\/script');
 const html = readFileSync('src/template.html', 'utf8').replace('/*__GAME__*/', () => js);
-writeFileSync('index.html', html);
-console.log('index.html', (html.length / 1024).toFixed(0), 'KB');
+writeFileSync('classic.html', html);
+console.log('classic.html', (html.length / 1024).toFixed(0), 'KB');

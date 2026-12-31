@@ -1,4 +1,4 @@
-"""Run after INSPECT=1 npm run build with Python Playwright and Chromium installed.
+"""Run after INSPECT=1 npm run classic with Python Playwright and Chromium installed.
 
 Jump to objectives and use the debug combat shortcut, exercising the actual
 chapter transitions, input handlers, speech decoding, collision and pickups.
@@ -20,7 +20,7 @@ def play(page):
         return start.apply(this,args);
       };
     """)
-    bundle = Path(__file__).resolve().parents[1] / 'index.html'
+    bundle = Path(__file__).resolve().parents[1] / 'classic.html'
     page.route('**/*', lambda r: r.fulfill(path=bundle, content_type='text/html')
                if r.request.resource_type == 'document' else r.fulfill(status=204))
     page.goto('http://localhost/index.html', timeout=120000)

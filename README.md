@@ -1,70 +1,58 @@
-# 🛕 गोंदेश्वर रक्षक (Gondeshwar Rakshak)
+# गोंदेश्वर रक्षक · The Curse of Sinnar
 
-**[खेळ सुरू करा](https://adarshkpawar.github.io/gondeshwar-rakshak/)** · **[गोंदेश्वर मंदिर सफर](https://adarshkpawar.github.io/gondeshwar-rakshak/tour/)** · [मंदिराची मापे व संदर्भ](tour/README.md)
+[Play on GitHub Pages](https://adarshkpawar.github.io/gondeshwar-rakshak/) · [Visit the temple tour](https://adarshkpawar.github.io/gondeshwar-rakshak/tour/) · [Architecture and references](tour/README.md)
 
-The game and guided walk share the same temple model. The east gate uses the supplied photographs as a reference for its open circular roof, recessed stone panels and entrance steps. Its dimensions are estimates. The village, tunnel, climb and battles are fictional. The game includes an original Indian instrumental score and generated thunder, water and weapon effects. Dialogue uses synthesized Marathi voices.
+Tamasur has taken Gondeshwar’s kalash. Walk the roads of Sinnar with Adarsh, uncover the story of the fallen guardian, and restore four shrine crowns before bringing the intact kalash home.
 
-सिन्नर (नाशिक) येथील **गोंदेश्वर मंदिर** परिसरात घडणारा 3D अ‍ॅक्शन गेम. तमासुराच्या सावली सेनेने शिखरावरचा सुवर्ण कलश चार तुकड्यांत तोडला आहे. चार उपमंदिरांतून तुकडे परत आणा, तमासुराला हरवा आणि कलश पुन्हा शिखरावर बसवा. *(कथा पूर्णपणे काल्पनिक आहे.)*
+This is a playable historical fantasy. The shrine at Vishnu Hill, story, village roads and underground passages are fictional. The game uses an enlarged 5.3 × 5 m gabhara for player movement. The heritage tour keeps its own dimensions and recorded stops.
 
-कथेत प्रस्तावना-दृश्य, पाच अध्याय, प्रत्येक अध्यायात एक छोटे काम (दिवे, घंटा, बेलपत्रे, रांगोळी, नंदीच्या कानात इच्छा) आणि शेवटचे दृश्य व श्रेयनामावली आहे. दृश्ये “वगळा” करता येतात; 📖 बटणाने कथा पुन्हा वाचता येते. कथेची दृश्ये `src/story.js` आणि मराठी संवाद `src/dialogue.js` मध्ये आहेत. [कृत्रिम मराठी आवाज](assets/voice/ATTRIBUTION.md) खेळातच समाविष्ट आहेत.
+## Start playing
 
-सभामंडपातून चालत **गाभाऱ्यात** जाता येते: शिवलिंग, नाग, जलधारी, समया आणि घंटा आहेत; दर्शनाने प्रत्येक अध्यायात एकदा पूर्ण आरोग्य मिळते. गाभाऱ्यात शस्त्र वापरता येत नाही आणि शत्रू आत येत नाहीत. चारही उपमंदिरांत मूर्ती आहेत. परिसरात तलाव, प्रवेशद्वार, वाटा, झाडे आणि सिन्नरची घरे आहेत.
+A recent desktop browser with WebGL 2 and hardware acceleration is recommended. Choose English or Marathi from the title screen. Start a **New journey**, or use **Select mission** to try a particular chapter. Starting a selected mission replaces your campaign checkpoint. **Continue** restores the last stage. The game stores progress locally in the current browser. This campaign has a separate save from the previous version.
 
-## खेळा
-`index.html` ब्राउझरमध्ये उघडा. ही एकच स्वतंत्र फाईल आहे; इंटरनेट किंवा server लागत नाही.
+| Action | Controls |
+| --- | --- |
+| Move and look | WASD and mouse. Click the scene for mouse look. Hold Shift to run. |
+| Interact, climb or talk | E. Use Space to jump, C to crouch. |
+| Mount or dismount in the open world | H calls the horse, E mounts or dismounts. |
+| Guided horse trail | A and D steer, S stops, W resumes or gallops. Adarsh dismounts at the end. |
+| Battle | J or left click for a light strike, K or right click for heavy, Q to guard, tap Shift to evade, R to lock on, E to finish staggered enemies. |
+| Unlocked weapons | Z cycles weapons. 1 gada, 2 blade, 3 spear. Hold and release X for the bow. T activates the protective ward. |
+| Chiku | F commands, G shoulder, V control after the ledger. On a marked route press W to climb, E at the gap and item, S to return. |
+| Navigation | M map, B journal. A map marker points out a route. Travel there in person. |
+| Settings and scenes | Escape or P pauses. N mutes. Space advances a line. Skip advances the scene. |
 
-| क्रिया | Computer | Mobile |
-|---|---|---|
-| चालणे | WASD / बाण | joystick |
-| कॅमेरा | mouse | स्क्रीन ओढा |
-| वार (३ चा combo) | Click / J | ⚔️ |
-| गदा / तलवार / भाला | 1 / 2 / 3 किंवा E | शस्त्राचे बटण |
-| बेलपत्र, शिडी, भुयार किंवा गुहेतील घंटा | F | दिसणारे बटण दाबा |
-| शिडी चढणे किंवा उतरणे | W / S | joystick वर किंवा खाली |
-| मोठा नकाशा | Tab | नकाशावर टॅप करा |
-| उडी / गुंडाळी | Space / Shift | ⤴ / 🌀 |
-| त्रिशूळ तेज (पिवळी पट्टी भरल्यावर) | Right-click / Q | 🔱 |
-| थांबा / आवाज | P / M | 🔊 |
+**M02 · Vishnu Hill** begins in the village. Help the gatekeeper, move the cart with E, then mount at the gate. On the climb use W on the holds, D on the ledge and Space to pull up. Release the rope with Space on the far swing. Follow the stream stones, crouch through the arch and finish the three trials.
 
-### परिसरात फिरताना
+**M11 · Vishnu crown** starts at the previous shrine. Follow the markers to the east gate and ghat, swim through the arch, drain the ruins and return to the Vishnu shrine.
 
-नकाशात वरची दिशा उत्तर आहे. निळा बाण तुमची दिशा, पिवळा ठिपका पुढचे उद्दिष्ट, लाल ठिपके शत्रू आणि हिरवे ठिपके बेलाची झाडे दाखवतात.
+**Explore Sinnar** has optional encounters near the east gate, Aaji’s courtyard and the stables. Look for small brass rings.
 
-- पूर्व दरवाजातून बाहेर जा आणि घाटाच्या पायऱ्या उतरा. खोल पाण्यात पात्र आपोआप पोहते. किनाऱ्याकडे वळून परत या.
-- मुख्य मंदिराच्या पश्चिमेला शिखरावर जाण्याची गुप्त वाट आहे. गावच्या गुहेत तीन घंटा शोधा.
-- तिसऱ्या अध्यायात पश्चिमेकडच्या तीन बेलांच्या झाडांजवळ जा. प्रत्येक झाडाच्या दोन्ही बाजूंना एकेक बेलपत्र आहे. पानाजवळ थांबा आणि ते तोडा.
-- चौथ्या अध्यायात आधी दक्षिण दरवाजापलीकडच्या गावातील बाजारातून रंग आणा. मग पार्वती मंदिरासमोर रांगोळीचे आठ ठिपके भरा.
-- गदेचा वार जोरदार आहे. तलवारीने भराभर वार करता येतात. भाल्याने दूरच्या शत्रूवर नेम धरता येतो.
+## Build and test
 
-### चित्राची गुणवत्ता
+Use Node.js, npm and Python 3. The web build reads its music and speech from the adjacent campaign directory. Deploy the repository from the root of main with GitHub Pages. The self-contained build embeds all media.
 
-मुख्य पडद्यावर **रात्रीची झलक** निवडून रात्रीचे दृश्य पाहा. कळस चोरीला गेल्यावर आकाशात काळे ढग दाटतात. तमासुराला हरवल्यावरच पहाट होते. रात्रीच्या प्रतिबिंबांसाठी बनवलेला HDR नकाशा संगणकावर तयार होतो. मंदिरावरच्या दगडांच्या उठावासाठी आणि खरखरीतपणासाठी स्वतंत्र टेक्स्चर वापरले आहेत.
-
-| ग्राफिक्स | सावल्या | तपशील |
-|---|---|---|
-| हलके | 512² | कमी रिझोल्यूशन |
-| मध्यम | 1024² | टच स्क्रीनसाठी सुरुवातीची निवड |
-| उच्च | 2048² | मुख्य पात्र व आजीचे अधिक तपशीलवार मॉडेल आणि धुक्यातून दिसणारे प्रकाशकिरण |
-
-खेळताना फ्रेम रेटनुसार चित्राचे रिझोल्यूशन बदलते. चित्र अडखळत असल्यास मुख्य पडद्यावर गुणवत्ता कमी करा.
-
-## GitHub Pages वर online
-GitHub Pages वर `main` मधील `index.html` प्रकाशित होते. बदल केल्यावर `npm run build` आणि `npm run tour` चालवा आणि दोन्ही HTML फाइल commit करा.
-(Free account वर Pages साठी repository **public** असावी लागते; तेव्हा `assets/characters` मधील चित्रेही सर्वांना दिसतील.)
-
-## स्वतःचे पात्र
-- **गेममधून:** “माझे पात्र” निवडा → नाव, शर्टचा रंग, फोटो द्या (फक्त तुमच्या browser मध्ये साठतो).
-- **कायमचे:** चित्र `assets/characters/` मध्ये टाका, `src/chars.js` मधील `HEROES` मध्ये entry वाढवा, मग:
-
-```bash
-npm install
+```sh
+npm ci
 npm run build
+python3 -m http.server 8000
 ```
 
-## रचना
-`tour/structure.js` व `src/world.js` मंदिर · `src/east-gate.js` पूर्वद्वार · `src/village.js` गाव · `src/passage.js` गुप्त वाट · `src/swim.js` पोहणे · `src/sanctum.js` गाभारा व मूर्ती · `src/nature.js`, `src/surroundings.js`, `src/landscape.js`, `src/lake.js` परिसर · `src/human.js`, `src/chars.js` पात्रे व शत्रू · `src/physics.js` हालचाल व टक्कर · `src/props.js` वस्तू · `src/story.js` कथा · `src/game.js` खेळ · `src/audio.js` आवाज · `src/template.html` UI
+```sh
+OFFLINE=1 python3 campaign/build.py "$PWD/Gondeshwar.html"
+python3 -m pip install playwright
+python3 -m playwright install chromium
+npm test
+```
 
-`assets/models/` मधील 3D मॉडेल `tools/blender/` मधील scripts ने Blender वापरून बनवली आहेत.
+The campaign test generates a temporary instrumented page. It drives the Vishnu Hill route using movement and action inputs, skips dialogue, and uses test-only positioning and combat shortcuts to check other story transitions. It does not measure production frame rates. The public build has no inspection object.
+
+## Source and credits
+
+- The supplied game prototype is formatted in `campaign/prototype.js`. The build applies the Python integration hooks and JavaScript modules in `campaign/build.py`. The original `src/` game remains available with `npm run classic`, which writes `classic.html`. The heritage tour builds separately with `npm run tour`.
+- `campaign/lines.json` contains bilingual dialogue. `campaign/render.py` renders local speech using [SYSPIN Marathi VITS](assets/voice/ATTRIBUTION.md) and [Kokoro 1.0](https://huggingface.co/hexgrad/Kokoro-82M) for English. These are synthetic performances. Some incidental text is caption-only. No service key or model download is needed to play.
+- The six background tracks came from the game creator. They are Beyond the Lotus Gate, Where the Demon Waits, Beneath the Tangled Boughs, The Citadel’s Dawn, The Weight of Morning and Where the Bells Fell Silent. The game crossfades between normalized copies.
+- Some travel sequences follow guided paths. Enemies share base rigs and the late campaign uses shorter encounters than the full design outline. Visual quality and performance depend on the GPU. Use Auto or Low if necessary.
 
 ## संदर्भ
 मंदिराचे स्थळचित्रण (व्हिडिओ, @kiran_harak) आणि सार्वजनिक माहिती: १२५×९५ फूट जगती, पंचायतन रचना (शिव + गणेश, विष्णू, सूर्य, पार्वती), भूमिज शिखर, समोर नंदी मंडप. 3D मॉडेल ही **कलात्मक पुनर्रचना** आहे, मोजमापावर आधारित survey नाही. उपमंदिरांची नेमकी देवता-स्थाने खेळासाठी ठरवलेली आहेत. Google Maps वरील स्थळ-छायाचित्रे फक्त पाहण्यासाठी संदर्भ म्हणून वापरली. संदर्भ व्हिडिओ किंवा छायाचित्रे या repository मध्ये नाहीत. गाभाऱ्याची रचना व मूर्ती पारंपरिक मूर्तिशास्त्रावर आधारित आहेत; खऱ्या गाभाऱ्याशी पडताळलेल्या नाहीत.
@@ -80,19 +68,3 @@ npm run build
 ## पात्रांचे 3D model
 
 मानवी mesh, सांगाडा आणि weights [MakeHuman](http://www.makehumancommunity.org) च्या CC0 assets वरून `tools/make_human.py` ने तयार केले आहेत (`assets/human/`).
-
-## चाचणी
-
-With Chromium on PATH and Python Playwright installed, run the following from the repository root.
-
-```bash
-npm ci
-INSPECT=1 npm run build
-python3 tools/smoke.py
-INSPECT=1 npm run tour
-python3 tools/tour_smoke.py
-npm run build
-npm run tour
-```
-
-The game test walks through all four shrine doors, the southern village route and the eastern gate, swims out and back, and checks the hidden passage. It jumps between mission locations and clears the first four chapters' enemy waves with a test shortcut. The final fight uses ordinary spear attacks. The last two build commands remove inspection controls before publication.

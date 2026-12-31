@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>गोंदेश्वर रक्षक — सिन्नरचा शाप</title>
+<meta name="description" content="Gondeshwar Rakshak: The Curse of Sinnar. A Marathi/English 3D action adventure.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#0b0710;color:#fff4dc;font-family:"Noto Sans Devanagari","Mukta",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+canvas{display:block;touch-action:none}
+.hide{display:none!important}
+button,select{font:inherit;color:inherit;cursor:pointer;border:0}
+#flash,#fade{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:12}
+#fade{background:#000;z-index:13}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#0b0710;z-index:60;color:#ffd27b;font-size:18px}
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:safe center;overflow:auto;z-index:20}
+#menu>*{flex:none}
+#menu button{text-align:left}
+h1{font-family:"Noto Serif Devanagari",serif;font-size:clamp(34px,6.4vw,66px);line-height:1.15;color:#ffd489;text-shadow:0 2px 18px #000}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+#bars{position:absolute;left:16px;top:14px;width:min(250px,42vw)}
+.bar{height:10px;background:#0008;border:1px solid #fff3;border-radius:6px;overflow:hidden;margin-bottom:6px}
+.bar i{display:block;height:100%;width:100%}
+#hp{background:linear-gradient(90deg,#b3231b,#ff6b4a)}#st{background:linear-gradient(90deg,#8a7a14,#e8d34a)}
+#top{position:absolute;right:12px;top:10px;display:flex;gap:8px}
+#top button{pointer-events:auto;background:#0009;border:1px solid #fff3;border-radius:8px;width:40px;height:40px;font-size:17px}
+#fx{position:absolute;inset:0;width:100%;height:100%}
+#radar{position:absolute;right:12px;top:58px;text-align:center}
+#mini{width:172px;height:172px;display:block;pointer-events:auto;cursor:pointer;filter:drop-shadow(0 3px 8px #000a)}
+#dist{font-size:13px;font-weight:700;color:#ffd34a;text-shadow:0 1px 4px #000;margin-top:2px}
+#map{gap:8px;z-index:26;background:#07040bf0;padding:8px}
+#bigmap{border:2px solid #c99a55;border-radius:8px;cursor:crosshair}
+#mapinfo{color:#ffd489;font-size:14px}#maphelp{font-size:12px;opacity:.8}
+#map button{min-width:200px;padding:6px 14px}
+#goal{position:absolute;left:50%;top:58px;transform:translateX(-50%);background:#0009;border-left:3px solid #ffb428;padding:7px 14px;font-size:14px;max-width:min(560px,92vw);width:max-content;text-align:center;opacity:0;transition:opacity .3s}
+#goal.on,#toast.on,#hint.on,#prompt.on{opacity:1}
+#prompt,#toast,#hint{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;text-align:center;opacity:0;transition:opacity .2s;border-radius:20px}
+#prompt{bottom:22%;background:#ffce77;color:#221204;font-weight:700;padding:7px 18px}
+#toast{bottom:31%;background:#000b;padding:8px 16px;font-size:14px}
+#hint{top:104px;background:#3a1d5ad9;padding:7px 14px;font-size:13px}
+#boss{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);width:min(520px,80vw);text-align:center}
+#boss b{font-size:14px;text-shadow:0 1px 4px #000}
+#bhp{background:linear-gradient(90deg,#6b1c8c,#d04ae8)}#bpoise{background:#fff}
+#boss .bar.thin{height:5px}
+body.cine #hud>:not(#sub):not(#card){visibility:hidden}
+body.cine #touch{visibility:hidden}
+body:before,body:after{content:"";position:fixed;left:0;right:0;height:0;background:#000;z-index:4;transition:height .4s;pointer-events:none}
+body:before{top:0}body:after{bottom:0}
+body.cine:before,body.cine:after{height:8vh}
+#sub{position:fixed;left:50%;bottom:calc(8vh + 8px);transform:translateX(-50%);width:min(760px,94vw);text-align:center;z-index:14;pointer-events:none;text-shadow:0 1px 3px #000,0 0 12px #000}
+#swho{color:#ffc85a;font-weight:700;font-size:14px}
+#stext{font-size:clamp(15px,2.3vw,20px);line-height:1.65;background:#0008;border-radius:10px;padding:6px 14px;margin-top:3px}
+body.bigsub #stext{font-size:clamp(19px,3.2vw,28px)}body.bigsub #swho{font-size:18px}
+#skip{position:fixed;right:14px;top:calc(8vh + 10px);z-index:15;background:#000a;border:1px solid #fff4;border-radius:20px;padding:7px 16px;font-size:13px}
+#card{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;z-index:13;background:#07040bf2;opacity:0;pointer-events:none;transition:opacity .5s}
+#card.on{opacity:1}
+#card p{color:#e9c9a0;max-width:620px;line-height:1.7}
+.panel{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;background:#07040bd9;z-index:25;text-align:center}
+.panel button{min-width:min(360px,90vw);text-align:center}
+.keys{font-size:13px;line-height:2;max-width:620px;opacity:.9}
+#darshan{position:fixed;left:0;right:0;bottom:18px;display:flex;flex-direction:column;align-items:center;gap:10px;z-index:20}
+#dname{font-family:"Noto Serif Devanagari",serif;font-size:clamp(26px,5vw,46px);color:#ffe0a4;text-shadow:0 0 22px #000}
+#darshan div div,#darshan .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#darshan button{background:#0009;border:1px solid #c99a55;border-radius:22px;padding:9px 18px}
+dialog{background:#16100e;color:#fff3dc;border:1px solid #886134;border-radius:10px;padding:22px;margin:auto;width:min(92vw,560px);max-height:80vh}
+dialog::backdrop{background:#070405c8}
+dialog li{margin:9px 0 9px 18px;line-height:1.6;font-size:14px}
+dialog button{background:#ffce77;color:#221204;border-radius:6px;padding:7px 18px;margin-top:10px}
+#balance{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);width:min(320px,70vw);height:14px;border-radius:8px;background:linear-gradient(90deg,#c0392b,#caa63a 25%,#3f9d53 50%,#caa63a 75%,#c0392b)}
+#bneedle{position:absolute;top:-6px;width:6px;height:26px;margin-left:-3px;background:#fff;border-radius:3px;left:50%}
+#rhythm{position:absolute;left:50%;top:44%;width:0;height:0}
+#rhythm span,#rhythm i{position:absolute;left:-42px;top:-42px;width:84px;height:84px;border-radius:50%}
+#rcore{border:6px solid #fff8}#rcore.good{border-color:#5dff8a}#rcore.bad{border-color:#ff5a4a}
+#rring{border:3px solid #ffce77}
+#touch{display:none}
+body.touch #touch{display:block}
+#joy{position:fixed;left:18px;bottom:20px;width:126px;height:126px;border-radius:50%;background:#fff2;border:2px solid #fff5;display:grid;place-items:center;touch-action:none;z-index:8}
+#knob{width:52px;height:52px;border-radius:50%;background:#fff9}
+#btns{position:fixed;right:10px;bottom:14px;display:grid;grid-template-columns:repeat(4,56px);gap:8px;z-index:8}
+#btns button{height:52px;border-radius:50%;background:#0008;border:2px solid #fff5;font-size:21px;touch-action:none}
+#btns button.on{background:#b9782ecc}
+body.touch #mini{width:118px;height:118px}body.touch #radar{top:54px}
+body.touch #toast{bottom:44%}body.touch #prompt{bottom:36%}body.touch #boss{bottom:auto;top:110px}
+body.touch #sub{bottom:8vh}
+@media(max-aspect-ratio:1/1){
+ #goal{left:10px;transform:none;max-width:calc(100vw - 150px);text-align:left}#hint{top:200px}
+ #btns{grid-template-columns:repeat(3,54px)}#btns [data-a=light]{grid-column:3}
+ #menu{text-align:center}
+ #menu>:first-child{margin-top:auto}
+ #menu button{text-align:center}
+}
+@media(max-height:560px){#btns{grid-template-columns:repeat(5,50px);gap:6px}#btns button{height:46px}#mini{width:112px!important;height:112px!important}#joy{width:104px;height:104px}}
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div id="loading">गोंदेश्वर… / Loading…</div>
+
+<div id="menu" class="hide">
+  <header>
+    <div class="crest" aria-hidden="true">
+      <svg viewBox="0 0 62 48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+        <path d="M31 4v38M27 12l4-10 4 10M31 28Q18 27 18 12l4 4M31 28q13-1 13-16l-4 4M12 20a19 19 0 0 0 38 0M8 25l-4 4 4 4 4-4zM54 25l-4 4 4 4 4-4zM28 35h6M28 32h6"/>
+      </svg>
+    </div>
+    <h1 data-mr="गोंदेश्वर रक्षक" data-en="Gondeshwar Rakshak">गोंदेश्वर रक्षक</h1>
+    <h2 class="sub" data-mr="सिन्नरचा शाप" data-en="The Curse of Sinnar">सिन्नरचा शाप</h2>
+  </header>
+  <nav class="journey">
+    <button id="continue" class="main" data-mr="पुढे चालू ठेवा" data-en="Continue"></button>
+    <button class="main" id="new" data-mr="नवी मोहीम" data-en="New journey"></button>
+    <button id="pickMission" data-mr="प्रसंग निवडा" data-en="Select mission"></button>
+    <button id="roam" data-mr="सिन्नरमध्ये मुक्त भटकंती" data-en="Explore Sinnar"></button>
+    <button id="godview" data-mr="दिव्य दर्शन" data-en="Divine darshan"></button>
+  </nav>
+  <div class="tools">
+    <button id="settingsMain" data-mr="सेटिंग्ज" data-en="Settings"></button>
+    <button id="guideMain" data-mr="नियंत्रणं" data-en="Controls"></button>
+    <button id="lang">English</button>
+  </div>
+</div>
+
+<dialog id="settings" aria-labelledby="prefTitle">
+  <h2 id="prefTitle" data-mr="सेटिंग्ज" data-en="Settings"></h2>
+  <label><span data-mr="ग्राफिक्स" data-en="Graphics"></span>
+    <select id="quality">
+      <option value="auto" data-mr="स्वयंचलित" data-en="Automatic"></option>
+      <option value="high" data-mr="उच्च" data-en="High"></option>
+      <option value="balanced" data-mr="संतुलित" data-en="Balanced"></option>
+      <option value="low" data-mr="कमी" data-en="Low"></option>
+    </select>
+  </label>
+  <label><span data-mr="कॅमेरा वेग" data-en="Camera sensitivity"></span><input type="range" id="sens" min="0.4" max="2" step="0.1"><output for="sens"></output></label>
+  <label><span data-mr="पार्श्वसंगीत" data-en="Music"></span><input type="range" id="musicVol" min="0" max="1" step=".05"><output for="musicVol"></output></label>
+  <label><span data-mr="संवाद" data-en="Voices"></span><input type="range" id="voiceVol" min="0" max="1" step=".05"><output for="voiceVol"></output></label>
+  <label><span data-mr="सर्व आवाज बंद" data-en="Mute all sound"></span><input id="muteAll" type="checkbox"></label>
+  <label><span data-mr="सोपा सराव" data-en="Assist mode"></span><input type="checkbox" id="assist"></label>
+  <label><span data-mr="कमी हादरे आणि चमक" data-en="Reduce shake and flashes"></span><input type="checkbox" id="calm"></label>
+  <label><span data-mr="मोठी उपशीर्षकं" data-en="Large subtitles"></span><input type="checkbox" id="bigsub"></label>
+  <form method="dialog"><button data-mr="पूर्ण" data-en="Done"></button></form>
+</dialog>
+
+<dialog id="guide" aria-labelledby="guideTitle">
+  <h2 id="guideTitle" data-mr="नियंत्रणं" data-en="Controls"></h2>
+  <p data-mr="WASD हालचाल · माउस कॅमेरा · E कृती · Space उडी · C वाकणे · Shift चुकवणे, धरून ठेवून धावणे" data-en="WASD move · Mouse look · E interact · Space jump · C crouch · Shift dodge, hold to sprint"></p>
+  <p data-mr="J किंवा डावं क्लिक हलका वार · K किंवा उजवं क्लिक जड वार · Q बचाव · R लक्ष्य · Z शस्त्र बदला · X धरून बाण सोडा · T कवच" data-en="J or left click for a light strike · K or right click for a heavy strike · Q guard · R lock on · Z change weapon · Hold and release X to shoot · T ward"></p>
+  <p data-mr="H घोडा बोलवा · E बसा किंवा उतरा · F चिकूला आज्ञा द्या · G खांद्यावर घ्या · V चिकूला चालवा" data-en="H call horse · E mount or dismount · F command Chiku · G perch on shoulder · V control Chiku"></p>
+  <p data-mr="M नकाशा · B वही · N आवाज · P किंवा Esc विराम" data-en="M map · B journal · N mute · P or Esc pause"></p>
+  <p data-mr="प्रवासात नवीन क्षमता मिळतील." data-en="Companion abilities and weapons unlock as the story unfolds."></p>
+  <form method="dialog"><button data-mr="मागे" data-en="Back"></button></form>
+</dialog>
+
+<dialog id="missions" aria-labelledby="missionTitle">
+  <h2 id="missionTitle" data-mr="प्रसंग निवडा" data-en="Select mission"></h2>
+  <select id="chapter" aria-labelledby="missionTitle"></select>
+  <p id="overwrite" data-mr="सध्याच्या टप्प्याऐवजी हा प्रसंग जतन होईल." data-en="Starting this mission will replace your current checkpoint."></p>
+  <form method="dialog"><button class="back" data-mr="मागे" data-en="Back"></button><button id="playMission" data-mr="सुरू करा" data-en="Begin"></button></form>
+</dialog>
+
+<dialog id="restartJourney" aria-labelledby="restartTitle">
+  <h2 id="restartTitle" data-mr="नवी मोहीम" data-en="New journey"></h2>
+  <p data-mr="मोहीम पुन्हा सुरू केल्यास सध्याचा टप्पा आणि वही पुसली जाईल." data-en="Starting over will clear your current checkpoint and journal."></p>
+  <form method="dialog"><button class="back" data-mr="मागे" data-en="Back"></button><button id="confirmRestart" data-mr="सुरू करा" data-en="Begin"></button></form>
+</dialog>
+
+<div id="darshan" class="hide">
+  <div id="dname"></div>
+  <div class="row"><button data-god="shiva" data-mr="महादेव" data-en="Shiva">महादेव</button><button data-god="vishnu" data-mr="विष्णू" data-en="Vishnu">विष्णू</button><button data-god="hanuman" data-mr="हनुमान" data-en="Hanuman">हनुमान</button><button id="dback" data-mr="← मागे" data-en="← Back">← मागे</button></div>
+</div>
+
+<div id="hud" class="hide">
+  <div id="bars"><div class="bar"><i id="hp"></i></div><div class="bar"><i id="st"></i></div></div>
+  <canvas id="fx"></canvas>
+  <div id="radar"><canvas id="mini"></canvas><div id="dist"></div></div>
+  <div id="top"><button id="mbtn" aria-label="Map">🗺</button><button id="jbtn" aria-label="Journal">📖</button><button id="pbtn" aria-label="Pause">❚❚</button></div>
+  <div id="goal"></div><div id="hint"></div><div id="toast"></div><div id="prompt"></div>
+  <div id="boss" class="hide"><b id="bname"></b><div class="bar"><i id="bhp"></i></div><div class="bar thin"><i id="bpoise"></i></div></div>
+  <div id="balance" class="hide"><div id="bneedle"></div></div>
+  <div id="rhythm" class="hide"><i id="rcore"></i><span id="rring"></span></div>
+  <div id="touch">
+    <div id="joy"><div id="knob"></div></div>
+    <div id="btns">
+      <button data-a="horse">🐎</button><button data-a="sprint">🏃</button><button data-a="pet">🐒</button><button data-a="crouch">⤵</button><button data-a="use">E</button>
+      <button data-a="guard">🛡</button><button data-a="dodge">↯</button><button data-a="jump">⤴</button>
+      <button data-a="heavy">🔨</button><button data-a="light">⚔</button>
+    </div>
+  </div>
+</div>
+
+<div id="map" class="panel hide"><div id="mapinfo"></div><canvas id="bigmap"></canvas><div id="maphelp"></div><small>काल्पनिक खेळभूमी — खरा नकाशा नाही · Fictional game map</small><button id="mapclose">✕ बंद / Close (M)</button></div>
+
+<div id="sub" class="hide"><div id="swho"></div><div id="stext"></div></div>
+<button id="skip" class="hide" data-mr="वगळा" data-en="Skip"></button>
+<div id="card"><h1 id="chead"></h1><p id="csub"></p></div>
+<div id="choose" class="panel hide"><h2 id="chtitle"></h2><div id="chlist" style="display:flex;flex-direction:column;gap:10px"></div></div>
+<div id="pause" class="panel hide">
+  <h2 data-mr="विराम" data-en="Paused"></h2>
+  <p id="pauseMission"></p>
+  <button id="resume" data-mr="पुढे चालू ठेवा" data-en="Resume"></button>
+  <button id="settingsPause" data-mr="सेटिंग्ज" data-en="Settings"></button>
+  <button id="guidePause" data-mr="नियंत्रणं" data-en="Controls"></button>
+  <button id="quit" data-mr="मुख्य पान" data-en="Main menu"></button>
+</div>
+<div id="dead" class="panel hide"><h2 data-mr="पडलास… पण रक्षक उठतो." data-en="The guardian rises again."></h2><button id="retry" data-mr="पुन्हा प्रयत्न" data-en="Retry checkpoint"></button></div>
+<dialog id="journal"><h2 data-mr="वही" data-en="Journal"></h2><ul id="jlist"></ul><form method="dialog"><button data-mr="बंद" data-en="Close"></button></form></dialog>
+<div id="flash"></div><div id="fade"></div>

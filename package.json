@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node build.mjs",
+    "build": "python3 campaign/build.py",
+    "classic": "node build.mjs",
+    "test": "python3 tools/campaign_smoke.py",
     "tour": "node tour/build.mjs"
   },
   "devDependencies": {
