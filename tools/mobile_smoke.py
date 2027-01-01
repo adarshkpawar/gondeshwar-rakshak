@@ -169,6 +169,52 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     touch('End')
     ev('step(20)')
     assert ev('h.speed<.02')
+    # Early story uses its own triggers. Neither an inactive world nor the
+    # temple exclusion around (0,0) should suppress a call in local arena space.
+    ev("start(4,1)")
+    ev("step(15)")
+    assert ev("""()=>{
+      const mesh=x.ft.akhada.maruti;mesh.updateMatrix();mesh.geometry.computeBoundingBox();
+      const b=mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrix);
+      return b.min.y>=.5&&b.max.y<1.5&&b.max.y-b.min.y>.8&&b.max.z< -11.65&&b.min.z> -13.1
+    }""")
+    ev("""window.mountState=()=>[p.mode,p.region.id,h.pos.toArray(),x.Oe.horse?.position.toArray(),
+        x.Oe.coming,x.Oe.near()?.label,x.DA('toast').textContent, h.busy, !!x.Oe.mount]""")
+    def horse_arrives():
+        assert ev("x.Oe.coming&&x.Oe.horse.visible"),ev("mountState()")
+        ev("step(75)")
+        assert ev("!x.Oe.coming&&x.Oe.near()?.label==='Mount the horse'"),ev("mountState()")
+    ev("""async()=>{
+      h.place(x.goal.x,x.goal.z);await step(6);
+      for(let i=0;i<8&&p.mode==='talk';i++){x.km();await step(8)}
+    }""")
+    assert ev("x.DA('goal').textContent==='Stand before the shrine'"),ev("mountState()")
+    tap(act('horse'))
+    horse_arrives()
+    tap(act('use'))
+    ev("step(72)")
+    assert ev("!!x.Oe.mount"),ev("mountState()")
+    tap(act('horse'))
+    ev("step(40)")
+    assert ev("!x.Oe.mount&&!h.busy"),ev("mountState()")
+    print("Akhada shrine, horse call, mount and dismount passed")
+    ev("document.getElementById('roam').click();step(12)")
+    pg.keyboard.press('h')
+    horse_arrives()
+    pg.keyboard.press('e')
+    ev("step(70)")
+    assert ev("!!x.Oe.mount"),ev("mountState()")
+    pg.keyboard.press('e')
+    ev("step(40)")
+    assert ev("!x.Oe.mount&&!h.busy"),ev("mountState()")
+    ev("h.place(0,10,0);step(3)")
+    tap(act('horse'))
+    assert ev("!x.Oe.coming&&x.DA('toast').textContent.includes('temple grounds')"),ev("mountState()")
+    ev("start(2,1)")
+    tap(act('horse'))
+    ev("step(95)")
+    assert ev("h.busy&&h.pos.x< -35&&!x.Oe.horse.visible"),ev("mountState()")
+    print("Free roam keyboard, temple boundary and guided horse shortcut passed")
     assert not errors,errors
     print('Pause, resume and portrait input passed')
     browser.close()

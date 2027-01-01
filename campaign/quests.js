@@ -466,9 +466,9 @@ const campaign=(()=>{
       }
     }
     arsenal.tick(dt);
+    if(Oe.mount&&an.visible&&near(an.position.x,an.position.z)<6)P.hint(L('E · घोड्यावरून उतरा','E · Dismount here','E · यहाँ उतरें'),.4);
     if(Po?.m>=5){
       if(P.save.victory){P.stormGoal=0;P.day+=dt*(.26-P.day)*.28}
-      if(Oe.mount&&an.visible&&near(an.position.x,an.position.z)<6)P.hint(L('E · घोड्यावरून उतरा','E · Dismount here'),.4);
       if(escorted){
         const p=escorted.root.position,d=near(p.x,p.z);escorted.speed=Math.min(7,Math.max(0,(d-1.3)*3));
         if(d>1.31){escorted.root.rotation.y=Math.atan2(pos.x-p.x,pos.z-p.z);p.lerp(pos,dt*escorted.speed/d);p.y=Be(p.x,p.z)}

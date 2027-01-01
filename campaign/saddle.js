@@ -212,3 +212,83 @@ const saddle=(()=>{
   }
   return {fit,sit,mount,down,leave,changing:()=>!!move,transfer:()=>sit(move.horse,move.t,move.side),cancel:()=>{move=null}};
 })();
+
+// A horse uses the active area's local collision coordinates. The temple
+// boundary only applies in Sinnar, never around the origin of the akhada.
+function horseGround(pos){
+  return !(P.region===ft.hub && (Oe.precinct(pos)||pos.x>57&&Be(pos.x,pos.z)<-.63));
+}
+function horseClear(point){
+  if(!horseGround(point))return false;
+  const check=point.clone();
+  Sf(check,.72,2.2);
+  P.region.bounds?.(check);
+  return check.distanceToSquared(point)<.0001;
+}
+// Test the approach from the stopping point outward. Prefer a visible road,
+// then try other headings or a shorter approach if a wall blocks it.
+function horseApproach(origin){
+  const point=origin.clone();
+  let best=null,length=0;
+  for(const turn of [0,1,-1,2,-2,3,-3,4,-4,5,-5,6]){
+    const a=P.camYaw()+Math.PI+turn*Math.PI/6;
+    let y=origin.y;
+    for(let step=0;step<=17;step++){
+      const d=1.6+step*.4;
+      point.set(origin.x+Math.sin(a)*d,y,origin.z+Math.cos(a)*d);
+      point.y=Be(point.x,point.z);
+      if(Math.abs(point.y-y)>.43||!horseClear(point))break;
+      y=point.y;
+      if(d>length){best=point.clone();length=d}
+      if(d>=8)return best;
+    }
+  }
+  return best;
+}
+function whistle(state,spawn){
+  if(state.mount)return saddle.leave(state);
+  if(P.fighting||P.spar||xt||vs||P.isChiku?.()||$.carry)
+    return P.toast(St("हे काम पूर्ण झाल्यावर घोडा बोलवा","Finish this activity before calling your horse","यह काम पूरा करके घोड़ा बुलाएँ"));
+  if(Vi||$.busy||saddle.changing())
+    return P.toast(St("आधी सध्याची कृती पूर्ण करा","Finish your current action first","पहले यह काम पूरा करें"));
+  const guide=P.spots.find(spot=>spot.tag==="storyMount");
+  if(guide){
+    if(xm()===guide)return km();
+    const metres=Math.ceil(Math.hypot(guide.x-$.pos.x,guide.z-$.pos.z));
+    return P.toast(St("खूण असलेल्या घोड्याजवळ जा","Approach the marked horse","निशान वाले घोड़े के पास जाएँ")+" · "+metres+" m");
+  }
+  if(!state.ridingArea()||P.under||$.inWater>.3)
+    return P.toast(St("घोडा बोलवण्यासाठी मोकळ्या रस्त्यावर या","Call your horse from an open road","खुली सड़क पर आकर घोड़ा बुलाएँ"));
+  if(!horseGround($.pos))
+    return P.toast(St("मंदिराच्या आवाराबाहेर येऊन घोडा बोलवा","Step outside the temple grounds to call your horse","मंदिर परिसर से बाहर आकर घोड़ा बुलाएँ"));
+  const pos=$.pos,horse=state.horse;
+  const distance=horse?.visible?Math.hypot(horse.position.x-pos.x,horse.position.z-pos.z):Infinity;
+  if(distance<2.5)return state.ride();
+  if(distance>10||state.blocked){
+    const start=horseApproach(pos);
+    if(!start)return P.toast(St("थोडं मोकळ्या जागेत या","Move to an open stretch of road","थोड़ी खुली जगह पर आएँ"));
+    spawn(start.x,start.z).rotation.y=Math.atan2(pos.x-start.x,pos.z-start.z);
+  }
+  state.blocked=false;state.stuckTime=0;state.coming=true;
+  he.conch?.();
+  P.toast(St("घोडा येतोय · E ने बसा","Horse approaching · E to mount","घोड़ा आ रहा है · E से सवार हों"));
+}
+function approachRider(state,horse,dt,time){
+  const p=horse.position,dx=$.pos.x-p.x,dz=$.pos.z-p.z,d=Math.hypot(dx,dz);
+  if(d<=1.7||d>60||P.fighting||!horseGround($.pos)){
+    state.coming=false;horse.userData.gait(time,0);return;
+  }
+  const x=p.x,z=p.z,speed=Math.min(8,1+d),stride=Math.min(speed*dt,d-1.65);
+  er(p,dx/d*stride,dz/d*stride,.7,.45,2.2);
+  if(!horseGround(p)||Math.abs(Be(p.x,p.z)-Be(x,z))>.5){p.x=x;p.z=z}
+  p.y=la(p.x,p.z,p.y+.3);
+  horse.rotation.y=Math.atan2(dx,dz);
+  const moved=Math.hypot(p.x-x,p.z-z);
+  horse.userData.gait(time,dt>0?moved/dt:0);
+  const progress=d-Math.hypot($.pos.x-p.x,$.pos.z-p.z);
+  state.stuckTime=progress<stride*.15?state.stuckTime+dt:0;
+  if(state.stuckTime>.65){
+    state.coming=false;state.blocked=true;
+    if(d>=2.5)P.toast(St("वाट अडली · पुन्हा घोडा बोलवा","Path blocked · Call again from clear ground","रास्ता बंद है · खुली जगह से फिर बुलाएँ"));
+  }
+}

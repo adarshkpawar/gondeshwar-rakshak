@@ -113,6 +113,7 @@ const travel = (() => {
       return P.go(name,options);
     }
     if(next!==old){
+      Oe.stop(); // A loose horse cannot follow across a change of local origin.
       const [x,y,z,s]=frames.get(old),[u,v,w,d]=frames.get(next);
       const change=obj=>obj.set((x+s*obj.x-u)*d,y+obj.y-v,(z+s*obj.z-w)*d);
       const delta=s===d?0:Math.PI;
@@ -213,7 +214,7 @@ const travel = (() => {
     const horse=Da();P.temp(H.group).add(horse);
     horse.position.set(-291,Be(-291,-49),-49);
     P.goal(St("जंगलाच्या वाटेसाठी घोड्यावर बसा","Mount up for the forest trail"));
-    await P.interact(-291,-49,St("घोड्यावर बसा","Mount"),2.4);
+    await P.interact(-291,-49,St("घोड्यावर बसा","Mount"),2.4,"storyMount");
 
     await trail(horse,[[-291,-49],[-289,8],[-280,62],[-309,151],[-311,187],[-303,195],[-286.5,196.6]]);
   }

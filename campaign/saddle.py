@@ -25,9 +25,29 @@ def patch(src):
       await saddle.mount(m);''')
     change('e.place(m.position.x, m.position.z, m.rotation.y), e.script({ type: "walk" }),','e.pos.copy(m.position), e.script({ type: "walk" }),')
     change('"Dismount"), run: s.dismount','"Dismount"), run: () => saddle.leave(s)')
-    change('if (!s.active || s.mount || t.fighting) return;', 'if (!s.active || s.mount || t.fighting || e.busy || e.inWater>.3) return;')
+    # The world-events flag stays off in chapters 1–4. Allow riding without
+    # enabling camps, optional quests or village interactions during the story.
+    span('    s.precinct = u, s.callHorse = () => {','s.ride = async () => {','''
+    s.precinct=u;
+    s.ridingArea=()=>t.region===ft.hub&&(s.active||Po?.m>=1&&Po.m<=4)||
+      t.region===ft.akhada&&Po?.m===4&&Po.s===1;
+    s.callHorse=()=>whistle(s,E);
+''')
+    span('      } else if (s.coming) {','      } else C.userData.gait(Q, 0);',
+         '      } else if (s.coming) {approachRider(s,C,m,Q);\n')
+    change('if (!s.active || e.busy || s.camp) return null;',
+           'if (!s.ridingArea() || e.busy || s.camp || t.fighting) return null;')
+    change('M(s.horse.position.x, s.horse.position.z) < 2.4','M(s.horse.position.x, s.horse.position.z) < 2.5')
+    change('run: s.ride };','run: s.ride }; if(!s.active)return null;')
+    change('P.region === ft.hub && Oe.near()?.run();','Oe.near()?.run();')
+    change('!n && P.region === ft.hub && Oe.near();','!n && Oe.near();')
+    change('i && P.region === ft.hub && Oe.update(t, e, Kt)',
+           'i && (P.region===ft.hub||Oe.ridingArea()) && Oe.update(t,e,Kt)')
+    change('h(m), f(m, M, Q);','f(m,M,Q);if(t.region!==ft.hub)return;h(m);')
+    change('Oe.horse?.visible && !Oe.mount && P.region === ft.hub','Oe.horse?.visible && !Oe.mount && Oe.ridingArea()')
+    change('t.code === "KeyH" && Oe.callHorse()', 't.code === "KeyH" && !t.repeat && Oe.callHorse()')
     change('if (F) {\n        let D = Math.min(1, Math.hypot(M.x, M.z));','if (F) {\n        let D = F.stopping ? 0 : Math.min(1, Math.hypot(M.x, M.z));')
-    change('0.7, 0.45, 2.2), u(d) ?', '0.7, 0.45, 2.2), u(d) || (d.x>57 && Be(d.x,d.z)<-.63) || Math.abs(Be(d.x,d.z)-Be(B,v))>.5 ?')
+    change('0.7, 0.45, 2.2), u(d) ?', '0.7, 0.45, 2.2), !horseGround(d) || Math.abs(Be(d.x,d.z)-Be(B,v))>.5 ?')
     change('"Sacred ground — go on foot"), 1.6)', '"Dismount and continue on foot"), 1.6)')
     change('पवित्र आवार — इथे पायी जा', 'इथून पुढे पायी जा')
     change(', (F.step += F.speed * m) > 1.5 && (F.step = 0, Fc("stone", Math.min(1.2, F.speed / 8)))','')
@@ -52,7 +72,7 @@ def patch(src):
     n.position.set(-34.6,Be(-34.6,17.6),17.6);n.rotation.y=-1;
     e.arm("none");t.rope(-.7);
     t.goal(A("विष्णू डोंगरासाठी घोड्यावर बसा","Mount the horse for Vishnu hill"));
-    await t.interact(-34.6,17.6,A("घोड्यावर बसा","Mount the horse"),2.3);
+    await t.interact(-34.6,17.6,A("घोड्यावर बसा","Mount the horse"),2.3,"storyMount");
     await travel.approach(n);
     travel.enter("hill");
     t.view(-Math.PI/2);

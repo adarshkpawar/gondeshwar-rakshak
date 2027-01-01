@@ -49,8 +49,19 @@ def patch(src):
     change('return { id: t, group: s, name: e.name, size: A, get value()', 'return { id: t, body:o, group: s, name: e.name, size: A, get value()')
     span('EA($A(2.4, 0.5, 0.8), e.floor, 0, 0.25, -12.7, i)', 'Pc(A, -1.8, -12, 0, true)', '''EA($A(2.4,.42,1.3), e.floor,0,.21,-12.38,i),
       EA($A(2.55,.1,1.45), e.brass,0,.45,-12.38,i),
-      A.solid(0,-12.38,2.55,1.45,0,2.7), ''')
-    change('  function nw(t, A) {','  function nw(t, A) { if(t.id==="akhada"&&!t.maruti)castMaruti(t);')
+      A.solid(0,-12.38,2.55,1.45,0,1.92), ''')
+    # Make the same idol visible on approach, inside the ring and in free roam.
+    change('  Gm();\n  Jw();','  castMaruti(ft.akhada);\n  Gm();\n  Jw();')
+    # Preserve the narrated blessing while keeping the camera at the shrine.
+    span('    let s = t.deity("hanuman", { x: 0, y: 28', 'text: ["n", A("पर्वत उचलणारं', '''    await t.cine([
+      {d:3,cam:[sA(2.05,1.48,-8.45),sA(1.35,1.42,-9.25)],
+       look:[sA(0,1.22,-10.55),sA(0,1.03,-11.82)],on:()=>{yt("light");he.conch()}},
+      {d:6,cam:[sA(.5,1.15,-10.62),sA(-.16,1.09,-10.96)],
+       look:[sA(0,1,-12.38),sA(0,1.08,-12.38)], ''')
+    span('}, { d: 4, cam: [sA(3, 1.8, -5)', 'e.gesture = null;\n  }, async (t) => {\n    let { t: A, hero: e } = t, i = travel.enter("akhada"', '''},
+      {d:2.6,cam:[sA(-2,1.36,-10.4),sA(-2.5,1.55,-9.28)],
+       look:[sA(0,1.1,-11.1),sA(0,1.28,-10.72)]}
+    ]), ''')
 
     # The last encounter was spawning the same green tree spirit used by
     # forest ambushes. Keep its combat radius and move set, use the prologue rig.

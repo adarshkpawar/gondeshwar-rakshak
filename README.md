@@ -12,6 +12,8 @@ A recent desktop browser with WebGL 2 and hardware acceleration is recommended. 
 
 **Performance** Start with Automatic in Settings. For a fixed lighter workload, select Low. If walking between areas feels uneven, enable Show FPS in Settings. The readout shows frames per second, the longest frame interval over the latest sample and the internal render resolution. A high maximum can reveal a hitch even when the average looks fine. The readout stays on your device.
 
+**Horse calls** work on village roads from the early chapters and in the akhada before training. The horse needs a clear approach. Leave temple grounds and deep water first. During the shrine mission you can ride to the marker, then dismount and approach the small Maruti shrine on foot to bow.
+
 **Fullscreen** starts on the first tap or click in supported browsers. Use the expand icon on the title screen or the Fullscreen button in the pause menu to switch back after exiting. For a direct fullscreen launch, install the game from your browser and open the home-screen icon. Some phones use a standalone window with a status bar. The installed game still needs an internet connection.
 
 **On a phone** turn sideways for more room. Drag the left stick to move and swipe on the scene with a second finger to look around. Tap **E** to interact, mount or dismount. Hold **Guard** to block. **Run** and **Duck** toggle on and off. On a guided horse trail, push up to gallop or resume, down to stop and sideways to steer.
@@ -20,7 +22,7 @@ A recent desktop browser with WebGL 2 and hardware acceleration is recommended. 
 | --- | --- |
 | Move and look | WASD and mouse. Click the scene for mouse look. Hold Shift to run. |
 | Interact, climb or talk | E. Use Space to jump, C to crouch. |
-| Mount or dismount in the open world | H calls the horse, E mounts or dismounts. |
+| Call, mount or dismount | Press H or tap Horse to call. Once the horse arrives, use E or the same control to mount and dismount. At a guided ride, approach the marked horse first. |
 | Guided horse trail | A and D steer, S stops, W resumes or gallops. Adarsh dismounts at the end. |
 | Battle | J or left click for a light strike, K or right click for heavy, Q to guard, tap Shift to evade, R to lock on, E to finish staggered enemies. |
 | Unlocked weapons | Z cycles weapons. 1 gada, 2 blade, 3 spear. Hold and release X for the bow. T activates the protective ward. |

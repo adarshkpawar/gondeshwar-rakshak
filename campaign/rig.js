@@ -121,7 +121,10 @@ function marutiGada(body,kit){
 // No extra skeletons, particles or divine material passes at the akhada.
 function castMaruti(region){
   const god=Pa.hanuman||=_d('hanuman',100), model=god.body.root;
-  model.updateWorldMatrix(true,true);
+  // SkinnedMesh refreshes its inverse bind matrix in updateMatrixWorld.
+  // Updating the transform alone bakes the sky apparition's scale into skin
+  // but leaves the crown, eyes and mace at the original model scale.
+  god.group.updateMatrixWorld(true);
   const inverse=model.matrixWorld.clone().invert(),point=KA();
   const positions=[],colors=[],indices=[];
   model.traverse(mesh=>{
@@ -145,18 +148,34 @@ function castMaruti(region){
   geo.setAttribute('position',new SA(positions,3));
   geo.setAttribute('color',new SA(colors,3));
   geo.setIndex(indices);geo.computeVertexNormals();
-  const sculpture=pe(geo,new NA({vertexColors:true,roughness:.61,metalness:.19,side:Ae}),0,.51,-12.23,region.group);
+  geo.computeBoundingBox();
+  const {min,max}=geo.boundingBox;
+  const size=Math.min(.92/(max.y-min.y),1.14/(max.x-min.x),1.04/(max.z-min.z));
+  geo.translate(-(min.x+max.x)/2,-min.y,-(min.z+max.z)/2);
+  geo.scale(size,size,size);
+  const sculpture=pe(geo,new NA({vertexColors:true,roughness:.61,metalness:.19,side:Ae}),0,.505,-12.38,region.group);
   sculpture.name='Maruti shrine';
   sculpture.castShadow=true;sculpture.receiveShadow=true;
   region.maruti=sculpture;
   const brass=kn().brass;
-  pe(new ae(.55,.021,7,48),brass,0,1.98,-12.92,region.group);
-  for(const side of [-1,1]){
-    pe(Mt(.082,.105,2.2,10),brass,side*.96,1.6,-12.67,region.group);
-    pe(new bt([[.13,0],[.14,.08],[.1,.14],[.19,.21],[.19,.26]].map(v=>new lA(...v)),16),
-      brass,side*.96,2.59,-12.67,region.group);
+  // A shallow aureole behind the crown and a small footplate on the plinth.
+  const frame=He.Builder({brass,stone:kn().floor});
+  frame.cyl('stone',.34,.37,.038,-.054,.5,-12.38,32);
+  frame.cyl('brass',.312,.33,.016,-.054,.538,-12.38,32);
+  sculpture.position.y=.554;
+  for(const radius of [.192,.225])
+    frame.add('brass',new ae(radius,.009,6,40),-.072,1.186,-12.56);
+  for(let j=0;j<24;j++){
+    const a=j*Math.PI/12;
+    frame.add('brass',new zA(.013,6,4),-.072+.209*Math.cos(a),1.186+.209*Math.sin(a),-12.56);
   }
-  pe($A(2.36,.15,.62),kn().floor,0,2.9,-12.67,region.group);
+  frame.finish(region.group);
+  for(const side of [-1,1]){
+    pe(Mt(.062,.091,1.16,10),brass,side*.76,1.08,-12.72,region.group);
+    pe(new bt([[.13,0],[.14,.08],[.1,.14],[.19,.21],[.19,.26]].map(v=>new lA(...v)),16),
+      brass,side*.76,1.55,-12.72,region.group);
+  }
+  pe($A(2.08,.12,1.26),kn().floor,0,1.86,-12.45,region.group);
 }
 
 function tamasurArmour(body,gold){
