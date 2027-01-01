@@ -59,6 +59,12 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     # The chapter starts a short walk away from a mount.
     ev("start(2,1)")
     check_layout()
+    ev("document.getElementById('settingsPause').click()")
+    tap("#showFrames")
+    ev("document.getElementById('settings').close();for(let i=1;i<=51;i++)x.frameMeter(i*20)")
+    assert ev("!document.getElementById('frameMeter').hidden && document.getElementById('frameMeter').textContent.includes('50 FPS')")
+    ev("document.getElementById('showFrames').click()")
+    assert ev("document.getElementById('frameMeter').hidden")
     print('Landing',ev("[p.mode,h.pos.toArray(),p.spots.length]"))
     tap(act('use'))
     ev('step(95)')

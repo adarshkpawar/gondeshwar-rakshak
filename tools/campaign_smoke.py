@@ -7,6 +7,9 @@ os.chdir(root)
 temp=tempfile.TemporaryDirectory()
 subprocess.run(["python3","campaign/build.py",temp.name+"/inspect.html"],check=True,env={**os.environ,'INSPECT':'1'})
 lines=json.loads(Path("campaign/lines.json").read_text())
+lengths=json.loads(Path('campaign/sarvam-durations.json').read_text())
+assert set(lengths)=={lang+'-'+key for key,row in lines.items() if row[0]!='c' for lang in ('mr','en')}
+assert all(0<t<30 for t in lengths.values())
 for key,row in lines.items():
  if row[0]!='c':
   for lang in ["mr","en","hi"]:
@@ -23,7 +26,7 @@ with sync_playwright() as pw:
  pg.on('pageerror',err)
  pg.on('console',lambda m:err(m.text[:410]) if m.type=='error' else None)
  def route(r):
-  path=Path(r.request.url.split('localhost/')[-1])
+  path=Path(r.request.url.split('localhost/')[-1].split('?')[0])
   if r.request.resource_type=='document':r.fulfill(path=w/'inspect.html',content_type='text/html')
   elif path.is_file():r.fulfill(path=path,content_type='audio/mpeg')
   else:r.fulfill(status=204)

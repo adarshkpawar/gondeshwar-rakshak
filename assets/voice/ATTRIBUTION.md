@@ -36,4 +36,7 @@ line can fall back to subtitles until its recording has been refreshed.
 
 ## Campaign audio
 
-The campaign in campaign/voice uses the above Marathi models and Kokoro 1.0 for Hindi and English. Its scripts live in campaign/lines.json and campaign/hi.json. The optional Sarvam tool generates separate replacement recordings.
+The game creator supplied 162 Marathi and 162 English Sarvam Bulbul v3
+recordings in Gondeshwar-Rakshak-Sarvam-MR-EN.zip. Their line timings are in
+campaign/sarvam-durations.json. The Hindi campaign uses Kokoro 1.0.
+The dialogue scripts are in campaign/lines.json and campaign/hi.json.

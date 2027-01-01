@@ -234,8 +234,8 @@
   px=t=>{
     oldHud(t);
     toggle.hidden=!P.pet?.root.visible||!!route||!ur();
-    toggle.textContent=control?.free?'↩':'V';
-    toggle.title=St('चिकूला चालवा','Control Chiku');
+    const icon=control?.free?'↩':'V';if(toggle.textContent!==icon)toggle.textContent=icon;
+    const title=St('चिकूला चालवा','Control Chiku');if(toggle.title!==title)toggle.title=title;
     if(control&&ur()){
       DA('prompt').textContent=prompt;DA('prompt').classList.toggle('on',!!prompt);
     }

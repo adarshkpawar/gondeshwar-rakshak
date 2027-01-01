@@ -133,6 +133,7 @@ body.touch #sub{bottom:8vh}
   </div>
 </div>
 
+<div id="frameMeter" hidden aria-hidden="true" style="pointer-events:none;position:fixed;z-index:55;left:50%;transform:translateX(-50%);bottom:max(4px,env(safe-area-inset-bottom));padding:3px 8px;background:#100d0cde;color:#f8dfb1;font:11px monospace;white-space:nowrap;border-radius:4px"></div>
 <dialog id="settings" aria-labelledby="prefTitle">
   <h2 id="prefTitle" data-mr="सेटिंग्ज" data-en="Settings"></h2>
   <label><span data-mr="ग्राफिक्स" data-en="Graphics"></span>
@@ -143,6 +144,7 @@ body.touch #sub{bottom:8vh}
       <option value="low" data-mr="कमी" data-en="Low"></option>
     </select>
   </label>
+  <label><span data-mr="फ्रेम दर दाखवा" data-hi="फ़्रेम दर दिखाएँ" data-en="Show FPS"></span><input id="showFrames" type="checkbox"></label>
   <label><span data-mr="कॅमेरा वेग" data-en="Camera sensitivity"></span><input type="range" id="sens" min="0.4" max="2" step="0.1"><output for="sens"></output></label>
   <label><span data-mr="पार्श्वसंगीत" data-en="Music"></span><input type="range" id="musicVol" min="0" max="1" step=".05"><output for="musicVol"></output></label>
   <label><span data-mr="संवाद" data-en="Voices"></span><input type="range" id="voiceVol" min="0" max="1" step=".05"><output for="voiceVol"></output></label>

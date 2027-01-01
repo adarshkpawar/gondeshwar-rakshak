@@ -13,6 +13,7 @@
   },
   "devDependencies": {
     "esbuild": "^0.25.0",
+    "meshoptimizer": "0.24.0",
     "three": "0.170.0"
   }
 }

@@ -10,6 +10,8 @@ This is a playable historical fantasy. The shrine at Vishnu Hill, story, village
 
 A recent desktop browser with WebGL 2 and hardware acceleration is recommended. Choose Marathi, Hindi or English from the title screen. Start a **New journey**, or use **Select mission** to try a particular chapter. Starting a selected mission replaces your campaign checkpoint. **Continue** restores the last stage. **Saves** keeps a checkpoint per chapter in IndexedDB when available. Clearing site data removes those saves. The game stores progress locally in the current browser. This campaign has a separate save from the previous version.
 
+**Performance** Start with Automatic in Settings. For a fixed lighter workload, select Low. If walking between areas feels uneven, enable Show FPS in Settings. The readout shows frames per second, the longest frame interval over the latest sample and the internal render resolution. A high maximum can reveal a hitch even when the average looks fine. The readout stays on your device.
+
 **Fullscreen** starts on the first tap or click in supported browsers. Use the expand icon on the title screen or the Fullscreen button in the pause menu to switch back after exiting. For a direct fullscreen launch, install the game from your browser and open the home-screen icon. Some phones use a standalone window with a status bar. The installed game still needs an internet connection.
 
 **On a phone** turn sideways for more room. Drag the left stick to move and swipe on the scene with a second finger to look around. Tap **E** to interact, mount or dismount. Hold **Guard** to block. **Run** and **Duck** toggle on and off. On a guided horse trail, push up to gallop or resume, down to stop and sideways to steer.
@@ -58,6 +60,27 @@ npm test
 npm run test:mobile
 ```
 
+The renderer shares repeated carvings across the hall and bakes smaller index buffers with meshoptimizer at build time. High keeps the original sculptures up close. Automatic limits the initial pixel count, reduces resolution during sustained slow play and requires several fast samples to raise it again. Six local light slots plus a moving fill keep the shader light count stable as different buildings come into view.
+
+### Measuring rendering work
+
+With the same Chromium and Python Playwright installation, use a separate inspection build.
+
+```sh
+INSPECT=1 python3 campaign/build.py "$PWD/probe.html"
+python3 tools/render_probe.py probe.html draws.json
+python3 tools/render_probe.py probe.html --gpu
+```
+
+The first probe intercepts draws in seven seeded Low views and counts approximate submitted triangles including instanced grass. A full shadow refresh is forced for each view. The second runs actual WebGL draws with software rendering and a synchronous pixel readback at three positions. Its wall times include software rasterization and synchronization. Use the in-game meter to measure actual device frame pacing.
+
+| Work across seven views | Before (0239b06) | Optimized |
+| --- | ---: | ---: |
+| Main scene draws | 4,502 | 3,900 |
+| Main scene triangles | 11.57 million | 7.60 million |
+| Shadow triangles | 7.69 million | 4.90 million |
+| Active point lights per sample | 10–14 | 7 |
+
 The mobile test uses Chromium touch emulation in portrait and landscape. It checks the joystick, simultaneous camera and action input, riding, combat, cancellation and pause.
 
 The campaign test generates a temporary instrumented page. It drives the Vishnu Hill route using movement and action inputs, skips dialogue, and uses test-only positioning and combat shortcuts to check other story transitions. It does not measure production frame rates. The public build has no inspection object.
@@ -65,7 +88,7 @@ The campaign test generates a temporary instrumented page. It drives the Vishnu 
 ## Source and credits
 
 - The supplied game prototype is formatted in `campaign/prototype.js`. The build applies the Python integration hooks and JavaScript modules in `campaign/build.py`. The original `src/` game remains available with `npm run classic`, which writes `classic.html`. The heritage tour builds separately with `npm run tour`.
-- `campaign/lines.json` contains Marathi and English dialogue. Hindi is keyed by line ID in campaign/hi.json. `campaign/render.py` renders local speech using [SYSPIN Marathi VITS](assets/voice/ATTRIBUTION.md) and [Kokoro 1.0](https://huggingface.co/hexgrad/Kokoro-82M) for English and Hindi. These are synthetic performances. Some gameplay hints in the Hindi edition are in English. Chiku chirps instead of speaking. No service key or model download is needed to play.
+- `campaign/lines.json` contains Marathi and English dialogue. Hindi is keyed by line ID in campaign/hi.json. The campaign uses 324 creator-supplied [Sarvam Bulbul v3 recordings](assets/voice/ATTRIBUTION.md) for Marathi and English and [Kokoro 1.0](https://huggingface.co/hexgrad/Kokoro-82M) for Hindi. These are synthetic performances. Some gameplay hints in the Hindi edition are in English. Chiku chirps instead of speaking. No service key or model download is needed to play.
 - The six background tracks came from the game creator. They are Beyond the Lotus Gate, Where the Demon Waits, Beneath the Tangled Boughs, The Citadel’s Dawn, The Weight of Morning and Where the Bells Fell Silent. The game crossfades between normalized copies.
 - Some travel sequences follow guided paths. Enemies share base rigs and the late campaign uses shorter encounters than the full design outline. Visual quality and performance depend on the GPU. Use Auto or Low if necessary.
 

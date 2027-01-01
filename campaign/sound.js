@@ -4,7 +4,8 @@ const journeyAudio=(()=>{
   Object.assign(nm,{l:['लक्ष्मी','Lakshmi'],m:['आई','Mother'],y:['मूल','Child'],b:['नंदी','Nandi'],H:['हनुमान','Hanuman'],D:['देवी','Devi'],r:['ताम्रवीर','Tamraveer'],f:['भास','Echo']});
   Object.assign(Iw,campaignLines);
   let playing='',speaking=null,sourceNode,analyser,last='',active=false,elapsed=0;
-  const url=k=>window.storyRecordings?.[k] || window.gondeshwarAudio?.[k] || mediaClips[k] || 'campaign/'+k;
+  const url=k=>window.storyRecordings?.[k] || window.gondeshwarAudio?.[k] || mediaClips[k] || 'campaign/'+k+
+    (/^voice\/(mr|en)-/.test(k)?'?v=sarvam-v3':'');
   function score(name){
     if(!vt||name===playing)return;
     playing=name;
@@ -28,7 +29,7 @@ const journeyAudio=(()=>{
     return 'storm';
   }
   function say(row){
-    if(speaking){sourceNode?.disconnect();speaking.pause();speaking.onended=null;speaking.onerror=null;speaking=null}
+    if(speaking){sourceNode?.disconnect();speaking.pause();speaking.onended=null;speaking.onerror=null;speaking.removeAttribute("src");speaking.load();speaking=null}
     active=false;elapsed=0;last='';
     if(!vt)return;
     Xs.gain.setTargetAtTime(.68,vt.currentTime,.38);
@@ -55,10 +56,11 @@ const journeyAudio=(()=>{
     if(active&&speaking?.paused&&!speaking.ended)speaking.play().catch(()=>{active=false});
     score(theme());
     for(const [name,a] of music){
-      a.volume=Jn(a.volume+(name===playing?.48:-.52)*dt,0,ze.musicVol??1);
+      const level=Jn(a.volume+(name===playing?.48:-.52)*dt,0,ze.musicVol??1);
+      if(a.volume!==level)a.volume=level;
       if(a.volume===0 && !a.paused && name!==playing)a.pause();
     }
-    if(speaking)speaking.volume=ze.voiceVol??1;elapsed+=dt;
+    if(speaking&&speaking.volume!==(ze.voiceVol??1))speaking.volume=ze.voiceVol??1;elapsed+=dt;
     let level=0;
     if(active && analyser){
       analyser.getFloatTimeDomainData(samples);

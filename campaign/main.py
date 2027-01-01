@@ -79,6 +79,7 @@ def patch(src):
     elif os.getenv('OFFLINE'):
         pack={str(p):'data:audio/mpeg;base64,'+base64.b64encode(p.read_bytes()).decode() for p in files}
     durations={p.stem:round(p.stat().st_size/7000+.23,2) for p in files if p.parent.name=='voice'}
+    durations.update(json.load(open('sarvam-durations.json')))
     data='const campaignLines='+json.dumps(lines,ensure_ascii=False)+', mediaClips='+json.dumps(pack)+', clipLengths='+json.dumps(durations)+';'
     code='\n'.join(Path(f+'.js').read_text() for f in ['sound','vault','combat','optional','quests'] if Path(f+'.js').exists())
     src=src.replace('gr2_save','gr3_save').replace('t>=5 && t<5 && Uw(), ','')

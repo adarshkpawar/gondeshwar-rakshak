@@ -21,7 +21,7 @@ for mod in os.getenv('MODULES','travel temple chiku pilgrimage saddle main menus
         code=Path(mod+'.js').read_text()
         src=src.replace('\n  Gm();\n','\n'+code+'\n  Gm();\n')
 if os.getenv('INSPECT'):
-    src=src.replace('\n  Gm();\n','\n  window.engine={er,la,H4,Sf,campaign,arsenal,passageWorld,travel,journeyAudio,templeDoor,templeSlab,Rt,Hc,Ke,P,hero:$,yn,ft,vm,at,Qe,vx,Cx,Be,km,ze,On,Oe,yw,Jm,va,DA,Xt,qt,get stage(){return Po},get goal(){return Km()},get yaw(){return zt},get time(){return Kt}};\n  Gm();\n')
+    src=src.replace('\n  Gm();\n','\n  window.engine={cn,frameMeter,er,la,H4,Sf,campaign,arsenal,passageWorld,travel,journeyAudio,templeDoor,templeSlab,Rt,Hc,Ke,P,hero:$,yn,ft,vm,at,Qe,vx,Cx,Be,km,ze,On,Oe,yw,Jm,va,DA,Xt,qt,get stage(){return Po},get goal(){return Km()},get yaw(){return zt},get time(){return Kt}};\n  Gm();\n')
 src=subprocess.check_output(['../node_modules/.bin/esbuild','--minify','--charset=utf8'],input=src.encode()).decode()
 html+='<script>'+Path('fullscreen.js').read_text()+'</script>\n'
 if os.getenv('INSPECT') or (os.getenv('OFFLINE') and not os.getenv('PC')):
